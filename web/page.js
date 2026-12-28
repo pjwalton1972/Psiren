@@ -8,10 +8,15 @@ const say = t => { $('said').textContent = t; };
 const PIECE = 65536, one = window.PSIREN_ONE;           // everything, if this is the page that's all in one file
 
 // ---- what it's made of
+let all = 0, come = 0;
 async function piece(name) {
   let s;
   if (one) s = new Blob([Uint8Array.from(atob(one[name]), c => c.charCodeAt(0))]).stream();
-  else { const r = await fetch(name); if (!r.ok) throw new Error(`${name} isn't there (${r.status})`); s = r.body; }
+  else {
+    const r = await fetch(name); if (!r.ok) throw new Error(`${name} isn't there (${r.status})`);
+    all += +r.headers.get('content-length') || 0;
+    s = r.body.pipeThrough(new TransformStream({ transform(b, c) { come += b.length; $('waiting').textContent = all ? `Fetching it: ${Math.min(99, Math.round(come / all * 100))}%` : 'Fetching it…'; c.enqueue(b); } }));
+  }
   return new Uint8Array(await new Response(s.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 const kept = (() => {                                    // the card, in this browser. Without that it's only for now

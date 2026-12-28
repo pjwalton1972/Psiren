@@ -1,15 +1,8 @@
-<!DOCTYPE html>
-<html lang="en-GB">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Psiren - try it here</title>
-<meta name="description" content="Psiren, a new system for the Psion Series 5mx, running in your browser.">
+<!-- Try it | Psiren itself, running in your browser on an emulated Psion Series 5mx. Tap its screen, or type. -->
 <link rel="stylesheet" href="psiren.css">
-<header>
-  <h1>Psiren</h1>
-  <p>A new system for the Psion Series 5mx, from 1999. This is the real thing, running on an emulated one. Tap the screen, or type.</p>
-</header>
-<main>
+<!-- body -->
+<div class="tryit">
+  <p class="lead">This is Psiren itself, running on an emulated 5mx. Tap the screen, or type.</p>
   <div id="psion" class="case">
     <div id="stage" tabindex="0" role="application" aria-label="An emulated Psion Series 5mx. It takes the keyboard while it's chosen.">
       <canvas id="lcd" width="640" height="240"></canvas>
@@ -27,17 +20,16 @@
     <input id="file" type="file" multiple hidden>
   </div>
   <p id="said" role="status"></p>
-  <section>
+  <section class="know">
     <h2>Good to know</h2>
     <ul>
       <li>What you save stays in this browser, on this device. <i>Download the card</i> makes a copy to keep.</li>
-      <li>Web, Email and SSH can't go online from here, as a web page isn't allowed to make those calls. They do on a real 5mx, and in <a href="https://github.com/pjwalton1972/KilobytePocket">Kilobyte Pocket</a> for Android.</li>
+      <li>Web, Email and SSH can't go online from here, as a web page isn't allowed to make those calls. They do on a real 5mx, and in <a href="download.html">Kilobyte Pocket</a> for Android.</li>
       <li>Some keys belong to your browser, such as Ctrl+N. The ones drawn here always work: tap Ctrl, Fn or Shift, and then the other key.</li>
       <li>F10 is the Psion's Menu key. Page Up, Page Down, Home and End work too.</li>
     </ul>
-    <p class="small">Psiren is free software: <a href="https://github.com/pjwalton1972/Psiren">its source and downloads</a>. It isn't connected with Psion. The BBC Micro's ROMs are Acorn's, and the games are their makers', as the project's page says.</p>
   </section>
-</main>
+</div>
+<!-- scripts -->
 <script src="psion.js"></script>
 <script src="page.js"></script>
-</html>

@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pete Walton
-# Psiren in a web page: build.sh KILOBYTE_POCKET OUT makes a folder to put on a website, and OUT/one.html, which is all of it in a
-# single file. KILOBYTE_POCKET is that emulator's source. Needs Emscripten (Debian's will do).
+# The website, with Psiren itself in one of its pages: build.sh KILOBYTE_POCKET OUT makes the whole website, and OUT/one.html, which is the page that it's
+# tried on in a single file. KILOBYTE_POCKET is that emulator's source. Needs Emscripten (Debian's will do).
 set -e
 K=$(cd "$1" && pwd); mkdir -p "$2"; O=$(cd "$2" && pwd)
 cd "$(dirname "$0")"
@@ -15,6 +15,6 @@ printf 1 > "$T/x"
 "$T/makecard" ../assets/freedos.img "$T/x" "$T/x" 24 "$T/card.img" $(for f in ../assets/stories/*; do echo "STORIES=$f"; done)
 gzip -9 -n -c "$T/card.img" > "$O/card.bin"
 gzip -9 -n -c ../assets/psiren.img > "$O/psiren.bin"
-cp index.html psiren.css page.js "$O/"
+python3 site.py "$O"
 python3 single.py "$O"
 ls -l "$O"

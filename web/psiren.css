@@ -1,14 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Pete Walton */
-:root { --ground: #e9e7dc; --ink: #1e211f; --soft: #5a5f58; --case: #2a2e31; --key: #3b4044; --silk: #dedccf; --orange: #e86a2c; --line: #c6c3b3; }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 "IBM Plex Sans", system-ui, sans-serif; }
-header, main { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
-header { padding-top: 1.5rem; }
-h1 { font-size: 2.4rem; line-height: 1.1; margin: 0; letter-spacing: -.02em; }
-h1::after { content: ""; display: inline-block; width: .42em; height: .8em; margin-left: .14em; background: var(--orange); vertical-align: -.04em; }
-header p { margin: .5rem 0 1rem; max-width: 42rem; color: var(--soft); }
-h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+/* The 5mx on the page where you can try it. site.css has the rest. */
+:root { --case: #2a2e31; --key: #3b4044; }
+.tryit { width: 100%; max-width: 64rem; margin: 0 auto; padding: 1.25rem clamp(.75rem, 3vw, 2rem) 3rem; }
+.tryit .lead { margin: 0 0 1rem; }
 .case { background: var(--case); border-radius: 14px; padding: 12px 12px 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
 #stage { position: relative; aspect-ratio: 688 / 282; background: var(--silk); border-radius: 5px; overflow: hidden; outline-offset: 3px; }
 #stage:focus-visible { outline: 2px solid var(--orange); }
@@ -27,14 +21,10 @@ h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
 #keys button.down { background: #e8ecee; color: #15181a; }
 #keys button.down small { color: #15181a; }
 .tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-.tools button { font: inherit; padding: .55rem .9rem; border: 1px solid var(--ink); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
-.tools button:hover { background: var(--silk); }
-.tools button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-#said { min-height: 1.5rem; margin: .6rem 0 0; color: var(--soft); }
-section { border-top: 1px solid var(--line); margin-top: 1rem; padding-bottom: 2rem; max-width: 44rem; }
-ul { padding-left: 1.2rem; } li { margin: .3rem 0; }
-a { color: inherit; text-decoration-color: var(--orange); text-underline-offset: 3px; }
-.small { font-size: .875rem; color: var(--soft); }
+.tools button { font: inherit; padding: .55rem .9rem; font-weight: 600; border: 2px solid var(--ink); border-radius: 0; background: transparent; color: inherit; cursor: pointer; }
+.tools button:hover { background: var(--ink); color: var(--lcd); }
+#said { min-height: 1.5rem; margin: .6rem 0 0; color: var(--dark); }
+.know { border-top: 1px solid var(--dark); margin-top: 1rem; padding-top: 1.4rem; }
 #psion:fullscreen { border-radius: 0; padding: 8px; display: flex; flex-direction: column; justify-content: center; }
 #psion:fullscreen #stage { width: min(100%, calc((100vh - 16px) * 688 / 282)); margin: 0 auto; }
 #psion:fullscreen.touch #stage { width: min(100%, calc((100vh - 200px) * 688 / 282)); }

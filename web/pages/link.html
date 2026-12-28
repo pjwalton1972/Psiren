@@ -1,0 +1,23 @@
+<!-- Psiren Link | Psiren Link joins a Psion Series 5mx to your computer or phone, by its cable or by WiFi: files, web pages, email, and calendars and contacts. -->
+<!-- body -->
+<div class="page">
+  <p class="lead">A small program for your computer or Android phone. The Psion does what it's good at, and Link does what a 1999 processor can't.</p>
+  <section class="two">
+    <div><h2>What it does</h2><ul>
+      <li><b>Files:</b> drag them in and out, rename, delete.</li>
+      <li><b>The web:</b> opens modern pages and sends the Psion the parts that it can use.</li>
+      <li><b>Email:</b> talks to Gmail, Yahoo or your own server. The passwords stay on your computer.</li>
+      <li><b>Diary and contacts:</b> keeps them the same as those online, by CalDAV and CardDAV.</li>
+      <li><b>Copies:</b> backs up the card, and puts it back.</li>
+      <li><b>Updates:</b> says when there's a newer Psiren, and puts it on.</li></ul></div>
+    <figure style="margin:0"><img src="shots/link.png" width="1280" height="480" alt="Link on the Psion, waiting for the computer"><figcaption>On the Psion <span>By cable or by WiFi</span></figcaption></figure>
+  </section>
+  <section class="two">
+    <div><h2>By cable</h2><p>Psion's own serial cable, into the computer or a USB adapter. Choose the port in Link, and then <b>Link</b> and <b>Cable</b> on the Psion. It pairs them for WiFi as well.</p></div>
+    <div><h2>By WiFi</h2><p>With a WiFi modem on the Psion, such as a WiRSa. Choose <b>Link</b> and <b>WiFi</b> there, and type the address that Link shows, and a code the first time.</p></div>
+  </section>
+  <section><h2>Kept private</h2><p>What passes between them is encrypted, and only Psions that you've paired can connect. The lock is our own work and new: it's been tested against a separate version of the same thing, but nobody else has looked it over yet.</p></section>
+  <section><h2>Without a computer left on</h2><p>A small Debian machine can do the web and email part by itself. As root:</p>
+    <pre>wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/install.sh | sh</pre><p>It ends by giving you a code to pair the Psion with.</p></section>
+  <p><a href="download.html">Get Psiren Link</a></p>
+</div>
