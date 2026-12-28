@@ -1,9 +1,11 @@
 # Psiren
 
+**[psiren-os.com](https://psiren-os.com)** has pictures, instructions, and Psiren running in your browser.
+
 A new system for the **Psion Series 5mx**, the pocket computer from 1999. It runs on the bare machine, with no EPOC under it: notes, a diary, contacts,
 a word processor, a spreadsheet, email, the web, SSH, BBC BASIC, Pascal, a BBC Micro, text adventures and DOS.
 
-**It hasn't been tried on a real 5mx yet.** You can use it without one, in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
+**It hasn't been tried on a real 5mx yet.** You can use it without one, [in your browser](https://psiren-os.com/try.html), or in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
 
 | Download | |
 |---|---|

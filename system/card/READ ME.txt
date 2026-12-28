@@ -116,6 +116,7 @@ card and keep what's on it, copy these two over the old ones, and say yes if
 you're asked about replacing a read-only file. PSIREN.LDD is hidden on the card.
 
 Psiren (C) 2026 Pete Walton, GPL-3.0:
+https://psiren-os.com
 https://github.com/pjwalton1972/Psiren
 FreeDOS kernel and FreeCOM: GPL, https://www.freedos.org
 Letters drawn from IBM Plex Sans and Mono, (C) 2017 IBM Corp., SIL Open Font License
