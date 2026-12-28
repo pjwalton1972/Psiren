@@ -72,6 +72,8 @@ public:
     void drawIn(int who);
     int x0 = 0, y0 = 0, x1 = ui::W, y1 = ui::H;      // where that is
     int key = 0, penX = 0, penY = 0;                 // the last
+    bool still = false;                              // it's only a picture, for Psiren Studio: nothing's chosen on it
+    static void usual(Kind k, int& w, int& h);       // how big one is, if it doesn't say
 
 private:
     std::vector<Part> parts;

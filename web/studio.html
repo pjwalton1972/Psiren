@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Pete Walton -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Psiren Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Make your own apps for the Psion Series 5mx: lay them out, write what they do in Pascal, and run them on an emulated one, all in your browser.">
+<meta property="og:title" content="Psiren Studio"><meta property="og:description" content="Make your own apps for the Psion Series 5mx, in your browser."><meta property="og:image" content="https://psiren-os.com/shots/studio.png"><meta property="og:type" content="website">
+<link rel="canonical" href="https://psiren-os.com/studio.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="theme-color" content="#101410">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body data-view="form">
+<header>
+  <a class="home" href="index.html" aria-label="Psiren's home page"><img src="icon.svg" alt="" width="28" height="28"></a>
+  <h1>Studio</h1>
+  <button id="project" aria-haspopup="dialog"><span id="called"></span> <i aria-hidden="true">&#9662;</i></button>
+  <div class="views" role="tablist" aria-label="What to look at">
+    <button role="tab" data-to="form">Form</button><button role="tab" data-to="code">Code</button><button role="tab" data-to="psion">Psion</button>
+  </div>
+  <div class="ends">
+    <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="redo" aria-label="Do it again" title="Do it again (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
+    <button id="run" title="Run it (F9)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Run</button>
+  </div>
+</header>
+<main>
+  <section id="parts" aria-label="Things to put on the form"></section>
+  <section id="design" aria-label="The form">
+    <div id="formbar"><label for="which">Form</label> <select id="which"></select> <button id="addform">Add another form</button> <span id="hint"></span></div>
+    <div id="glass"><canvas id="look" width="640" height="240"></canvas><div id="board" tabindex="0" role="application" aria-label="The form, with what's on it. Arrow keys move what's chosen, and Tab chooses the next."></div></div>
+    <div id="unseen"></div>
+  </section>
+  <section id="psion" aria-label="The emulated Psion">
+    <iframe id="machine" title="An emulated Psion Series 5mx" allow="autoplay; fullscreen"></iframe>
+    <div class="under"><button id="keys" aria-pressed="false">Its keys</button><button id="sound" aria-pressed="false">Sound</button><span id="how" role="status"></span></div>
+    <p id="none">Press Run, and your program starts here on an emulated 5mx.</p>
+  </section>
+  <section id="code" aria-label="The code">
+    <div id="files" role="tablist" aria-label="Files"></div>
+    <div id="paper"><div id="numbers" aria-hidden="true"></div><div id="sheet"><pre id="coloured" aria-hidden="true"></pre><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="The program"></textarea></div></div>
+    <button id="state" role="status">&nbsp;</button>
+  </section>
+  <section id="settings" aria-label="Settings"></section>
+</main>
+<dialog id="ask"></dialog>
+<input id="pick" type="file" multiple accept=".pas,.frm,.inc,.zip,.txt" hidden>
+<noscript><p>Studio needs JavaScript.</p></noscript>
+<script src="studiocore.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

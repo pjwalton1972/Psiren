@@ -11,6 +11,8 @@
 #include "menus.h"
 #include "screen.h"
 #include "pascal/letters.h"
+#include "pascal/kept.h"
+#include "pascal/examples.h"
 #include "pascal/runtime.h"
 #include <algorithm>
 #include <cstring>
@@ -20,29 +22,12 @@ extern "C" void pascalOn(void (*f)(void*), void* what, void* stack);         // 
 
 namespace {
 using namespace ui;
+using namespace kept;
 constexpr const char* FOLDER = "PASCAL";
 constexpr int FOOT = 221;
 const FileUse USE = {"Pascal", FOLDER, "New program", {{".pas", "Pascal"}, {".frm", "Form"}, {".inc", "Part of one"}}, GO_PASCAL};
-constexpr char MADE[8] = {'K', 'B', 'P', 'A', 'S', '0', '0', '1'};
 constexpr const char* MADE_END = ".KPP";
 
-const uint16_t WIDE[128] = {0xC7, 0xFC, 0xE9, 0xE2, 0xE4, 0xE0, 0xE5, 0xE7, 0xEA, 0xEB, 0xE8, 0xEF, 0xEE, 0xEC, 0xC4, 0xC5, 0xC9, 0xE6, 0xC6, 0xF4, 0xF6, 0xF2, 0xFB, 0xF9, 0xFF, 0xD6, 0xDC, 0xA2, 0xA3, 0xA5, 0x20A7, 0x192, 0xE1, 0xED, 0xF3, 0xFA, 0xF1, 0xD1, 0xAA, 0xBA, 0xBF, 0x2310, 0xAC, 0xBD, 0xBC, 0xA1, 0xAB, 0xBB, 0x2591, 0x2592, 0x2593, 0x2502, 0x2524, 0x2561, 0x2562, 0x2556, 0x2555, 0x2563, 0x2551, 0x2557, 0x255D, 0x255C, 0x255B, 0x2510, 0x2514, 0x2534, 0x252C, 0x251C, 0x2500, 0x253C, 0x255E, 0x255F, 0x255A, 0x2554, 0x2569, 0x2566, 0x2560, 0x2550, 0x256C, 0x2567, 0x2568, 0x2564, 0x2565, 0x2559, 0x2558, 0x2552, 0x2553, 0x256B, 0x256A, 0x2518, 0x250C, 0x2588, 0x2584, 0x258C, 0x2590, 0x2580, 0x3B1, 0xDF, 0x393, 0x3C0, 0x3A3, 0x3C3, 0xB5, 0x3C4, 0x3A6, 0x398, 0x3A9, 0x3B4, 0x221E, 0x3C6, 0x3B5, 0x2229, 0x2261, 0xB1, 0x2265, 0x2264, 0x2320, 0x2321, 0xF7, 0x2248, 0xB0, 0x2219, 0xB7, 0x221A, 0x207F, 0xB2, 0x25A0, 0xA0};
-uint8_t narrow(uint32_t c) { if (c < 128) return uint8_t(c); for (int i = 0; i < 128; i++) if (WIDE[i] == c) return uint8_t(i + 128); return '?'; }
-bool good(const std::string& s) { for (size_t i = 0; i < s.size();) if (next(s, i) == 0xFFFD) return false; return true; }
-// Between how it is on the card, where a DOS program's letters are DOS's, and how it is here.
-std::string widened(const std::string& s) {
-    std::string o;
-    const bool already = good(s);
-    o.reserve(s.size() + 100);
-    for (size_t i = 0; i < s.size(); i++) { const uint8_t c = uint8_t(s[i]); if (c == '\r' || c == 0x1A) { if (c == 0x1A) break; continue; } if (c < 128 || already) o += char(c); else o += utf8(WIDE[c - 128]); }
-    return o;
-}
-std::string narrowed(const std::string& s, bool returns) {
-    std::string o;
-    o.reserve(s.size() + s.size() / 20);
-    for (size_t i = 0; i < s.size();) { if (uint8_t(s[i]) < 128) { if (s[i] == '\n' && returns) o += '\r'; o += s[i++]; } else o += char(narrow(next(s, i))); }
-    return o;
-}
 std::string lower(std::string s) { for (char& c : s) if (c >= 'A' && c <= 'Z') c = char(c + 32); return s; }
 std::string both(const std::string& folder, const std::string& name) { return folder.empty() ? name : folder + "/" + name; }
 void split(const std::string& path, std::string& folder, std::string& name) { const size_t c = path.rfind('/'); folder = c == path.npos ? "" : path.substr(0, c); name = c == path.npos ? path : path.substr(c + 1); }
@@ -420,45 +405,8 @@ bool make(const std::string& name, const std::string& text, pascal::Program& p, 
     return k.fine;
 }
 
-// One that's made, on the card: numbers, and then what each of them is a number of.
-void put(std::string& o, uint32_t v) { for (int i = 0; i < 4; i++) o += char(v >> i * 8); }
-std::string packed(const pascal::Program& p) {
-    std::string o(MADE, sizeof MADE), names;
-    put(o, pascal::version());
-    for (auto& k : p.known) { names += k.first; names += '\0'; }
-    for (auto& f : p.files) { names += f; names += '\0'; }
-    for (uint32_t v : {uint32_t(p.code.size()), uint32_t(p.data.size()), p.below, p.entry, p.stack, uint32_t(p.moves.size()), uint32_t(p.known.size()), uint32_t(p.lines.size()), uint32_t(p.files.size()), uint32_t(names.size())}) put(o, v);
-    o.append(reinterpret_cast<const char*>(p.code.data()), p.code.size() * 4);
-    o += p.data;
-    for (auto& v : p.moves) put(o, v.at << 1 | v.code);
-    for (auto& k : p.known) put(o, uint32_t(k.second));
-    for (auto& l : p.lines) { put(o, l.at); put(o, uint32_t(l.file) << 16 | l.line); }
-    return o + names;
-}
-bool unpack(const std::string& s, pascal::Program& p) {
-    if (s.size() < sizeof MADE + 44 || memcmp(s.data(), MADE, sizeof MADE)) return false;
-    size_t at = sizeof MADE;
-    auto get = [&] { uint32_t v = 0; if (at + 4 <= s.size()) memcpy(&v, s.data() + at, 4); at += 4; return v; };
-    if (get() != pascal::version()) return false;
-    uint32_t n[10];
-    for (uint32_t& v : n) v = get();
-    for (uint32_t v : n) if (v > 8u << 20) return false;
-    if (at + n[0] * 4 + n[1] + n[5] * 4 + n[6] * 4 + n[7] * 8 + n[9] != s.size() || n[3] >= n[0] || n[1] < 200) return false;
-    p = {};
-    p.code.resize(n[0]); memcpy(p.code.data(), s.data() + at, n[0] * 4); at += n[0] * 4;
-    p.data = s.substr(at, n[1]); at += n[1];
-    p.below = n[2]; p.entry = n[3]; p.stack = n[4];
-    for (uint32_t i = 0; i < n[5]; i++) { const uint32_t v = get(); if ((v >> 1) + 4 > n[1]) return false; p.moves.push_back({v >> 1, bool(v & 1)}); }
-    std::vector<int32_t> where;
-    for (uint32_t i = 0; i < n[6]; i++) where.push_back(int32_t(get()));
-    for (uint32_t i = 0; i < n[7]; i++) { const uint32_t a = get(), b = get(); p.lines.push_back({a, uint16_t(b >> 16), uint16_t(b)}); }
-    auto name = [&] { const size_t e = std::min(s.find('\0', at), s.size()); std::string x = s.substr(at, e - at); at = std::min(e + 1, s.size()); return x; };
-    for (uint32_t i = 0; i < n[6]; i++) p.known.push_back({name(), where[i]});
-    for (uint32_t i = 0; i < n[8]; i++) p.files.push_back(name());
-    return true;
-}
-
 // Runs it, and says how it ended. The screen's left as it was, with a line under it.
+bool forStudio = false;                              // Psiren Studio's waiting to hear how it goes
 pascal::Ending go(Fat& card, const pascal::Program& p, const std::string& name, const std::string& words, const std::string& folder, int& then, pascal::Console* last = nullptr, bool (*pausing)(void*, const pascal::Place&) = nullptr, void* who = nullptr) {
     std::vector<std::string> w{"C:\\" + name};
     for (size_t i = 0; i < words.size();) { while (i < words.size() && words[i] == ' ') i++; const size_t a = i; while (i < words.size() && words[i] != ' ') i++; if (i > a) w.push_back(words.substr(a, i - a)); }
@@ -476,6 +424,8 @@ pascal::Ending go(Fat& card, const pascal::Program& p, const std::string& name, 
     hw::beats(false);
     ui::watch = nullptr;
     hw::beep(0);
+    if (forStudio) card.write("", "STUDIO.OUT", e.why.empty() ? "finished" : "wrong\t" + e.file + "\t" + std::to_string(e.line) + "\t" + e.why, now().dos);
+    forStudio = false;
     then = o.wanted();
     const bool quiet = o.hasForms() && e.why.empty() && !e.code;      // one that has left its form is done with
     if (!then && !quiet) {
@@ -512,362 +462,6 @@ const Choice HELPS[] = {{"Keys", KEYS}, {"What's in the units", UNITS}, {"Get th
 const DropDown MENUS[] = {{"File", FILE_, N(FILE_)}, {"Edit", EDIT, N(EDIT)}, {"Search", SEARCH, N(SEARCH)}, {"Run", RUNS, N(RUNS)}, {"Compile", COMPILES, N(COMPILES)}, {"Debug", DEBUG, N(DEBUG)}, {"Options", OPTIONS, N(OPTIONS)}, {"Help", HELPS, N(HELPS)}};
 const MenuBar BAR(MENUS, N(MENUS));
 
-// What there is to look at to begin with.
-const struct { const char *name, *text; } EXAMPLES[] = {{"Shopping.pas", R"(program Shopping;
-{ A shopping list, made with a form. The form's in Shopping.frm: what's
-  on it has the same names here, and what to do about each is below. }
-uses Forms;
-{$R Shopping.frm}
-
-const
-  Done = ' (got)';
-  Kept = 'SHOPPING.TXT';
-
-function Got(I: Integer): Boolean;
-begin
-  Got := Pos(Done, List.Items[I]) > 0
-end;
-
-{ Says how many are left, and which buttons are any use. }
-procedure Update;
-var I, N: Integer;
-begin
-  N := 0;
-  for I := 0 to List.Items.Count - 1 do if not Got(I) then Inc(N);
-  if List.Items.Count = 0 then Left_.Text := 'Type something to buy, and press Enter'
-  else if N = 0 then Left_.Text := 'That''s everything'
-  else Left_.Text := IntToStr(N) + ' to get';
-  GotIt.Enabled := List.ItemIndex >= 0;
-  Remove.Enabled := List.ItemIndex >= 0;
-  if (List.ItemIndex >= 0) and Got(List.ItemIndex) then GotIt.Text := 'Not got it' else GotIt.Text := 'Got it'
-end;
-
-procedure Changed;
-begin
-  if not List.Items.SaveToFile(Kept) then ShowMessage('It couldn''t be kept on the card');
-  Update
-end;
-
-procedure MainShow;
-begin
-  if List.Items.LoadFromFile(Kept) then ;
-  Update
-end;
-
-procedure AddItClick;
-begin
-  if Trim(What.Text) <> '' then begin
-    List.Items.Add(Trim(What.Text));
-    List.ItemIndex := List.Items.Count - 1;
-    What.Text := '';
-    Changed
-  end;
-  What.SetFocus
-end;
-
-procedure ListChange;
-begin
-  Update
-end;
-
-procedure GotItClick;
-var I: Integer;
-begin
-  I := List.ItemIndex;
-  if Got(I) then List.Items[I] := Copy(List.Items[I], 1, Pos(Done, List.Items[I]) - 1)
-  else List.Items[I] := List.Items[I] + Done;
-  Changed
-end;
-
-procedure RemoveClick;
-begin
-  List.Items.Delete(List.ItemIndex);
-  Changed
-end;
-
-procedure TidyClick;
-var I: Integer;
-begin
-  for I := List.Items.Count - 1 downto 0 do if Got(I) then List.Items.Delete(I);
-  Changed
-end;
-
-procedure EmptyClick;
-begin
-  if Confirm('Empty the list?', 'Everything on it goes.') then begin
-    List.Items.Clear;
-    Changed
-  end
-end;
-
-begin
-  Main.Run
-end.
-)"}, {"Shopping.frm", R"(Form Main
-  Text=Shopping
-  OnShow=MainShow
-Label Label1
-  Left=16
-  Top=10
-  Width=70
-  Text=To buy
-Edit What
-  Left=86
-  Top=8
-  Width=290
-  Text=
-Button AddIt
-  Left=386
-  Top=7
-  Width=84
-  Text=Add
-  Default=1
-  OnClick=AddItClick
-ListBox List
-  Left=16
-  Top=44
-  Width=454
-  Height=136
-  OnChange=ListChange
-  OnDblClick=GotItClick
-Button GotIt
-  Left=490
-  Top=44
-  Width=130
-  Text=Got it
-  Enabled=0
-  OnClick=GotItClick
-Button Remove
-  Left=490
-  Top=80
-  Width=130
-  Text=Take it off
-  Enabled=0
-  OnClick=RemoveClick
-Label Left_
-  Left=16
-  Top=188
-  Width=454
-  Font=1
-MenuItem Tidy
-  Text=Take off what's been got
-  Key=T
-  OnClick=TidyClick
-MenuItem Empty
-  Text=Empty the list
-  OnClick=EmptyClick
-)"}, {"Bill.pas", R"(program SplitBill;
-{ Splits a bill between some people, as they're typed in and tapped. }
-uses Forms, Psiren;
-{$R Bill.frm}
-
-const
-  Tips: array[0..4] of Real = (0, 10, 12.5, 15, 20);
-var
-  N: Integer;
-
-procedure WorkItOut;
-var Total, Share: Real;
-begin
-  if N = 0 then N := 4;
-  Total := Cost.Value * (1 + Tips[Tip.ItemIndex] / 100);
-  Share := Total / N;
-  if ToTen.Checked then Share := Int(Share * 10 + 0.9999) / 10
-  else if ToPound.Checked then Share := Int(Share + 0.9999)
-  else Share := Int(Share * 100 + 0.9999) / 100;
-  Each.Text := '£' + FixedToStr(Share, 2) + ' each';
-  Sums.Text := 'With the tip it''s £' + FixedToStr(Total, 2) + '. Everybody''s £' + FixedToStr(Share, 2) + ' makes £' + FixedToStr(Share * N, 2) + '.';
-  People.Text := IntToStr(N);
-  Fewer.Enabled := N > 1;
-  More.Enabled := N < 12;
-  Table.Refresh
-end;
-
-procedure FewerClick;
-begin
-  Dec(N); WorkItOut
-end;
-
-procedure MoreClick;
-begin
-  Inc(N); WorkItOut
-end;
-
-{ Somebody for each of them, in the PaintBox. }
-procedure TablePaint;
-var I, X: Integer;
-begin
-  for I := 0 to N - 1 do begin
-    X := I * 28 + 4;
-    FillBox(X + 6, 14, 10, 2, Solid); FillBox(X + 4, 16, 14, 10, Solid); FillBox(X + 6, 26, 10, 2, Solid);
-    FillBox(X + 2, 32, 18, 4, Dark); FillBox(X, 36, 22, 26, Dark)
-  end;
-  FillBox(0, 62, 340, 4, Solid)
-end;
-
-begin
-  Main.Run
-end.
-)"}, {"Bill.frm", R"(Form Main
-  Text=Split the bill
-  OnShow=WorkItOut
-Label Label1
-  Left=16
-  Top=14
-  Width=110
-  Text=The bill, £
-Edit Cost
-  Left=130
-  Top=12
-  Width=120
-  Numbers=1
-  Text=48.60
-  OnChange=WorkItOut
-Label Label2
-  Left=16
-  Top=50
-  Width=110
-  Text=A tip of
-ComboBox Tip
-  Left=130
-  Top=48
-  Width=120
-  Items=Nothing|10%|12.5%|15%|20%
-  ItemIndex=1
-  OnChange=WorkItOut
-Label Label3
-  Left=16
-  Top=86
-  Width=110
-  Text=People
-Button Fewer
-  Left=130
-  Top=84
-  Width=36
-  Text=-
-  OnClick=FewerClick
-Button More
-  Left=214
-  Top=84
-  Width=36
-  Text=+
-  OnClick=MoreClick
-Label People
-  Left=168
-  Top=86
-  Width=44
-  Align=centre
-  Font=2
-  Text=4
-GroupBox Rounding
-  Left=16
-  Top=120
-  Width=234
-  Height=90
-  Text=Each pays
-RadioButton ToPenny
-  Left=30
-  Top=139
-  Width=200
-  Text=To the penny
-  Checked=1
-  OnClick=WorkItOut
-RadioButton ToTen
-  Left=30
-  Top=161
-  Width=200
-  Text=Up to the next 10p
-  OnClick=WorkItOut
-RadioButton ToPound
-  Left=30
-  Top=183
-  Width=200
-  Text=Up to the next £1
-  OnClick=WorkItOut
-Label Each
-  Left=280
-  Top=8
-  Width=340
-  Height=44
-  Font=4
-Label Sums
-  Left=280
-  Top=60
-  Width=340
-  Height=48
-PaintBox Table
-  Left=280
-  Top=116
-  Width=344
-  Height=94
-  OnPaint=TablePaint
-)"}, {"Taps.pas", R"(program Taps;
-{ An app for Psiren: it counts taps, and leaves a dot where each was.
-  Everything in the Psiren unit is in here somewhere, or near enough. }
-uses Psiren;
-var
-  E: Event;
-  Count: Integer;
-  Name, S: string;
-
-procedure Paint;
-begin
-  FillBox(0, 0, ScreenWidth, ScreenHeight, Clear);
-  TitleBar('Taps');
-  Str(Count, S);
-  DrawText(20, 30, Name + ' has tapped this many times', NormalText);
-  FrameBox(20, 56, TextWide(S, HugeText) + 20, 44, Solid);
-  DrawText(30, 60, S, HugeText);
-  FootNote('Tap anywhere    Menu for more    Esc leaves')
-end;
-
-begin
-  Name := 'Somebody'; Count := 0;
-  Paint;
-  repeat
-    WaitEvent(E);  { the Psion sleeps until something happens }
-    case E.Kind of
-      PenDown: begin Inc(Count); Paint; FillBox(E.X - 3, E.Y - 3, 7, 7, Dark) end;
-      PenMove: FillBox(E.X - 1, E.Y - 1, 3, 3, Solid);
-      KeyEvent:
-        if E.Key = KeyMenu then
-          case Menu('Who is it?|Start again|About') of
-            1: if AskWords('Taps', 'Your name', Name) then Paint else Paint;
-            2: if Ask('Start again?', 'The count goes back to nothing.', 'Yes', 'No') = 1 then begin Count := 0; Paint end;
-            3: Ask('Taps', 'Written in Pascal, on a Psion.', 'OK', '')
-          end
-    end
-  until (E.Kind = KeyEvent) and (E.Key = KeyEsc)
-end.
-)"}, {"Curves.pas", R"(program Curves;
-{ Lissajous figures, with the Graph unit. Any key draws another. }
-uses Graph, Crt;
-var
-  Driver, Mode, A, B, I: Integer;
-  T, CX, CY: Real;
-begin
-  Driver := Detect;
-  InitGraph(Driver, Mode, '');
-  if GraphResult <> grOk then Halt(1);
-  Randomize;
-  CX := GetMaxX / 2; CY := GetMaxY / 2;
-  repeat
-    ClearDevice;
-    A := Random(5) + 1; B := Random(5) + 2;
-    SetColor(DarkGray);
-    Line(0, GetMaxY div 2, GetMaxX, GetMaxY div 2);
-    Line(GetMaxX div 2, 0, GetMaxX div 2, GetMaxY);
-    SetColor(White);
-    MoveTo(Round(CX), Round(CY));
-    for I := 1 to 360 do begin
-      T := I * Pi / 180;
-      LineTo(Round(CX + Sin(A * T) * CX * 0.9), Round(CY + Sin(B * T) * CY * 0.9))
-    end;
-    OutTextXY(4, 4, 'Esc leaves')
-  until ReadKey = #27;
-  CloseGraph
-end.
-)"}};
 constexpr const char* FIRST = "program Untitled;\n\nbegin\n  WriteLn('Hello');\nend.\n";
 
 class Desk {
@@ -1211,7 +805,7 @@ extern "C" void pascalFlush() { basicFlush(); }
 // While the program's own code is running, on every tick: true if it's to stop.
 extern "C" int pascalBeat() { if (!running) return 0; hw::tick(); running->beat(); return running->leaving(); }
 
-int pascalHere(Fat& card, const char* run) {
+int pascalHere(Fat& card, const char* run, bool studio) {
     if (!run) { Desk d(card); return d.run(); }
     std::string folder, name, s;
     split(run, folder, name);
@@ -1226,6 +820,7 @@ int pascalHere(Fat& card, const char* run) {
         if (!make(name, narrowed(widened(s), false), p, m, from)) { ask("There's a mistake in it", m.file + ", line " + std::to_string(m.line) + ": " + m.why, "OK"); return 0; }
     } else if (!unpack(s, p)) { ask("It can't be run", "It was made by another version of Psiren. Open it in Pascal and make it again.", "OK"); return 0; }
     s = std::string();
+    forStudio = studio;
     go(card, p, run, "", folder, then);
     return then;
 }

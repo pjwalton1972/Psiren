@@ -16,6 +16,7 @@ uint32_t dots[Psion5mx::WIDTH * Psion5mx::HEIGHT];
 size_t looking = 0;
 uint64_t cards = 1;
 
+std::vector<uint8_t> desk;
 std::vector<uint8_t>* disk;
 bool sector(uint32_t n, uint8_t* p, bool write) {
     if ((n + 1ull) * 512 > disk->size()) return false;
@@ -77,5 +78,36 @@ EMSCRIPTEN_KEEPALIVE bool give(const char* folder, const char* name, const char*
     good = good && files.write(folder, name, std::string(data, n), when);
     psion->insertCard(good ? d : c, cards++);
     return good;
+}
+
+// For Psiren Studio, which gets a card ready and then starts from the beginning with it. card: what's on it, or nothing for the one that's in now.
+EMSCRIPTEN_KEEPALIVE void lay(const uint8_t* card, size_t n) { if (n) desk.assign(card, card + n); else if (psion) desk = psion->card.image; }
+EMSCRIPTEN_KEEPALIVE bool put(const char* folder, const char* name, const char* data, size_t n, uint32_t when) {
+    disk = &desk;
+    Fat own, files;
+    disks::find(own, files, sector);
+    std::vector<Fat::Entry> l;
+    if (!files.ready() || !files.list("", l)) return false;
+    if (*folder) { bool there = false; for (auto& e : l) there |= e.folder && e.name == folder; if (!there && !files.makeFolder(folder, when)) return false; }
+    return files.write(folder, name, std::string(data, n), when);
+}
+EMSCRIPTEN_KEEPALIVE bool begin(const uint8_t* image, size_t n, uint32_t now) {
+    psion = std::make_unique<Psion5mx>();
+    psion->setClock(now);
+    if (!psion->startImage({image, image + n}, 0x20000)) return false;
+    if (was.size() != desk.size()) was = desk;
+    looking = 0;
+    return psion->insertCard(desk, cards++);
+}
+// A file that's on the card now, as words, or nothing.
+EMSCRIPTEN_KEEPALIVE const char* get(const char* folder, const char* name) {
+    static std::string s;
+    s.clear();
+    std::vector<uint8_t> c = psion->card.image;
+    disk = &c;
+    Fat own, files;
+    disks::find(own, files, sector);
+    if (files.ready()) files.read(folder, name, s);
+    return s.c_str();
 }
 }

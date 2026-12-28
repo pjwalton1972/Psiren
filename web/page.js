@@ -5,6 +5,7 @@
 (async () => {
 const $ = id => document.getElementById(id), stage = $('stage'), lcd = $('lcd').getContext('2d');
 const say = t => { $('said').textContent = t; };
+const studio = document.documentElement.hasAttribute('data-studio');       // it's inside Psiren Studio, which says what to run
 const PIECE = 65536, one = window.PSIREN_ONE;           // everything, if this is the page that's all in one file
 
 // ---- what it's made of
@@ -20,7 +21,7 @@ async function piece(name) {
   return new Uint8Array(await new Response(s.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 const kept = (() => {                                    // the card, in this browser. Without that it's only for now
-  const open = new Promise((ok, no) => { const r = indexedDB.open('psiren', 1); r.onupgradeneeded = () => r.result.createObjectStore('card'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const open = new Promise((ok, no) => { const r = indexedDB.open(studio ? 'psiren-studio' : 'psiren', 1); r.onupgradeneeded = () => r.result.createObjectStore('card'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   open.catch(() => {});
   const ask = async (how, f) => { const d = await open; return new Promise((ok, no) => { const t = d.transaction('card', how), r = f(t.objectStore('card')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
   return {
@@ -36,7 +37,7 @@ const kept = (() => {                                    // the card, in this br
   };
 })();
 
-let M, whole = false, dead = false;
+let M, whole = false, dead = false, paused = false;
 const wall = () => Math.floor(Date.now() / 1000 - new Date().getTimezoneOffset() * 60);
 const lend = (b, f) => { const p = M._room(b.length); M.HEAPU8.set(b, p); try { return f(p); } finally { M._done(p); } };
 const words = s => new TextEncoder().encode(s + '\0');
@@ -67,7 +68,7 @@ function hear(n) {
 function turn(t) {
   if (dead) return;
   requestAnimationFrame(turn);
-  if (document.hidden) return;
+  if (document.hidden || paused) return;
   owed = Math.min(owed + (t - last) * 0.06, 6); last = t;
   const n = Math.floor(owed);
   if (n < 1) return;
@@ -76,7 +77,7 @@ function turn(t) {
   const p = M._screen();
   picture.data.set(M.HEAPU8.subarray(p, p + picture.data.length));
   lcd.putImageData(picture, 0, 0);
-  if (M._written()) writtenAt = t;
+  if (M._written()) { writtenAt = t; if (studio) ended(); }
   if (writtenAt && t - writtenAt > 400) keep();
 }
 document.addEventListener('visibilitychange', () => {
@@ -217,12 +218,38 @@ $('fresh').onclick = async () => {
   dead = true; await saving; await kept.forget().catch(() => {}); location.reload();
 };
 
+// ---- in Psiren Studio, it's started again each time with the program on its card, and says how that went
+let told = true;
+const tell = m => parent.postMessage({ psiren: m.what, ...m }, location.origin);
+function ended() { if (told) return; const s = lend(words(''), f => lend(words('STUDIO.OUT'), n => M.UTF8ToString(M._get(f, n)))); if (s) { told = true; tell({ what: 'ended', told: s }); } }
+function studioRun(m, image, r) {
+  lift(); queue.length = 0; for (const k in since) delete since[k];
+  if (M) m._lay(0, 0);
+  const d = new Date(), when = ((d.getFullYear() - 1980) << 25 | (d.getMonth() + 1) << 21 | d.getDate() << 16 | d.getHours() << 11 | d.getMinutes() << 5) >>> 0;
+  M = m;
+  const put = (folder, name, b) => lend(words(folder), p => lend(words(name), q => lend(b, x => m._put(p, q, x, b.length, when))));
+  let good = true;
+  for (const f of r.files) good = put(f.folder, f.name, f.data) && good;
+  good = good && put('', 'STUDIO.OUT', new Uint8Array(0)) && put('', 'STUDIO.RUN', new TextEncoder().encode(r.path));
+  if (!good || !lend(image, p => m._begin(p, image.length, wall()))) { tell({ what: 'failed' }); return; }
+  for (let i = 0; i < 40; i++) m._run(1);                // (it's only Psiren starting)
+  told = false; $('wait').hidden = true; last = performance.now(); owed = 0;
+  stage.focus({ preventScroll: true });
+}
+
 // ---- and off it goes
 try {
   if (!window.DecompressionStream || !window.WebAssembly) throw new Error('It needs a newer browser');
   const had = await kept.load().catch(() => null);
   const [image, card, m] = await Promise.all([piece('psiren.bin'), had || piece('card.bin'), makePsion(one ? { wasmBinary: Uint8Array.from(atob(one['psion.wasm']), c => c.charCodeAt(0)) } : {})]);
   whole = !!had;
+  if (studio) {
+    M = m; lend(card, p => m._lay(p, card.length)); M = undefined;        // (nothing's running yet)
+    let going = false;
+    addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return; if (e.data.psiren === 'run') { studioRun(m, image, e.data); if (!going) { going = true; requestAnimationFrame(turn); } } else if (e.data.psiren === 'pause') { paused = e.data.on; if (M) { lift(); if (paused && (writtenAt || M._written())) keep(); last = performance.now(); } } });
+    $('waiting').textContent = ''; tell({ what: 'ready' });
+    return;
+  }
   const good = (() => { const p = m._room(image.length), q = m._room(card.length); m.HEAPU8.set(image, p); m.HEAPU8.set(card, q); try { return m._start(p, image.length, q, card.length, wall()); } finally { m._done(p); m._done(q); } })();
   if (!good) throw new Error("It wouldn't start");
   M = m; last = performance.now(); $('wait').hidden = true; stage.focus({ preventScroll: true });

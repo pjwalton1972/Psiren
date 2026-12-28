@@ -108,6 +108,10 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
 
 ### Making apps
 
+**[Psiren Studio](https://psiren-os.com/studio.html)** is the easy way: a web page where you drag buttons, lists and so on to a form, double-click one to write what it does, and press Run to have it on an emulated 5mx beside
+you. The form is drawn by Psiren's own code and checked by its own compiler, built for the browser (`web/studio.cpp`), so it looks there as it will on the Psion. Projects are kept in the browser, and *Save it to this computer*
+gives the files described here, in a zip. *Get the finished program* gives a `.KPP` for the card's `PASCAL` folder.
+
 An app has two files in `PASCAL`: the program, and its form. This is a whole one. `Hello.frm`:
 
     Form Main
@@ -137,7 +141,7 @@ and `Hello.pas`:
       Main.Run
     end.
 
-Each thing begins with what it is and its name, and then has its settings, one on each line. Any that are left out have the usual value. A form that's as wide as the screen has 640 by 216 dots under its title. One
+All of it can be written by hand too. Each thing begins with what it is and its name, and then has its settings, one on each line. Any that are left out have the usual value. A form that's as wide as the screen has 640 by 216 dots under its title. One
 that's given a smaller `Width` and `Height` is a box in the middle, shown with `Other.ShowModal`.
 
 | What it is | What it has besides `Left`, `Top`, `Width`, `Height`, `Text`, `Font` (0 to 5), `Visible` and `Enabled` |

@@ -161,8 +161,9 @@ void Kit::drawForm(int who) {
         fill(x + 4, y - BAR + 4, w, h + BAR, 2); fill(x, y - BAR, w, h + BAR, 0); frame(x, y - BAR, w, h + BAR, 3); frame(x + 1, y - BAR + 1, w - 2, h + BAR - 2, 3);
         ui::text(x + 10, y - BAR, fitted(f.text, w - 20, BOLD), BOLD); invert(x + 2, y - BAR + 2, w - 4, BAR - 4);
     }
-    for (int i = who + 1; i <= who + f.parts; i++) { Part& p = *at(i); p.dirty = false; if (p.editor) p.editor->again(); if (p.n[VISIBLE]) drawPart(p, f.focus == i && who == top()); }
+    for (int i = who + 1; i <= who + f.parts; i++) { Part& p = *at(i); p.dirty = false; if (p.editor) p.editor->again(); if (p.n[VISIBLE] || still) drawPart(p, f.focus == i && who == top() && !still); }
 }
+void Kit::usual(Kind k, int& w, int& h) { Part p; p.kind = k; size(p); w = p.n[WIDTH]; h = p.n[HEIGHT]; }
 
 int Kit::rows(const Part& p) const { return std::max(1, (p.n[HEIGHT] - 4) / ROW); }
 void Kit::list(Part& p, bool on) {

@@ -132,6 +132,13 @@ set_tests_properties(pascalapp PROPERTIES PASS_REGULAR_EXPRESSION "17  PASCAL/R.
 add_test(NAME formsapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 40 run 60 tap 100 58 run 60 chord 0x46 0x22 run 250
     type "Milk\nEggs\n" run 100 tap 555 118 run 60 type "\t" key 0x26 run 100 key 0x26 run 60 files)
 set_tests_properties(formsapp PROPERTIES PASS_REGULAR_EXPRESSION "6  PASCAL/SHOPPING.TXT")
+# What Psiren Studio does: a program that's named in STUDIO.RUN starts by itself, and how it went is there straight away.
+file(WRITE ${CMAKE_BINARY_DIR}/studio/STUDIO.RUN "PASCAL/WRONG.PAS")
+file(WRITE ${CMAKE_BINARY_DIR}/studio/WRONG.PAS "var a: array[1..3] of byte; i: integer;\nbegin\n  for i := 1 to 4 do a[i] := i\nend.\n")
+add_test(NAME makestudio COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 studio.img ${CMAKE_BINARY_DIR}/studio/STUDIO.RUN PASCAL=${CMAKE_BINARY_DIR}/studio/WRONG.PAS)
+set_tests_properties(makestudio PROPERTIES FIXTURES_SETUP studio)
+add_test(NAME studiorun COMMAND psion - image studio.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 200 files)
+set_tests_properties(studiorun PROPERTIES PASS_REGULAR_EXPRESSION "[5-9][0-9]  STUDIO.OUT" FIXTURES_REQUIRED studio)
 # An adventure: somewhere in it, and there again after leaving.
 add_test(NAME talesapp COMMAND psion - image stories.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 510 110 run 60 key 0x71 key 0x73 run 10 key 0x73 run 5 type "z" run 10 type "\n" run 100 type " " run 30
     type "open mailbox\nread leaflet\n" run 150 key 0x36 run 10 type "h" run 5 type "\n" run 60 files)

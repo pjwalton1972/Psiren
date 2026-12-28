@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Pete Walton. The emulated 5mx, for Psiren Studio to run programs on. -->
+<html lang="en-GB" data-studio>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Running it - Psiren Studio</title>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="psiren.css">
+<style>body { min-height: 0; background: none; overflow: hidden; } .case { border-radius: 8px; padding: 8px; } #keys:not(.on) { display: none; } #psion:fullscreen.touch #keys { display: grid; } #said:empty { display: none; }</style>
+<div id="psion" class="case">
+  <div id="stage" tabindex="0" role="application" aria-label="An emulated Psion Series 5mx. It takes the keyboard while it's chosen.">
+    <canvas id="lcd" width="640" height="240"></canvas>
+    <svg id="silk" viewBox="-46 -2 688 282" aria-hidden="true"></svg>
+    <div id="wait"><p id="waiting" role="status">Getting the Psion out…</p></div>
+  </div>
+  <div id="keys" aria-hidden="true"></div>
+</div>
+<p id="said" role="status"></p>
+<div hidden><button id="put"></button><button id="save"></button><button id="sound" aria-pressed="false"></button><button id="full"></button><button id="fresh"></button><input id="file" type="file"></div>
+<script src="psion.js"></script>
+<script src="page.js"></script>
+<script>addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.psiren === 'keys') document.getElementById('keys').classList.toggle('on', e.data.on); if (e.origin === location.origin && e.data && e.data.psiren === 'sound') document.getElementById('sound').click(); });</script>
+</html>

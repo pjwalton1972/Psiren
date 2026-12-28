@@ -449,6 +449,17 @@ void open(int n) {
     settle();
     draw();
 }
+
+// Psiren Studio puts what's to be run in STUDIO.RUN, and finds out how it went from STUDIO.OUT.
+void studio() {
+    std::string s;
+    if (!card.ready() || !card.read("", "STUDIO.RUN", s, 200) || s.empty()) return;
+    card.remove("", "STUDIO.RUN");
+    card.remove("", "STUDIO.OUT");
+    const int then = pascalHere(card, s.c_str(), true);
+    settle();
+    if (const int n = int(std::find(GOES, GOES + PLACES, then) - GOES); then && n < PLACES) open(n); else { findCard(); draw(); }
+}
 }
 
 constexpr int SETTING = 0x140000;
@@ -465,10 +476,11 @@ int main() {
     if (const int y = now().year; y < FIRST_YEAR || y > LAST_YEAR) { open(CLOCK_PAGE); chosen = 0; draw(); }
     useSpace(false);
     settle(); draw();
+    studio();
     for (;;) {
         const Event e = wait();
         const int was = chosen;
-        if (e.kind == Event::TICK) { if (hw::cardThere() != wasThere) { findCard(); draw(); } else side(); }
+        if (e.kind == Event::TICK) { if (hw::cardThere() != wasThere) { findCard(); draw(); studio(); } else side(); }
         else if (e.kind == Event::KEY) {
             int k = e.key;
             if (k == DO_MENU) {

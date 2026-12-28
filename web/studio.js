@@ -1,0 +1,658 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pete Walton
+// Psiren Studio: apps laid out by hand, with their code beside them, run on an emulated 5mx. The drawing and the compiler are Psiren's own
+// (studio.cpp), and what's made is ordinary files: Pascal, and forms as kit.h has them.
+'use strict';
+(async () => {
+const $ = id => document.getElementById(id), body = document.body;
+const make = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'text') e.textContent = v; else if (k === 'class') e.className = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); e.append(...kids.filter(k => k != null)); return e; };
+const wide = matchMedia('(min-width: 1000px)'), touch = matchMedia('(pointer: coarse)');
+
+// ---- what there is to put on a form. p: what each has, besides where it is; e: what can happen to it, the first being what it's mostly for
+const KINDS = {
+  Form: { p: ['Text', 'Width', 'Height'], e: ['OnShow', 'OnClose', 'OnKey', 'OnPenDown', 'OnPenMove', 'OnPenUp'] },
+  Label: { about: 'Some words', p: ['Text+', 'Font', 'Align'], e: ['OnClick'], i: '<path d="M4 15 10 4l6 11M6 11.500h8M19 15v-6"/>' },
+  Button: { about: 'Something to press', p: ['Text', 'Default', 'Cancel', 'ModalResult'], e: ['OnClick'], i: '<path d="M2 4h22v12H2z"/><path class="f" d="M7 9h12v2H7z"/>' },
+  Edit: { about: 'One line to type in', p: ['Text', 'Numbers', 'Password'], e: ['OnChange'], i: '<path d="M2 4h22v12H2zM6 7v6M4.500 7h3M4.500 13h3"/>' },
+  Memo: { about: 'Lots of lines to type in', p: ['Text+', 'ReadOnly'], e: ['OnChange'], i: '<path d="M2 2h22v16H2zM5 6h16M5 10h16M5 14h9"/>' },
+  CheckBox: { about: 'On or off', p: ['Text', 'Checked'], e: ['OnClick'], i: '<path d="M2 4h12v12H2zM5 10l2.500 3L12 6M17 10h7"/>' },
+  RadioButton: { about: 'One of a few', p: ['Text', 'Checked', 'Group'], e: ['OnClick'], i: '<circle cx="8" cy="10" r="6"/><circle class="f" cx="8" cy="10" r="2.800"/><path d="M17 10h7"/>' },
+  ListBox: { about: 'A list to choose from', p: ['Items', 'ItemIndex'], e: ['OnChange', 'OnDblClick'], i: '<path d="M2 2h22v16H2zM5 6h12M5 14h12"/><path class="f" d="M4 8.500h15v3H4z"/>' },
+  ComboBox: { about: 'A list that drops down', p: ['Items', 'ItemIndex'], e: ['OnChange'], i: '<path d="M2 5h22v11H2zM16 5v11"/><path class="f" d="m17.500 9 5 0-2.500 3.500z"/>' },
+  ProgressBar: { about: 'How far it\'s got', p: ['Position', 'Min', 'Max'], e: [], i: '<path d="M2 6h22v8H2z"/><path class="f" d="M4 8h11v4H4z"/>' },
+  GroupBox: { about: 'A line round some others', p: ['Text'], e: [], i: '<path d="M5 4H2v14h22V4H13M6.500 4h5"/>' },
+  PaintBox: { about: 'Somewhere to draw', p: [], e: ['OnPaint', 'OnPenDown', 'OnPenMove', 'OnPenUp', 'OnClick'], i: '<path d="M2 2h22v16H2zM5 15l5-7 4 5 3-3 4 5"/><circle cx="18" cy="6.500" r="1.500"/>' },
+  Timer: { about: 'Something every so often', p: ['Interval', 'Enabled'], e: ['OnTimer'], bare: true, i: '<circle cx="13" cy="10" r="8"/><path d="M13 5v5l3.500 2"/>' },
+  MenuItem: { about: 'Something in the menu', p: ['Text', 'Key', 'Enabled'], e: ['OnClick'], bare: true, i: '<path d="M4 2h18v16H4zM7 6h12M7 14h12"/><path class="f" d="M6 8.500h14v3H6z"/>' },
+};
+const ORDER = ['Left', 'Top', 'Width', 'Height', 'Text'], NAMES = Object.keys(KINDS);
+const EVENTS = { OnClick: 'Pressed', OnChange: 'Changed', OnDblClick: 'Tapped twice, or Enter', OnPaint: 'Needs drawing', OnTimer: 'Time\'s up', OnShow: 'Has come up', OnClose: 'Being closed', OnKey: 'A key', OnPenDown: 'Pen down', OnPenMove: 'Pen moved', OnPenUp: 'Pen up' };
+const LABELS = { ModalResult: 'ModalResult', ItemIndex: 'ItemIndex' };
+const HELP = { Default: 'Enter presses it', Cancel: 'Esc presses it', ModalResult: 'Closes the form, and is what ShowModal gives', Group: 'Those with the same number go together', ItemIndex: 'Which is chosen: 0 is the first, -1 is none', Interval: 'In thousandths of a second', Key: 'With Ctrl', Numbers: 'Only lets numbers be typed', Password: 'Shows dots' };
+const CHECKS = new Set(['Default', 'Cancel', 'Numbers', 'Password', 'ReadOnly', 'Checked', 'Visible', 'Enabled']);
+const FONTS = ['Ordinary', 'Small', 'Bold', 'Big', 'Huge', 'Clock (numbers)'];
+const yes = v => /^(1|true|yes)$/i.test(v), escaped = s => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n'), plain = s => s.replace(/\\(.)/g, (_, c) => c === 'n' ? '\n' : c);
+const RESERVED = new Set('and array asm begin case const constructor destructor div do downto else end file for function goto if implementation in inline interface label mod nil not object of or packed procedure program record repeat set shl shr string then to type unit until uses var virtual while with xor property'.split(' '));
+const isName = s => /^[a-z_][a-z0-9_]*$/i.test(s) && !RESERVED.has(s.toLowerCase());
+
+// ---- Psiren's own drawing and compiler
+let core;
+try { core = await makeStudio(); } catch (e) { $('state').textContent = `Studio can't start here: ${e.message || e}. It needs a newer browser.`; return; }
+const lend = (l, f) => { const at = l.map(s => { const b = new TextEncoder().encode(s + '\0'), p = core._room(b.length); core.HEAPU8.set(b, p); return p; }); try { return f(...at); } finally { at.forEach(p => core._done(p)); } };
+const said = p => core.UTF8ToString(p);
+const size = kind => { const k = NAMES.indexOf(kind); return [core._usual(k, 0), core._usual(k, 1)]; };
+const EXAMPLES = []; for (let i = 0, n; (n = said(core._example(i, 0))); i++) EXAMPLES.push([n, said(core._example(i, 1))]);
+
+// ---- a form, as text and as what's on it. Comments stay with whatever they come after
+function read(text) {
+  const f = { top: [], parts: [] };
+  for (const raw of text.split(/\r?\n/)) {
+    const s = raw.trim(), q = s.indexOf('=');
+    if (!s) continue;
+    const p = f.parts[f.parts.length - 1];
+    if (s[0] === ';') { (p ? p.p : f.top).push([null, s]); continue; }
+    if (q < 0) { const [k, ...n] = s.split(/\s+/); f.parts.push({ kind: NAMES.find(x => x.toLowerCase() === k.toLowerCase()) || k, name: n.join(' '), p: [] }); }
+    else if (p) { const k = s.slice(0, q).trim(); p.p.push([/^caption$/i.test(k) ? 'Text' : k, s.slice(q + 1).trim()]); }
+  }
+  return f;
+}
+const write = f => [...f.top.map(c => c[1]), ...f.parts.flatMap(p => [`${p.kind} ${p.name}`, ...p.p.map(([k, v]) => k === null ? `  ${v}` : `  ${k}=${v}`)])].join('\n') + '\n';
+const same = (a, b) => a !== null && a.toLowerCase() === b.toLowerCase();
+const get = (p, k) => { const x = p.p.findLast(x => x[0] !== null && same(x[0], k)); return x ? x[1] : undefined; };
+function set(p, k, v) {                                  // nothing for v takes it out
+  const i = p.p.findIndex(x => x[0] !== null && same(x[0], k));
+  if (v === undefined || v === null) { if (i >= 0) p.p.splice(i, 1); return; }
+  if (i >= 0) { p.p[i][1] = String(v); return; }
+  const rank = x => x === null ? 50 : /^on/i.test(x) ? 90 : (ORDER.findIndex(o => same(x, o)) + 100) % 100 === 99 ? 40 : ORDER.findIndex(o => same(x, o));
+  let at = p.p.findIndex(x => x[0] !== null && rank(x[0]) > rank(k)); if (at < 0) at = p.p.length;
+  p.p.splice(at, 0, [k, String(v)]);
+}
+const num = (p, k, other = 0) => { const v = get(p, k); return v === undefined ? other : parseInt(v, 10) || 0; };
+function rect(p) { const [w, h] = size(p.kind); return { x: num(p, 'Left'), y: num(p, 'Top'), w: num(p, 'Width', w), h: num(p, 'Height', h) }; }
+function place(p, r) {
+  const [w, h] = size(p.kind);
+  if (p.kind !== 'Form') { set(p, 'Left', Math.round(r.x)); set(p, 'Top', Math.round(r.y)); }
+  set(p, 'Width', Math.round(r.w) === w ? undefined : Math.round(r.w)); set(p, 'Height', Math.round(r.h) === h ? undefined : Math.round(r.h));
+}
+const bare = p => KINDS[p.kind] && KINDS[p.kind].bare;
+
+// ---- the project: its files, which are what's undone and kept
+const STORE = 'psiren-studio';
+let project = { name: 'MyApp', files: {} }, formName = '', fileName = '', form = null, chosen = [], mistake = null, wrongForm = '';
+const past = [], ahead = []; let lastKind = '', lastTime = 0;
+const isForm = n => /\.frm$/i.test(n), base = n => n.replace(/\.[^.]*$/, '');
+const forms = () => Object.keys(project.files).filter(isForm), codes = () => Object.keys(project.files).filter(n => !isForm(n));
+const mainFile = () => { const c = codes(); return c.find(n => same(base(n), project.name)) || c.find(n => !/^\s*(unit)\b/i.test(quiet(project.files[n]))) || c[0]; };
+const holds = f => codes().find(n => new RegExp(`\\{\\$R\\s+(${base(f).replace(/\W/g, '\\$&')}|\\*)\\.frm\\s*\\}`, 'i').test(project.files[n]) && (!/\{\$R\s+\*/i.test(project.files[n]) || same(base(n), base(f)) || new RegExp(`\\{\\$R\\s+${base(f).replace(/\W/g, '\\$&')}\\.`, 'i').test(project.files[n]))) || mainFile();
+const moment = () => ({ files: { ...project.files }, formName, fileName, chosen: [...chosen], at: [$('text').selectionStart, $('text').selectionEnd] });
+// Something's about to change. Those of the same kind, soon after each other, are undone together.
+function before(kind) {
+  const t = Date.now();
+  if (kind && kind === lastKind && t - lastTime < 900) { lastTime = t; return; }
+  lastKind = kind || ''; lastTime = t;
+  past.push(moment()); if (past.length > 300) past.shift(); ahead.length = 0;
+}
+function back(from, to) {
+  if (!from.length) return;
+  to.push(moment()); const m = from.pop(); lastKind = '';
+  project.files = { ...m.files }; formName = m.formName; fileName = m.fileName; chosen = m.chosen;
+  $('text').value = project.files[fileName] || ''; $('text').setSelectionRange(...m.at);
+  changed();
+}
+let keepIn = 0;
+const all = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+function keep(now) {
+  clearTimeout(keepIn);
+  const go = () => { try { const a = all(); a.projects = a.projects || {}; a.projects[project.name] = { files: project.files, when: Date.now(), form: formName, file: fileName }; a.last = project.name; localStorage.setItem(STORE, JSON.stringify(a)); } catch { hint("This browser won't keep your work: save it to this computer"); } };
+  if (now) go(); else keepIn = setTimeout(go, 500);
+}
+addEventListener('pagehide', () => keep(true));
+function load(name, files, o = {}) {
+  project = { name, files: { ...files } }; past.length = ahead.length = 0; lastKind = '';
+  formName = o.form in files ? o.form : forms().find(f => same(base(f), name)) || forms()[0] || '';
+  fileName = o.file in files ? o.file : mainFile() || Object.keys(files)[0] || '';
+  chosen = formName ? [0] : [];
+  $('text').value = project.files[fileName] || ''; $('text').scrollTop = $('text').scrollLeft = 0; $('text').setSelectionRange(0, 0);
+  $('called').textContent = name; $('hint').textContent = '';
+  if (!formName && body.dataset.view === 'form' && !wide.matches) view('code');
+  changed();
+}
+
+// ---- everything that shows what's in it
+let checkIn = 0;
+function changed(typing) {
+  form = null; wrongForm = '';
+  if (formName && !(formName in project.files)) formName = forms()[0] || '';
+  if (formName) {
+    const t = project.files[formName];
+    wrongForm = lend([t], p => said(core._look(p)));
+    if (!wrongForm) { form = read(t); const p = core._shown(); $('look').getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(core.HEAPU8.slice(p, p + 640 * 240 * 4)), 640, 240), 0, 0); }
+  }
+  chosen = form ? chosen.filter(i => i < form.parts.length) : [];
+  bar(); outline(); if (!typing || !form || document.activeElement !== $('text')) settings();
+  tabs(); colour();
+  $('undo').disabled = !past.length; $('redo').disabled = !ahead.length;
+  clearTimeout(checkIn); checkIn = setTimeout(check, typing ? 350 : 60);
+  keep();
+}
+function put(f) { project.files[formName] = write(f); }
+function edit(kind, f) { before(kind); f(); put(form); changed(); }
+let hintIn = 0;
+function hint(t) { $('hint').textContent = t; clearTimeout(hintIn); hintIn = setTimeout(() => { $('hint').textContent = ''; }, 6000); }
+function bar() {
+  const l = forms();
+  $('which').replaceChildren(...l.map(n => make('option', { value: n, text: base(n), selected: n === formName })));
+  $('which').hidden = !l.length; $('which').previousElementSibling.textContent = l.length ? 'Form' : 'This program has no form.';
+  $('addform').textContent = l.length ? 'Add another form' : 'Add a form'; $('glass').hidden = !l.length;
+  $('parts').querySelectorAll('button').forEach(b => { b.disabled = !form; });
+}
+$('which').onchange = e => { formName = e.target.value; chosen = [0]; changed(); };
+
+// ---- the form: choosing, moving and sizing
+const board = $('board'), look = $('look');
+const origin = () => { const r = rect(form.parts[0]); return r.w >= 640 ? { x: 0, y: 24, w: 640, h: 216 } : { x: (640 - r.w) >> 1, y: Math.trunc((240 - r.h - 24) / 2) + 24, w: r.w, h: r.h }; };
+const pct = (x, y, w, h) => `left:${x / 6.4}%;top:${y / 2.4}%;width:${w / 6.4}%;height:${h / 2.4}%`;
+const spot = e => { const r = look.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 640, (e.clientY - r.top) / r.height * 240]; };
+let guides = [];
+function outline() {
+  if (wrongForm) {
+    board.replaceChildren(make('div', { class: 'wrong' }, make('b', { text: wrongForm }), make('button', { text: 'Show me', onclick: () => { const n = /line (\d+)/.exec(wrongForm); openFile(formName); view('code'); goLine(n ? +n[1] : 1); } })));
+    $('unseen').replaceChildren(); return;
+  }
+  if (!form) { board.replaceChildren(); $('unseen').replaceChildren(); return; }
+  const o = origin(), l = [];
+  form.parts.forEach((p, i) => {
+    if (!i || bare(p)) return;
+    const r = rect(p), on = chosen.includes(i);
+    if (!on && (p.kind === 'PaintBox' || p.kind === 'Label' && !get(p, 'Text') || get(p, 'Visible') !== undefined && !yes(get(p, 'Visible')))) l.push(make('div', { class: 'faint', style: pct(o.x + r.x, o.y + r.y, r.w, r.h) }));
+  });
+  for (const i of chosen) {
+    const p = form.parts[i]; if (bare(p)) continue;
+    const r = i ? rect(p) : { x: 0, y: -24, w: o.w, h: o.h + 24 }, one = chosen.length === 1;
+    const k = look.getBoundingClientRect().width / 640, small = i && touch.matches && Math.min(r.w, r.h) * k < 56;       // too small for all of its corners, with a finger
+    const b = make('div', { class: (i ? 'box' : 'box of') + (small ? ' small' : ''), style: pct(o.x + r.x, o.y + r.y, r.w, r.h) });
+    if (one && (i || o.w < 640)) for (const h of small ? ['se'] : i ? ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] : ['e', 's', 'se']) b.append(make('b', { 'data-h': h, style: `left:${h.includes('w') ? 0 : h.includes('e') ? 100 : 50}%;top:${h.includes('n') ? 0 : h.includes('s') ? 100 : 50}%;cursor:${h}-resize` }));
+    l.push(b);
+  }
+  for (const g of guides) l.push(make('div', { class: 'guide', style: g[0] === 'x' ? `left:${g[1] / 6.4}%;top:0;width:1px;height:100%` : `top:${g[1] / 2.4}%;left:0;height:1px;width:100%` }));
+  board.replaceChildren(...l);
+  const un = form.parts.map((p, i) => [p, i]).filter(([p]) => bare(p));
+  $('unseen').replaceChildren(...un.map(([p, i]) => make('button', { text: `${p.kind === 'Timer' ? 'Timer' : 'Menu'}: ${p.kind === 'Timer' ? p.name : plain(get(p, 'Text') || p.name)}`, 'aria-pressed': String(chosen.includes(i)), onclick: () => { chosen = [i]; outline(); settings(); }, ondblclick: () => code(i) })));
+}
+function under(x, y) {                                   // which one's there: the one in front, but a box round others only if it's none of them
+  const o = origin(); let g = 0;
+  for (let i = form.parts.length - 1; i > 0; i--) { const p = form.parts[i]; if (bare(p)) continue; const r = rect(p); if (x >= o.x + r.x && y >= o.y + r.y && x < o.x + r.x + r.w && y < o.y + r.y + r.h) { if (p.kind !== 'GroupBox') return i; g = g || i; } }
+  return g;
+}
+// Lines up with the others, and with the edges, if it's near. Gives how much further to go
+function snap(r, not, sides) {
+  guides = [];
+  const o = origin(), xs = [16, o.w - 16, o.w / 2], ys = [];
+  form.parts.forEach((p, i) => { if (!i || not.includes(i) || bare(p)) return; const q = rect(p); xs.push(q.x, q.x + q.w); ys.push(q.y, q.y + q.h, q.y + q.h / 2); });
+  const by = (l, mine) => { let best = null; for (const v of l) for (const m of mine) { const d = v - m; if (Math.abs(d) <= 3 && (best === null || Math.abs(d) < Math.abs(best[0]))) best = [d, v]; } return best; };
+  const mx = by(xs, sides.includes('m') ? [r.x, r.x + r.w, r.x + r.w / 2] : [...sides.includes('w') ? [r.x] : [], ...sides.includes('e') ? [r.x + r.w] : []]);
+  const my = by(ys, sides.includes('m') ? [r.y, r.y + r.h, r.y + r.h / 2] : [...sides.includes('n') ? [r.y] : [], ...sides.includes('s') ? [r.y + r.h] : []]);
+  if (mx) guides.push(['x', o.x + mx[1]]); if (my) guides.push(['y', o.y + my[1]]);
+  const grid = v => Math.round(v / 2) * 2 - v;
+  return [mx ? mx[0] : grid(sides.includes('e') ? r.x + r.w : r.x), my ? my[0] : grid(sides.includes('s') ? r.y + r.h : r.y)];
+}
+const within = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+let drag = null, tapped = null, twice = -1;
+// Its code comes up once the second tap's over, or the rest of the tap would go to what's there by then.
+board.addEventListener('click', () => { if (twice >= 0) { const i = twice; twice = -1; code(i); } });
+board.addEventListener('pointerdown', e => {
+  if (!form || e.button) return;
+  if (e.target.closest('button')) return;
+  e.preventDefault(); board.focus({ preventScroll: true }); twice = -1;
+  const [x, y] = spot(e), h = e.target.dataset.h, n = Date.now();
+  if (h) { const i = chosen[0]; drag = { h, x, y, from: rect(form.parts[i]), l: [i], id: e.pointerId }; board.setPointerCapture(e.pointerId); return; }
+  const i = under(x, y);
+  if (tapped && tapped.i === i && n - tapped.n < 400) { tapped = null; twice = i; return; }
+  tapped = { i, n };
+  if (e.shiftKey || e.ctrlKey || e.metaKey) { if (i) chosen = chosen.includes(i) ? chosen.filter(c => c !== i) : [...chosen.filter(c => c), i]; outline(); settings(); return; }
+  if (!chosen.includes(i)) { chosen = [i]; outline(); settings(); }
+  if (!i) { drag = { band: true, x, y, id: e.pointerId }; board.setPointerCapture(e.pointerId); return; }
+  // A box goes with what's in it.
+  const l = new Set(chosen.filter(c => c && !bare(form.parts[c])));
+  for (const c of [...l]) if (form.parts[c].kind === 'GroupBox') { const g = rect(form.parts[c]); form.parts.forEach((p, j) => { if (j && !bare(p) && within(rect(p), g)) l.add(j); }); }
+  drag = { x, y, l: [...l], from: rect(form.parts[i]), was: [...l].map(j => rect(form.parts[j])), id: e.pointerId };
+  board.setPointerCapture(e.pointerId);
+});
+board.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [x, y] = spot(e); let dx = x - drag.x, dy = y - drag.y;
+  if (!drag.on) { if (Math.hypot(dx, dy) < 3) return; drag.on = true; tapped = null; if (!drag.band) before(); }
+  if (drag.band) {
+    const o = origin(), r = { x: Math.min(x, drag.x), y: Math.min(y, drag.y), w: Math.abs(dx), h: Math.abs(dy) };
+    chosen = form.parts.map((p, i) => i).filter(i => { if (!i || bare(form.parts[i])) return false; const q = rect(form.parts[i]); return q.x + o.x < r.x + r.w && q.x + o.x + q.w > r.x && q.y + o.y < r.y + r.h && q.y + o.y + q.h > r.y && !(form.parts[i].kind === 'GroupBox' && !within({ ...q, x: q.x + o.x, y: q.y + o.y }, r)); });
+    outline(); board.append(make('div', { class: 'band', style: pct(r.x, r.y, r.w, r.h) })); return;
+  }
+  const f = drag.from;
+  if (drag.h) {
+    const r = { ...f }, h = drag.h, form0 = drag.l[0] === 0;
+    if (form0) { if (h.includes('e')) r.w = Math.round(Math.min(620, Math.max(120, f.w + dx * 2)) / 2) * 2; if (h.includes('s')) r.h = Math.round(Math.min(204, Math.max(50, f.h + dy * 2)) / 2) * 2; }
+    else {
+      if (h.includes('w')) { dx = Math.min(dx, f.w - 10); r.x += dx; r.w -= dx; } if (h.includes('e')) r.w = Math.max(10, r.w + dx);
+      if (h.includes('n')) { dy = Math.min(dy, f.h - 10); r.y += dy; r.h -= dy; } if (h.includes('s')) r.h = Math.max(10, r.h + dy);
+      const [sx, sy] = e.altKey ? [0, 0] : snap(r, drag.l, h);
+      if (h.includes('w')) { r.x += sx; r.w -= sx; } if (h.includes('e')) r.w += sx;
+      if (h.includes('n')) { r.y += sy; r.h -= sy; } if (h.includes('s')) r.h += sy;
+    }
+    place(form.parts[drag.l[0]], r);
+  } else {
+    const o = origin(), r = { ...f, x: f.x + dx, y: f.y + dy }, [sx, sy] = e.altKey ? [0, 0] : snap(r, drag.l, 'm');
+    dx += sx; dy += sy;
+    const left = Math.min(...drag.was.map(w => w.x)), top = Math.min(...drag.was.map(w => w.y)), right = Math.max(...drag.was.map(w => w.x + w.w)), foot = Math.max(...drag.was.map(w => w.y + w.h));
+    dx = Math.max(-left, Math.min(o.w - right, dx)); dy = Math.max(-top, Math.min(o.h - foot, dy));
+    drag.l.forEach((j, k) => place(form.parts[j], { ...drag.was[k], x: drag.was[k].x + dx, y: drag.was[k].y + dy }));
+  }
+  put(form); changed();
+});
+function let_go(e) { if (!drag || e.pointerId !== drag.id) return; const band = drag.band; drag = null; guides = []; if (band && !chosen.length) chosen = [0]; outline(); settings(); }
+board.addEventListener('pointerup', let_go); board.addEventListener('pointercancel', let_go);
+
+const taken = n => forms().some(f => (f === formName && form ? form : read(project.files[f])).parts.some(p => same(p.name, n)));
+function fresh(kind) { for (let i = 1; ; i++) if (!taken(kind + i)) return kind + i; }
+function add(kind, x, y) {                               // where its middle goes, or wherever there's room
+  if (!form) return;
+  const [w, h] = size(kind), o = origin(), p = { kind, name: fresh(kind), p: [] };
+  if (!bare(p)) {
+    const r = { x: 16, y: 12, w: Math.min(w, o.w - 8), h: Math.min(h, o.h - 8) };
+    if (x !== undefined) { r.x = x - o.x - w / 2; r.y = y - o.y - h / 2; const s = snap(r, [], 'm'); guides = []; r.x += s[0]; r.y += s[1]; }
+    else {
+      const free = q => q.x + q.w <= o.w && q.y + q.h <= o.h && !form.parts.some((z, i) => { if (!i || bare(z)) return false; const t = rect(z); return q.x < t.x + t.w + 6 && q.x + q.w + 6 > t.x && q.y < t.y + t.h + 4 && q.y + q.h + 4 > t.y; });
+      search: for (let a = 16; a < o.w; a += 24) for (let b = 12; b < o.h; b += 8) if (free({ ...r, x: a, y: b })) { r.x = a; r.y = b; break search; }
+    }
+    r.x = Math.max(0, Math.min(o.w - r.w, r.x)); r.y = Math.max(0, Math.min(o.h - r.h, r.y));
+    place(p, r);
+  }
+  if (KINDS[kind].p.some(k => /^Text/.test(k)) && !/^(Edit|Memo)$/.test(kind)) set(p, 'Text', p.name);
+  edit(null, () => { form.parts.push(p); chosen = [form.parts.length - 1]; });
+  settings();
+}
+function remove() { const l = chosen.filter(i => i); if (l.length) edit(null, () => { form.parts = form.parts.filter((_, i) => !l.includes(i)); chosen = [0]; }); }
+let clip = [];
+const copy = () => { const l = chosen.filter(i => i).sort((a, b) => a - b); if (l.length) clip = l.map(i => JSON.parse(JSON.stringify(form.parts[i]))); return l.length; };
+function paste() {
+  if (!clip.length || !form) return;
+  edit(null, () => { const o = origin(); chosen = clip.map(c => { const p = JSON.parse(JSON.stringify(c)), r = rect(p); if (taken(p.name)) p.name = fresh(p.kind); if (!bare(p)) place(p, { ...r, x: Math.max(0, Math.min(o.w - r.w, r.x + 12)), y: Math.max(0, Math.min(o.h - r.h, r.y + 12)) }); form.parts.push(p); return form.parts.length - 1; }); });
+}
+function nudge(dx, dy, sizing) {
+  const l = chosen.filter(i => i && !bare(form.parts[i])); if (!l.length) return;
+  edit('nudge', () => { const o = origin(); for (const i of l) { const r = rect(form.parts[i]); if (sizing) { r.w = Math.max(10, r.w + dx); r.h = Math.max(10, r.h + dy); } else { r.x = Math.max(0, Math.min(o.w - r.w, r.x + dx)); r.y = Math.max(0, Math.min(o.h - r.h, r.y + dy)); } place(form.parts[i], r); } });
+}
+board.addEventListener('keydown', e => {
+  if (!form) return;
+  const c = e.ctrlKey || e.metaKey, by = c ? 8 : 1, k = e.key, to = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[k];
+  if (to) nudge(...to, e.shiftKey);
+  else if (k === 'Delete' || k === 'Backspace') remove();
+  else if (k === 'Enter') code(chosen[0] || 0);
+  else if (k === 'Escape' && !(chosen.length === 1 && !chosen[0])) { chosen = [0]; outline(); settings(); }
+  else if (k === 'Tab' && !c) { const n = form.parts.length, i = (chosen[0] ?? 0) + (e.shiftKey ? -1 : 1); if (i < 0 || i >= n) return; chosen = [i]; outline(); settings(); }
+  else if (c && /^c$/i.test(k)) copy(); else if (c && /^x$/i.test(k)) { if (copy()) remove(); } else if (c && /^v$/i.test(k)) paste();
+  else if (c && /^d$/i.test(k)) { if (copy()) paste(); } else if (c && /^a$/i.test(k)) { chosen = form.parts.map((_, i) => i).slice(1); outline(); settings(); }
+  else return;
+  e.preventDefault();
+});
+
+// ---- what there is to add: dragged on, or tapped
+for (const kind of NAMES.slice(1)) {
+  const b = make('button', { title: KINDS[kind].about, 'data-kind': kind }); b.innerHTML = `<svg viewBox="0 0 26 20" aria-hidden="true">${KINDS[kind].i}</svg>${kind}`;
+  let from = null, ghost = null;
+  const stop = () => { if (ghost) ghost.remove(); from = ghost = null; };
+  b.addEventListener('pointerdown', e => { if (e.button || b.disabled) return; from = [e.clientX, e.clientY]; if (e.pointerType === 'mouse') e.preventDefault(); b.setPointerCapture(e.pointerId); });
+  b.addEventListener('pointermove', e => {
+    if (!from) return;
+    if (!ghost) { if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return; const r = look.getBoundingClientRect(), [w, h] = size(kind); ghost = body.appendChild(make('div', { class: 'ghost', text: kind, style: `width:${Math.max(70, w * r.width / 640)}px;height:${Math.max(24, h * r.width / 640)}px` })); }
+    ghost.style.left = `${e.clientX - ghost.offsetWidth / 2}px`; ghost.style.top = `${e.clientY - ghost.offsetHeight / 2}px`;
+  });
+  b.addEventListener('pointerup', e => { if (!from) return; const was = ghost; stop(); if (was) { b.moved = true; setTimeout(() => { b.moved = false; }, 50); const r = look.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom) add(kind, ...spot(e)); } });
+  b.addEventListener('pointercancel', stop);
+  b.addEventListener('click', () => { if (!b.moved) add(kind); });
+  $('parts').append(b);
+}
+
+// ---- its settings
+function row(label, input, about) { const id = `s${row.n = (row.n || 0) + 1}`; input.id = id; if (about) input.title = about; return make('div', { class: 'row' }, make('label', { for: id, text: label, title: about }), input); }
+function settings() {
+  const box = $('settings'), top = box.scrollTop;
+  if (!form) { box.replaceChildren(make('p', { text: wrongForm ? 'Put the form right first.' : 'Add a form to lay out what\'s on the screen, or carry on without one.' })); return; }
+  const many = chosen.length > 1, i = chosen[0] ?? 0, p = form.parts[i], l = [];
+  const now = () => form.parts[i];                        // the form's read again after each change, so p is only how it was
+  if (many) l.push(make('h2', { text: `${chosen.length} chosen` }), make('p', { text: 'Drag them, or use the arrow keys.' }));
+  else {
+    const K = KINDS[p.kind], r = rect(p);
+    const input = (k, v, kind, how) => { const e = make('input', { value: v, ...how }); e.oninput = () => { edit(`set ${i} ${k}`, () => how.set(e.value)); }; return e; };
+    l.push(make('h2', {}, make('span', { text: p.kind }), i ? null : make('small', { text: i ? '' : 'the screen' })));
+    const name = make('input', { value: p.name, spellcheck: 'false', autocapitalize: 'off' });
+    name.onchange = () => { const w = rename(i, name.value.trim()); if (w) { hint(w); name.classList.add('bad-in'); } };
+    l.push(row('Name', name, 'What the program calls it'));
+    for (const k of K.p) {
+      if (/^Text/.test(k)) {
+        const t = make(k === 'Text+' ? 'textarea' : 'input', k === 'Text+' ? { rows: 3 } : {}); t.value = plain(get(p, 'Text') || '');
+        t.oninput = () => edit(`set ${i} Text`, () => set(now(), 'Text', escaped(t.value)));
+        l.push(row('Text', t));
+      } else if (k === 'Items') {
+        const t = make('textarea', { rows: 4 }); t.value = (get(p, k) || '').split('|').map(plain).join('\n');
+        t.oninput = () => edit(`set ${i} Items`, () => set(now(), k, t.value ? t.value.split('\n').map(s => s.replace(/\|/g, '/').replace(/\\/g, '\\\\')).join('|') : undefined));
+        l.push(row('Items', t, 'One on each line'));
+      } else if (k === 'Font' || k === 'Align') {
+        const o = k === 'Font' ? FONTS : ['Left', 'Centre', 'Right'], v = get(p, k) || '0', at = /^\d/.test(v) ? +v : { centre: 1, right: 2 }[v.toLowerCase()] || 0;
+        const s = make('select', {}, ...o.map((t, n) => make('option', { value: n, text: k === 'Font' ? `${n}: ${t}` : t, selected: n === at })));
+        s.onchange = () => edit(null, () => set(now(), k, s.value === '0' ? undefined : k === 'Align' ? ['', 'centre', 'right'][+s.value] : s.value));
+        l.push(row(k, s));
+      } else if (k === 'Key') l.push(row('Ctrl and', input(k, get(p, k) || '', '', { maxlength: 1, set: v => set(now(), k, v ? v.toUpperCase() : undefined) }), HELP[k]));
+      else if (!CHECKS.has(k) && k !== 'Width' && k !== 'Height') { const other = { ItemIndex: -1, Max: 100, Interval: 1000 }[k] ?? 0; l.push(row(LABELS[k] || k, input(k, num(p, k, other), '', { type: 'number', set: v => set(now(), k, v === '' || +v === other ? undefined : Math.trunc(+v)) }), HELP[k])); }
+    }
+    if (!K.bare) {
+      const pair = make('div', { class: 'pair' });
+      const one = (k, f) => pair.append(row(k, input(k, Math.round(r[f]), '', { type: 'number', set: v => { const q = rect(now()); q[f] = Math.trunc(+v) || 0; if (f === 'w' || f === 'h') q[f] = Math.max(1, q[f]); if (!i) { set(now(), 'Width', Math.min(640, q.w) === 640 ? undefined : q.w); set(now(), 'Height', q.w >= 640 ? undefined : Math.min(216, q.h)); } else place(now(), q); } })));
+      if (i) { one('Left', 'x'); one('Top', 'y'); }
+      if (i || r.w < 640) { one('Width', 'w'); one('Height', 'h'); }
+      l.push(pair);
+      if (!i) l.push(make('div', { class: 'checks' }, make('label', {}, make('input', { type: 'checkbox', checked: r.w >= 640, onchange: e => { const whole = e.target.checked; edit(null, () => { set(now(), 'Width', whole ? undefined : 360); set(now(), 'Height', whole ? undefined : 150); }); } }), 'Fills the screen')));
+    }
+    const checks = [...K.p.filter(k => CHECKS.has(k)), ...i && !K.bare ? ['Visible', 'Enabled'] : []];
+    if (checks.length) l.push(make('div', { class: 'checks' }, ...checks.map(k => { const on = k === 'Visible' || k === 'Enabled', v = get(p, k); return make('label', { title: HELP[k] }, make('input', { type: 'checkbox', checked: v === undefined ? on : yes(v), onchange: e => { const c = e.target.checked; edit(null, () => set(now(), k, c === on ? undefined : c ? 1 : 0)); } }), k); })));
+    if (K.e.length) {
+      l.push(make('h2', { text: 'What it does' }));
+      const procs = procedures();
+      for (const ev of K.e) {
+        const has = get(p, ev) || '', own = handler(p, ev), names = [...new Set([...procs, ...has ? [has] : []])], s = make('select', {}, make('option', { value: '', text: 'Nothing' }), ...names.map(n => make('option', { value: n, text: n, selected: same(n, has) })), names.some(n => same(n, own)) ? null : make('option', { value: '+', text: `New: ${own}` }));
+        s.onchange = () => { if (s.value === '+') code(i, ev); else edit(null, () => set(now(), ev, s.value || undefined)); };
+        l.push(make('div', { class: 'row' }, make('label', { text: EVENTS[ev], title: ev }), make('div', { class: 'does' }, s, make('button', { text: '\u2192', title: 'Go to its code', 'aria-label': `Go to the code for ${EVENTS[ev]}`, onclick: () => code(i, ev) }))));
+      }
+    }
+  }
+  if (chosen.some(c => c)) l.push(make('div', { class: 'acts' }, make('button', { text: 'Another', onclick: () => { copy(); paste(); } }), many ? null : make('button', { text: 'In front', title: 'Last to be drawn, and last with Tab', onclick: () => edit(null, () => { const [x] = form.parts.splice(i, 1); form.parts.push(x); chosen = [form.parts.length - 1]; }) }), many ? null : make('button', { text: 'Behind', title: 'First to be drawn, and first with Tab', onclick: () => edit(null, () => { const [x] = form.parts.splice(i, 1); form.parts.splice(1, 0, x); chosen = [1]; }) }), make('button', { text: 'Remove', onclick: remove })));
+  else if (!many && forms().length > 1) l.push(make('div', { class: 'acts' }, make('button', { text: 'Remove this form', onclick: async () => { if (await ask('Remove this form?', `${formName} goes from the project.`, 'Remove it')) dropFile(formName); } })));
+  // What's being typed in stays as it is: only the rest is new.
+  const a = document.activeElement, at = box.contains(a) && a.matches('input:not([type=checkbox]), textarea') ? [...box.querySelectorAll('input, textarea, select')].indexOf(a) : -1;
+  if (at >= 0 && box.dataset.of === `${formName} ${p.kind} ${i}`) return;
+  box.dataset.of = `${formName} ${p.kind} ${i}`;
+  box.replaceChildren(...l); box.scrollTop = top;
+}
+$('settings').addEventListener('focusout', () => setTimeout(() => { if (!$('settings').contains(document.activeElement) && document.activeElement !== board) settings(); }));
+
+// ---- the code. Its words, with what's in comments and quotes known for what it is
+const TOKEN = /(\{[^}]*\}?|\(\*[\s\S]*?(?:\*\)|$)|\/\/[^\n]*)|('(?:[^'\n]|'')*'?|#\$?[0-9a-f]+)|(\$[0-9a-f]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)|([a-z_]\w*)|\s+|[^]/gi;
+const quiet = s => s.replace(TOKEN, (t, c, q) => c || q ? t.replace(/[^\n]/g, ' ') : t);
+const html = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const text = $('text');
+function colour() {
+  const s = project.files[fileName] || '', bad = mistake && same(mistake.file, fileName) ? mistake.line : 0;
+  let h = isForm(fileName) ? html(s).replace(/^(\s*)(;.*)$/gm, '$1<span class="c">$2</span>').replace(/^([A-Za-z]+)( \w+)?$/gm, '<span class="k">$1</span>$2')
+    : s.replace(TOKEN, (t, c, q, n, w) => c ? `<span class="${/^(\{|\(\*)\$/.test(c) ? 'd' : 'c'}">${html(t)}</span>`.replace(/\n/g, `</span>\n<span class="${/^(\{|\(\*)\$/.test(c) ? 'd' : 'c'}">`) : q ? `<span class="s">${html(t)}</span>` : n ? `<span class="n">${t}</span>` : w && RESERVED.has(w.toLowerCase()) ? `<span class="k">${t}</span>` : html(t));
+  const l = h.split('\n'), pad = String(l.length).length;
+  if (bad && bad <= l.length) l[bad - 1] = `<mark>${l[bad - 1] || ' '}</mark>`;
+  $('coloured').innerHTML = l.join('\n') + '\n\n';
+  $('numbers').innerHTML = l.map((_, i) => { const n = String(i + 1).padStart(Math.max(2, pad)); return i + 1 === bad ? `<mark>${n}</mark>` : n; }).join('\n') + '\n\n\n';
+  scrolled();
+}
+function scrolled() { $('coloured').scrollTop = $('numbers').scrollTop = text.scrollTop; $('coloured').scrollLeft = text.scrollLeft; }
+text.addEventListener('scroll', scrolled, { passive: true });
+text.addEventListener('beforeinput', e => { if (e.inputType === 'historyUndo') { e.preventDefault(); back(past, ahead); } else if (e.inputType === 'historyRedo') { e.preventDefault(); back(ahead, past); } else before(/^insertText|^insertComposition|^deleteContent/.test(e.inputType) ? `type ${e.inputType.slice(0, 6)}` : null); });
+text.addEventListener('input', () => { project.files[fileName] = text.value; changed(true); });
+function type(s, from = text.selectionStart, to = text.selectionEnd, how = 'end') { before('type insert'); text.setRangeText(s, from, to, how); project.files[fileName] = text.value; changed(true); }
+let leave = false;
+text.addEventListener('keydown', e => {
+  const s = text.value, a = text.selectionStart, b = text.selectionEnd, c = e.ctrlKey || e.metaKey;
+  if (e.key === 'Escape') { leave = true; return; }       // so that Tab can go on to the next thing
+  if (e.key === 'Tab' && !leave && !c) {
+    e.preventDefault();
+    const from = s.lastIndexOf('\n', a - 1) + 1;
+    if (a === b && !e.shiftKey) type(' '.repeat(2 - (a - from) % 2));
+    else { let to = s.indexOf('\n', Math.max(a, b - 1)); if (to < 0) to = s.length; const t = s.slice(from, to).split('\n').map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : l && '  ' + l).join('\n'); type(t, from, to, 'select'); }
+  } else if (e.key === 'Enter' && !c && !e.isComposing) {
+    e.preventDefault();
+    const line = s.slice(s.lastIndexOf('\n', a - 1) + 1, a), more = /\b(begin|then|else|do|repeat|of|record|var|const|type|try)\s*$/i.test(quiet(line)) && !isForm(fileName);
+    type('\n' + /^ */.exec(line)[0] + (more ? '  ' : '')); caret();
+  }
+  leave = false;
+});
+function caret() { const s = text.value.slice(0, text.selectionStart), h = parseFloat(getComputedStyle($('paper')).lineHeight), y = (s.split('\n').length - 1) * h; if (y < text.scrollTop) text.scrollTop = Math.max(0, y - h); else if (y + h * 2.5 > text.scrollTop + text.clientHeight) text.scrollTop = y + h * 2.5 - text.clientHeight; }
+function goLine(n, column = 1) {
+  const l = text.value.split('\n'); n = Math.max(1, Math.min(n, l.length));
+  const at = l.slice(0, n - 1).reduce((a, s) => a + s.length + 1, 0) + Math.min(l[n - 1].length, Math.max(0, column - 1));
+  text.focus({ preventScroll: true }); text.setSelectionRange(at, at);
+  const h = parseFloat(getComputedStyle($('paper')).lineHeight); text.scrollTop = Math.max(0, (n - 1) * h - text.clientHeight / 2.5); text.scrollLeft = 0; scrolled();
+}
+function openFile(n) { if (!(n in project.files)) return; fileName = n; text.value = project.files[n]; text.scrollTop = text.scrollLeft = 0; text.setSelectionRange(0, 0); lastKind = ''; tabs(); colour(); keep(); }
+function tabs() {
+  $('files').replaceChildren(...[...codes(), ...forms()].map(n => make('button', { role: 'tab', text: n, 'aria-selected': String(n === fileName), onclick: () => openFile(n) })), make('button', { text: '+', 'aria-label': 'Add a unit', title: 'Add a unit: more code, in a file of its own', onclick: addUnit }));
+}
+
+// ---- the code and the form together
+const parsed = {};
+function procedures(n = holds(formName)) { const s = project.files[n] || ''; if (parsed.s !== s) { parsed.s = s; const q = quiet(s); parsed.l = [...q.matchAll(/^[ \t]*procedure\s+(\w+)\s*;(?!\s*forward)/gim)].map(m => s.substr(m.index + m[0].search(/\w+\s*;/), m[1].length)); } return parsed.l; }
+const handler = (p, ev) => p.name.replace(/_$/, '') + ev.slice(2);
+function mainBegin(s) {                                  // where the program's own begin is, or the end of a unit
+  const l = [...quiet(s).matchAll(/\b(begin|end|case|record|object|asm|try|implementation|initialization)\b(\s*\.(?!\.))?/gi)];
+  let i = l.findLastIndex(m => /^end/i.test(m[1]) && m[2]); if (i < 0) return -1;
+  for (let deep = 1, j = i - 1; j >= 0; j--) { const w = l[j][1].toLowerCase(); if (w === 'end') deep++; else if (w === 'implementation' || w === 'initialization') return w === 'initialization' ? l[j].index : l[i].index; else if (!--deep) return l[j].index; }
+  return l[i].index;
+}
+function code(i, ev) {                                   // to what it does, which is made if there isn't one yet
+  if (!form) return;
+  const p = form.parts[i]; ev = ev || KINDS[p.kind].e.find(x => get(p, x)) || KINDS[p.kind].e[0];
+  if (!ev) { hint(`Nothing happens to a ${p.kind}: your code changes it`); return; }
+  const n = holds(formName); let name = get(p, ev);
+  if (!n) return;
+  let s = project.files[n];
+  const find = () => { const m = new RegExp(`^[ \\t]*procedure\\s+${name}\\s*;(?!\\s*forward)`, 'im').exec(quiet(s)); return m ? m.index : -1; };
+  if (!name || find() < 0) {
+    before();
+    name = name || handler(p, ev);
+    set(p, ev, name); put(form);
+    if (find() < 0) { const at = mainBegin(s), t = `procedure ${name};\nbegin\n  \nend;\n\n`; s = at < 0 ? `${s.trimEnd()}\n\n${t}` : s.slice(0, at) + t + s.slice(at); project.files[n] = s; }
+  }
+  fileName = n; text.value = s; changed();
+  if (!wide.matches) view('code');
+  const at = find(), first = s.slice(0, at).split('\n').length, l = s.split('\n'); let k = first; while (k < l.length && !/^\s*begin\b/i.test(l[k])) k++;
+  goLine(k + 2 <= l.length ? k + 2 : first, 99);
+}
+const words = (s, from, to) => { const r = new RegExp(`^${from}$`, 'i'); return s.replace(TOKEN, (t, c, q, n, w) => w && r.test(w) ? to : t); };
+function rename(i, to) {
+  const p = form.parts[i], from = p.name;
+  if (to === from) return '';
+  if (!isName(to)) return 'A name has letters, numbers and _, and can\'t be one of Pascal\'s words';
+  if (!same(to, from) && taken(to)) return `There's already something called ${to}`;
+  const n = holds(formName);
+  if (n && new RegExp(`\\b(procedure|function)\\s+${to}\\b`, 'i').test(quiet(project.files[n]))) return `The program already has something called ${to}`;
+  edit(null, () => {
+    p.name = to;
+    const swaps = [[from, to]];
+    for (const x of p.p) if (x[0] !== null && /^on/i.test(x[0]) && same(x[1], from.replace(/_$/, '') + x[0].slice(2))) { const t = to.replace(/_$/, '') + x[0].slice(2); swaps.push([x[1], t]); x[1] = t; }
+    for (const [a, b] of swaps) { for (const q of form.parts) for (const x of q.p) if (x[0] !== null && /^on/i.test(x[0]) && same(x[1], a)) x[1] = b; for (const c of codes()) project.files[c] = words(project.files[c], a, b); }
+  });
+  text.value = project.files[fileName]; settings();
+  return '';
+}
+async function addForm() {
+  let k = 1; const have = Object.keys(project.files); while (have.some(n => same(base(n), k === 1 && !forms().length ? project.name : `Form${k + 1}`))) k++;
+  const first = !forms().length, n = first ? 'Main' : `Form${k + 1}`, file = first && !(`${project.name}.frm` in project.files) ? `${project.name}.frm` : `${n}.frm`;
+  before();
+  project.files[file] = first ? `Form ${n}\n  Text=${project.name}\n` : `Form ${n}\n  Width=360\n  Height=150\n  Text=${n}\nButton ${n}OK\n  Left=234\n  Top=110\n  Text=OK\n  Default=1\n  ModalResult=1\n`;
+  const m = mainFile(); let s = project.files[m];
+  const last = [...s.matchAll(/\{\$R\s+[\w*]+\.frm\s*\}[^\n]*\n?/gi)].pop();
+  if (last) s = `${s.slice(0, last.index + last[0].length).trimEnd()}\n{$R ${file}}\n${s.slice(last.index + last[0].length)}`;
+  else {
+    const q = quiet(s), u = /\buses\b([^;]*);/i.exec(q), h = /\bprogram\b[^;]*;/i.exec(q);
+    if (u) { const has = /\bforms\b/i.test(u[1]), at = u.index + u[0].length; s = `${s.slice(0, at - 1)}${has ? '' : ', Forms'};\n{$R ${file}}${s.slice(at)}`; }
+    else { const at = h ? h.index + h[0].length : 0; s = `${s.slice(0, at)}\nuses Forms;\n{$R ${file}}${s.slice(at)}`; }
+  }
+  project.files[m] = s; formName = file; chosen = [0]; text.value = project.files[fileName];
+  changed(); hint(first ? 'Main.Run in the program starts it' : `${n}.ShowModal in the program shows it`);
+}
+$('addform').onclick = addForm;
+function dropFile(n) {
+  before(); delete project.files[n];
+  for (const c of codes()) project.files[c] = isForm(n) ? project.files[c].replace(new RegExp(`\\{\\$R\\s+${base(n)}\\.frm\\s*\\}[ \\t]*\\n?`, 'gi'), '') : project.files[c];
+  if (formName === n) formName = forms()[0] || ''; if (fileName === n) fileName = mainFile() || Object.keys(project.files)[0]; chosen = [0]; text.value = project.files[fileName] || ''; changed();
+}
+async function addUnit() {
+  const n = await askName('Add a unit', 'More code, in a file of its own. What should it be called?', 'Unit1');
+  if (!n) return;
+  if (Object.keys(project.files).some(f => same(base(f), n))) { tell("That name's taken", `There's already a ${n} in this project.`); return; }
+  before(); project.files[`${n}.pas`] = `unit ${n};\n\ninterface\n\nimplementation\n\nend.\n`; fileName = `${n}.pas`; text.value = project.files[fileName]; changed(); if (!wide.matches) view('code');
+}
+
+// ---- is it right? It's compiled as it's typed
+function check() {
+  clearTimeout(checkIn); checkIn = 0;
+  const main = mainFile(); mistake = null;
+  if (!main) { state(''); return false; }
+  core._empty(); for (const [n, t] of Object.entries(project.files)) lend([n, t], (a, b) => core._file(a, b));
+  const m = lend([main], p => said(core._make(p)));
+  if (m) { const [file, line, column, why] = m.split('\t'); const f = /^(.*), at line (\d+) of (\S+\.frm)$/i.exec(why), at = f ? f[3] : file; mistake = { file: Object.keys(project.files).find(n => same(n, at)) || main, line: +(f ? f[2] : line), column: f ? 1 : +column, why: f ? f[1] : why }; }
+  state(mistake ? `${mistake.file}, line ${mistake.line}: ${mistake.why}` : 'No mistakes', !!mistake);
+  colour(); return !mistake;
+}
+function state(t, bad) { $('state').textContent = t; $('state').classList.toggle('bad', !!bad); }
+$('state').onclick = () => { if (mistake) { const m = mistake; openFile(m.file); view('code'); goLine(m.line, m.column); } };
+
+// ---- running it
+const machine = $('machine'); let up = false, waiting = null;
+function view(v) {
+  if (v === 'code' && wide.matches) v = body.dataset.view === 'psion' ? 'psion' : 'form';
+  body.dataset.view = v;
+  document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.to === v)));
+  if (up) machine.contentWindow.postMessage({ psiren: 'pause', on: v !== 'psion' }, location.origin);
+  if (v === 'code') scrolled();
+}
+document.querySelectorAll('.views button').forEach(b => { b.onclick = () => { view(b.dataset.to); if (b.dataset.to === 'psion' && up) machine.focus(); }; });
+wide.addEventListener('change', () => { if (wide.matches && body.dataset.view === 'code') view('form'); });
+const made = () => { const p = core._made(), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
+const kpp = () => `${base(mainFile())}.KPP`;
+function run() {
+  if (!check()) { $('state').click(); return; }
+  keep(true);
+  const r = { psiren: 'run', path: `PASCAL/${kpp()}`, files: [{ folder: 'PASCAL', name: kpp(), data: made() }] };
+  $('none').hidden = true; machine.hidden = false; $('how').textContent = ''; view('psion');
+  if (up) machine.contentWindow.postMessage(r, location.origin);
+  else { waiting = r; if (!machine.src) machine.src = 'run.html'; }
+}
+machine.hidden = true;
+$('run').onclick = run;
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== machine.contentWindow || !e.data) return;
+  const m = e.data;
+  if (m.psiren === 'ready') {
+    up = true; const d = machine.contentDocument, fit = () => { const on = $('keys').getAttribute('aria-pressed') === 'true'; machine.style.aspectRatio = on ? 'auto' : ''; machine.style.height = on ? `${d.getElementById('psion').offsetHeight}px` : ''; };
+    new ResizeObserver(fit).observe(d.getElementById('psion')); d.addEventListener('keydown', k => { if (k.key === 'F9') { k.preventDefault(); run(); } });
+    if (matchMedia('(pointer: coarse)').matches) $('keys').click();
+    if (waiting) { machine.contentWindow.postMessage(waiting, location.origin); waiting = null; }
+  } else if (m.psiren === 'failed') $('how').textContent = "It wouldn't start: the Psion's card may be full.";
+  else if (m.psiren === 'ended') {
+    const [what, file, line, ...why] = m.told.split('\t');
+    if (what === 'finished') { $('how').textContent = 'It finished.'; return; }
+    $('how').textContent = `It stopped: ${why.join(' ')}`;
+    mistake = { file: Object.keys(project.files).find(n => same(n, file)) || mainFile(), line: +line || 1, column: 1, why: why.join(' ') };
+    state(`Stopped at ${mistake.file}, line ${mistake.line}: ${mistake.why}`, true); colour();
+    if (wide.matches) { openFile(mistake.file); goLine(mistake.line); }
+  }
+});
+$('keys').onclick = () => { const on = $('keys').getAttribute('aria-pressed') !== 'true'; $('keys').setAttribute('aria-pressed', on); if (up) machine.contentWindow.postMessage({ psiren: 'keys', on }, location.origin); };
+$('sound').onclick = () => { if (!up) return; machine.contentDocument.getElementById('sound').click(); $('sound').setAttribute('aria-pressed', String($('sound').getAttribute('aria-pressed') !== 'true')); };
+
+// ---- asking
+function box(title, ...kids) { const d = $('ask'); d.replaceChildren(make('h2', { text: title }), make('div', { class: 'in' }, ...kids)); d.returnValue = ''; d.showModal(); return new Promise(ok => { d.onclose = () => ok(d.returnValue); }); }
+const shut = v => $('ask').close(v);
+$('ask').addEventListener('click', e => { if (e.target === $('ask')) shut(''); });
+const ask = async (title, about, does) => await box(title, make('p', { text: about }), make('div', { class: 'yes' }, make('button', { text: does, onclick: () => shut('y') }), make('button', { text: 'Not now', autofocus: true, onclick: () => shut('') }))) === 'y';
+const tell = (title, about) => box(title, make('p', { text: about }), make('div', { class: 'yes' }, make('button', { text: 'OK', autofocus: true, onclick: () => shut('') })));
+async function askName(title, about, was) {
+  const i = make('input', { value: was, 'aria-label': 'Name', maxlength: 24, autofocus: true, spellcheck: 'false', autocapitalize: 'off' }), w = make('p', { role: 'status' });
+  const go = () => { const v = i.value.trim().replace(/\s+/g, ''); if (isName(v)) shut(v); else { w.textContent = 'Letters, numbers and _, beginning with a letter.'; i.focus(); } };
+  i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; setTimeout(() => i.select());
+  return box(title, make('p', { text: about }), i, w, make('div', { class: 'yes' }, make('button', { text: 'OK', onclick: go }), make('button', { text: 'Cancel', onclick: () => shut('') })));
+}
+
+// ---- projects
+const START = n => ({ [`${n}.pas`]: `program ${n};\nuses Forms;\n{$R ${n}.frm}\n\nbegin\n  Main.Run\nend.\n`, [`${n}.frm`]: `Form Main\n  Text=${n}\n` });
+const free = n => { const p = all().projects || {}; let k = n, i = 2; while (Object.keys(p).some(x => same(x, k))) k = n + i++; return k; };
+const inExample = n => { const l = EXAMPLES.filter(([f]) => same(base(f), n)); return Object.fromEntries(l); };
+async function menu() {
+  keep(true);
+  let then = null;                                       // once this has gone
+  const p = all().projects || {}, item = (t, small, f) => make('button', { onclick: () => { then = f; shut(''); } }, t, small ? make('small', { text: small }) : null);
+  const mine = Object.entries(p).sort((a, b) => b[1].when - a[1].when);
+  await box('Projects',
+    make('h3', { text: 'This one' }), make('div', { class: 'list' }, item('Change its name', '', renameProject), item('Save it to this computer', 'A zip of ordinary Pascal files, to keep or to give to someone', save), item('Get the finished program', `${kpp()}: it goes in PASCAL on the Psion's card`, finished)),
+    make('h3', { text: 'Start' }), make('div', { class: 'list' }, item('New app', 'With a form to put things on', () => begin(true)), item('New program without a form', 'For text, or your own drawing', () => begin(false)), item('Open from this computer\u2026', '.zip, or .pas and .frm files together', () => $('pick').click())),
+    make('h3', { text: 'Examples' }), make('div', { class: 'list' }, ...[...new Set(EXAMPLES.map(([f]) => base(f)))].map(n => item(n, { Shopping: 'A list that\'s kept on the card', Bill: 'Buttons, choices and drawing', Taps: 'Follows the pen', Curves: 'Drawing on the whole screen' }[n], () => { const f = p[n]; load(n, f ? f.files : inExample(n), f); keep(true); }))),
+    mine.length > 1 ? make('h3', { text: 'Yours' }) : null, mine.length > 1 ? make('div', { class: 'list' }, ...mine.filter(([n]) => n !== project.name).map(([n, v]) => make('div', { class: 'two' }, item(n, new Date(v.when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), () => { load(n, v.files, v); keep(true); }), make('button', { text: 'Remove', 'aria-label': `Remove ${n}`, onclick: () => { then = async () => { if (await ask(`Remove ${n}?`, 'It goes from this browser, and can\'t be brought back.', 'Remove it')) { const a = all(); delete a.projects[n]; localStorage.setItem(STORE, JSON.stringify(a)); } menu(); }; shut(''); } })))) : null,
+    make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
+  if (then) await then();
+}
+$('project').onclick = menu;
+async function begin(app) {
+  const n = await askName(app ? 'New app' : 'New program', 'What should it be called?', free('MyApp')); if (!n) return;
+  const k = free(n); load(k, app ? START(k) : { [`${k}.pas`]: `program ${k};\n\nbegin\n  Writeln('Hello')\nend.\n` }); keep(true); view(app ? 'form' : 'code');
+}
+async function renameProject() {
+  const was = project.name, n = await askName('Change its name', 'What should it be called?', was); if (!n || n === was) return;
+  if (!same(n, was) && free(n) !== n) { tell("That name's taken", `You already have a project called ${n}.`); return; }
+  keep(true);
+  const f = {}; for (const [k, t] of Object.entries(project.files)) f[same(base(k), was) ? n + k.slice(was.length) : k] = isForm(k) ? t : t.replace(new RegExp(`(\\{\\$R\\s+)${was}(\\.frm)`, 'gi'), `$1${n}$2`).replace(new RegExp(`^(\\s*program\\s+)${was}\\b`, 'i'), `$1${n}`);
+  const a = all(); delete a.projects[was]; try { localStorage.setItem(STORE, JSON.stringify(a)); } catch { /* it'll say so when it's kept */ }
+  load(n, f); keep(true);
+}
+
+// ---- files. They're saved as they go on the Psion's card, in a zip with nothing squashed
+const down = (data, name) => { const u = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })); make('a', { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n; });
+const crc = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; };
+const onCard = t => { const p = lend([t], q => core._narrow(q)), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
+function zip(files) {
+  const out = [], list = []; let at = 0; const d = new Date(), time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, date = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  const bytes = l => { const b = new Uint8Array(l.reduce((a, [n]) => a + n, 0)), v = new DataView(b.buffer); let i = 0; for (const [n, x] of l) { n === 2 ? v.setUint16(i, x, true) : v.setUint32(i, x, true); i += n; } return b; };
+  for (const [name, b] of files) {
+    const n = new TextEncoder().encode(name), same_ = [[2, 20], [2, 0x800], [2, 0], [2, time], [2, date], [4, crc(b)], [4, b.length], [4, b.length], [2, n.length], [2, 0]], h = bytes([[4, 0x04034B50], ...same_]);
+    list.push(bytes([[4, 0x02014B50], [2, 20], ...same_, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), n); out.push(h, n, b); at += h.length + n.length + b.length;
+  }
+  const long = list.reduce((a, b) => a + b.length, 0);
+  return new Blob([...out, ...list, bytes([[4, 0x06054B50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, long], [4, at], [2, 0]])]);
+}
+async function unzip(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.length), l = []; let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054B50) e--;
+  if (e < 0) throw new Error("This zip can't be read");
+  for (let i = v.getUint32(e + 16, true), n = v.getUint16(e + 10, true); n--;) {
+    const how = v.getUint16(i + 10, true), big = v.getUint32(i + 20, true), nl = v.getUint16(i + 28, true), at = v.getUint32(i + 42, true), name = new TextDecoder().decode(b.subarray(i + 46, i + 46 + nl)), from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), d = b.slice(from, from + big);
+    if (!name.endsWith('/') && v.getUint32(i + 24, true) < 4 << 20) l.push([name.split('/').pop(), how ? new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : d]);
+    i += 46 + nl + v.getUint16(i + 30, true) + v.getUint16(i + 32, true);
+  }
+  return l;
+}
+const save = () => down(zip(Object.entries(project.files).map(([n, t]) => [n, onCard(t)])), `${project.name}.zip`);
+function finished() { if (!check()) { tell("There's a mistake in it", $('state').textContent); return; } down(made(), kpp()); }
+function widened(b) { b = b.filter(x => x); const p = core._room(b.length + 1); core.HEAPU8.set(b, p); core.HEAPU8[p + b.length] = 0; try { return said(core._widen(p)); } finally { core._done(p); } }
+async function open(list) {
+  const f = {};
+  try { for (const x of list) { const b = new Uint8Array(await x.arrayBuffer()); for (const [n, d] of /\.zip$/i.test(x.name) ? await unzip(b) : [[x.name, b]]) if (/\.(pas|frm|inc)$/i.test(n)) f[n] = widened(d); } } catch (e) { tell("It can't be opened", `${e.message || e}.`); return; }
+  const c = Object.keys(f).filter(n => !isForm(n)), main = c.find(n => /\bprogram\b/i.test(quiet(f[n]).slice(0, 2000))) || c[0];
+  if (!main) { tell('There\'s no program there', 'Choose a .zip from here, or a .pas file with any .frm files that go with it.'); return; }
+  const lacks = [...f[main].matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)].map(m => m[1] === '*' ? base(main) : m[1]).filter(n => !Object.keys(f).some(k => same(k, `${n}.frm`)));
+  const old = all().projects || {}, n = base(main).replace(/\W/g, ''), k = Object.keys(old).find(x => same(x, n));
+  const name = k && JSON.stringify(old[k].files) !== JSON.stringify(f) ? (await ask(`You already have ${k}`, 'Put this in place of it? If not, it opens beside it.', 'In place of it') ? k : free(n)) : k || n || 'Opened';
+  load(name, f); keep(true); view(formName ? 'form' : 'code');
+  if (lacks.length) tell('Its form is missing', `Open it again, and choose ${lacks.map(x => `${x}.frm`).join(' and ')} as well as the .pas.`);
+}
+$('pick').onchange = async () => { const l = [...$('pick').files]; $('pick').value = ''; if (l.length) await open(l); };
+addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); open([...e.dataTransfer.files]); } });
+
+// ---- keys for all of it
+$('undo').onclick = () => back(past, ahead); $('redo').onclick = () => back(ahead, past);
+addEventListener('keydown', e => {
+  if ($('ask').open) return;
+  const c = e.ctrlKey || e.metaKey;
+  if (e.key === 'F9') run(); else if (c && /^z$/i.test(e.key)) e.shiftKey ? back(ahead, past) : back(past, ahead); else if (c && /^y$/i.test(e.key)) back(ahead, past);
+  else if (c && /^s$/i.test(e.key)) { keep(true); hint('It\'s kept in this browser as you go. Projects has \u201cSave it to this computer\u201d'); } else return;
+  e.preventDefault();
+});
+
+// ---- and off it goes
+view('form');
+{ const a = all(), p = a.projects && a.projects[a.last]; if (p) load(a.last, p.files, p); else { load('Shopping', inExample('Shopping')); hint('This is an example. Projects, at the top, starts your own'); } }
+})();

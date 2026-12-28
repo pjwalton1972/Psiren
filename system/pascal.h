@@ -3,4 +3,5 @@
 // Pascal: somewhere to write programs as Turbo Pascal has it, which are made into ARM code here and run.
 #pragma once
 class Fat;
-int pascalHere(Fat& card, const char* run = nullptr);          // run: a program to run straight away. Returns where to go next
+// run: a program to run straight away. studio: how that goes is put in STUDIO.OUT. Returns where to go next.
+int pascalHere(Fat& card, const char* run = nullptr, bool studio = false);
