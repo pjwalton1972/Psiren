@@ -11,12 +11,13 @@ import (
 	"time"
 )
 
-// Our own search. Of the places that know the whole web, one is asked each time, and they take turns, so that none of them gets
-// more than its share; if it doesn't answer, the next is. The ones that know a little are asked at the same time. What they've
-// all found goes in one list, with what's near the top for several of them at the top. server/search.py has the same.
+// Our own search. DuckDuckGo's asked first. If it doesn't answer, one of the others that know the whole web is, and they take turns,
+// so that none of them gets more than its share; and FrogFind only when there's nowhere else. The ones that know a little are asked
+// at the same time. What they've all found goes in one list, with what's near the top for several of them at the top.
+// server/search.py has the same.
 
 var (
-	wide   = []string{"searxng", "brave", "open"}
+	wide   = []string{"open", "brave", "searxng"}
 	small  = []string{"marginalia", "wikipedia", "wiby"}
 	worthy = map[string]float64{"marginalia": 0.7, "wikipedia": 0.75, "wiby": 0.4}
 	few    = map[string]int{"marginalia": 5, "wikipedia": 3, "wiby": 3} // when there's something from the whole web too
@@ -48,7 +49,7 @@ func (s *Server) together(ctx context.Context, t *Tab, set Settings, words strin
 		return o
 	}
 	say("Searching")
-	ctx, stop := context.WithTimeout(ctx, 25*time.Second)
+	ctx, stop := context.WithTimeout(ctx, 90*time.Second)
 	defer stop()
 	type answer struct {
 		found
@@ -69,7 +70,21 @@ func (s *Server) together(ctx context.Context, t *Tab, set Settings, words strin
 	}
 
 	var all []found
+	if len(awake([]string{"duck"})) > 0 {
+		began := time.Now()
+		if r, err := t.duck(words, set.Country); err != nil {
+			why = append(why, "DuckDuckGo "+err.Error())
+			s.went("duck", 0, err.Error(), began)
+		} else if s.went("duck", len(r), "", began); len(r) > 0 {
+			all = append(all, found{"duck", r})
+		} else {
+			why = append(why, "DuckDuckGo found nothing")
+		}
+	}
 	big := awake(wide)
+	if len(all) > 0 {
+		big = nil
+	}
 	if n := len(big); n > 1 {
 		s.mu.Lock()
 		k := s.turn % n

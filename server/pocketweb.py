@@ -353,7 +353,13 @@ class Tab:
         except (Trouble, RuntimeError, OSError):
             return None, "isn't answering"
         if refused(self.got):
-            return None, 'takes this for a robot'
+            return None, search.ROBOT
+        if frog == 'duck':
+            try:
+                l = search.ducks(await self.run(search.DUCK_SCRIPT))
+            except (RuntimeError, Trouble):
+                l = []
+            return (l, '') if l or 'no results' in self.got['body'].lower() else (None, 'said something strange')
         at = [urllib.parse.urlsplit(l) for l in self.got['links']]
         if frog and not any(u.path == '/read.php' for u in at):
             return None, "can't find anything just now"
@@ -1128,7 +1134,7 @@ class Server:
                     self.settings.all['searxng'] = await asyncio.to_thread(search.try_searxng, more) if more else ''
                     self.settings.save()
                     self.finder.changed()
-                    r = 'The web server looks there first now' if more else 'The web server knows'
+                    r = 'The web server asks it too now' if more else 'The web server knows'
                 except search.Wrong as x:
                     r = f'! SearXNG {x}'
             elif what == 'try':

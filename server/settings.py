@@ -8,7 +8,7 @@ import search as looking
 
 e = lambda s: html.escape(str(s), quote=True)
 STAYS = 12 * 3600
-SEARCHES = [('', "Psiren's own search, which asks several and makes one list"), ('searxng', 'SearXNG, if you have your own'), ('brave', 'Brave Search (needs a key)'), ('open', 'Firecrawl'), ('frog', 'FrogFind'), ('marginalia', 'Marginalia, for small and older websites (needs a key)'), ('wikipedia', 'Wikipedia'), ('wiby', 'Wiby, for old-fashioned websites')]
+SEARCHES = [('', "Psiren's own search, which asks several and makes one list"), ('duck', 'DuckDuckGo'), ('open', 'Firecrawl'), ('brave', 'Brave Search (needs a key)'), ('marginalia', 'Marginalia, for small and older websites (needs a key)'), ('wikipedia', 'Wikipedia'), ('wiby', 'Wiby, for old-fashioned websites'), ('searxng', 'SearXNG, if you have your own'), ('frog', 'FrogFind')]
 LOOK = '''
 :root{color-scheme:light dark;--back:#f3f4ee;--box:#fff;--ink:#1d211b;--soft:#5e6658;--line:#d5d9cc;--do:#3f6b35;--on:#fff;--bad:#a5341f}
 @media(prefers-color-scheme:dark){:root{--back:#161915;--box:#20241e;--ink:#e8ebe3;--soft:#a2aa9a;--line:#383e34;--do:#8fc07f;--on:#10160e;--bad:#f09a86}}
@@ -87,9 +87,9 @@ class Page:
 
         def how(k):
             t, n, w = f.looks.get(k, (0, 0, ''))
-            return ('It needs its address, above.' if k == 'searxng' else 'It needs a key, above.') if not looking.can(s, k) else '' if k in s['off'] else 'Not asked yet.' if not t else f'It {w}, {ago(t)}.' if w else f'It answered {ago(t)}.'
+            return ('It needs its address, below.' if k == 'searxng' else 'It needs a key, below.') if not looking.can(s, k) else '' if k in s['off'] else 'Not asked yet.' if not t else f'It {w}, {ago(t)}.' if w else f'It answered {ago(t)}.'
         some = lambda name, on, words, more, mark='': f'<label class="tick"><input type="checkbox" name="{e(name)}"{" checked" if on else ""}><span>{e(words)}<br><small>{e(more)}</small></span></label>{mark}'
-        places = '<p>These are tried from the top until one answers. Untick any that you\'d rather not use.</p>' + ''.join(some(f'on_{k}', k not in s['off'], n, how(k), f'<input type="hidden" name="has_{k}" value="1">') for k, n in looking.ENGINES.items())
+        places = '<p>Untick any that you\'d rather not use.</p>' + ''.join(some(f'on_{k}', k not in s['off'], n, how(k), f'<input type="hidden" name="has_{k}" value="1">') for k, n in looking.ENGINES.items())
         if self.showed:
             places += '<p>SearXNG asks these for you:</p>' + ''.join(some(f'in_{x}', on, x, f.inside.get(x, '') if on else '', f'<input type="hidden" name="inside" value="{e(x)}">') for x, on in self.showed)
         places += f'<p><button formaction="/try">Try them all now</button> <small>Save first, if you\'ve changed anything.</small></p>'
@@ -100,12 +100,12 @@ class Page:
 <form method="post" action="/settings">{p}
 <section><h2>Where from</h2>{tick('internet', 'Answer Psions that call from the internet', f"Then have your router forward port {v.options.port} to this machine. Only that one: this page stays at home. Without pairing, nobody gets anything.")}
 {tick('home', 'Let Psions open pages on the home network', 'Such as a router or a printer. Pages on the web can\'t reach it either way.')}</section>
-<section><h2>Looking for words</h2><label>Look for words with this first. If it doesn\'t answer, the others are tried<select name="search">{''.join(f'<option value="{e(u)}"{" selected" if u == search else ""}>{e(n)}</option>' for u, n in SEARCHES)}{'' if any(u == search for u, _ in SEARCHES) else f'<option value="{e(search)}" selected>{e(search)}</option>'}</select></label>
+<section><h2>Looking for words</h2><p>There's nothing to set up. DuckDuckGo's asked first, and others if it doesn't answer.</p>{tick('keep', 'Remember what\'s been found for a day', 'So that looking again is quick.', not s['afresh'])}<details><summary>Advanced</summary>{places}<label>Look for words with this first. If it doesn\'t answer, the others are tried<select name="search">{''.join(f'<option value="{e(u)}"{" selected" if u == search else ""}>{e(n)}</option>' for u, n in SEARCHES)}{'' if any(u == search for u, _ in SEARCHES) else f'<option value="{e(search)}" selected>{e(search)}</option>'}</select></label>
 <label>Or somewhere else<input type="text" name="search2" placeholder="https://example.com/?q=%s" autocapitalize="off"><small>%s is where the words go.</small></label>
 <label>Where SearXNG is, if you have your own<input type="text" name="searxng" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1:8888" value="{e(s['searxng'])}"><small>It asks many search engines at once. To put it on this machine: sh /opt/pocketweb/searxng.sh</small></label>
 <label>A key for Brave Search<input type="text" name="brave" autocomplete="off" autocapitalize="off" spellcheck="false" value="{e(s['brave'])}"><small>From <a href="https://brave.com/search/api/" target="_blank" rel="noopener noreferrer">brave.com/search/api</a>. Choose the Search plan, and set a limit there, so that it can't cost you anything you don't expect.</small></label>
 <label>A key for Marginalia<input type="text" name="marginalia" autocomplete="off" autocapitalize="off" spellcheck="false" value="{e(s['marginalia'])}"><small>Ask for one, as <a href="https://about.marginalia-search.com/article/api" target="_blank" rel="noopener noreferrer">its own page</a> says.</small></label>
-{places}{tick('keep', 'Remember what\'s been found for a day', 'So that looking again is quick.', not s['afresh'])}</section>
+</details></section>
 <section><h2>Pages</h2>{tick('pictures', 'Send pictures', 'Each Psion can turn them off for itself.')}{tick('files', 'Let Psions download files')}</section>
 <section><h2>Websites that aren't worth trying</h2>{tick('heavy', 'Use the list that comes with it', 'YouTube and the like. They get a page that says so.')}
 <label>And these<textarea name="blocked" spellcheck="false" autocapitalize="off" placeholder="example.com A thing that moves">{e(s['blocked'])}</textarea><small>One to a line. Words after it are what to call it. A dash in front takes one off the list that comes with it.</small></label></section>

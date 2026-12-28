@@ -50,14 +50,18 @@ async def main():
     at = f'http://127.0.0.1:{h.server_port}'
     for k in search.ASKS:
         search.ASKS[k] = f'{at}/{k}?q='
-    s = {'search': 'frog', 'brave': '', 'marginalia': '', 'searxng': '', 'off': ['open'], 'engines': [], 'afresh': True}
+    s = {'search': 'frog', 'brave': '', 'marginalia': '', 'searxng': '', 'off': ['open', 'duck'], 'engines': [], 'afresh': True}
     f = search.Finder(s)
-    page = [None, "isn't answering"]
+    page, duck = [None, "isn't answering"], [None, 'takes this for a robot']
 
     async def look(with_='', *has):
         asked.clear()
 
         async def look_at(url, frog):
+            if frog == 'duck':
+                need(url == 'https://html.duckduckgo.com/html/?q=caf%C3%A9+%26+tea&kl=uk-en', 'how DuckDuckGo is asked')
+                asked.append('duck')
+                return duck
             asked.append('page')
             return page
         g = await f.find(with_, WORDS, look_at, lambda t: None)
@@ -86,7 +90,7 @@ async def main():
     need(await look('', 'Here', 'pocketfind:searxng:') == ['page'], 'somewhere of their own')
     s['search'] = 'brave'
     # What's been found is kept, and what's been turned off isn't asked.
-    s.update(afresh=False, off=['searxng', 'open'])
+    s.update(afresh=False, off=['searxng', 'open', 'duck'])
     f.changed()
     await look('', 'From Brave')
     need(not await look('', 'From Brave', 'Found at ', 'pocketfind:!:'), "it's remembered")
@@ -99,13 +103,24 @@ async def main():
     s['off'] = list(search.ENGINES)
     need(await f.find('', 'x', None, None) is None, "they're all off")
     wrong.clear()
-    s.update(afresh=True, off=['open'], search='searxng')
+    s.update(afresh=True, off=['open', 'duck'], search='searxng')
     f.changed()
     need(await f.find('nothing', 'x', None, None) is None, "a place that there isn't")
     SAYS['search'] = {'results': [], 'unresponsive_engines': [['a', 'b']]}
     await look('', "can't get an answer out of any", 'From Brave')
-    # Our own: one list, the same page once, and with two that know the whole web, they take turns.
+    # Our own: DuckDuckGo first. If it says no it's left alone, for longer than most.
     s.update(search='', off=[], searxng='', brave='', marginalia='')
+    f.changed()
+    duck[:] = [[('Tea by the duck', 'https://duck.example/', 'x')], '']
+    need(sorted(await look('', 'Tea by the duck', 'From DuckDuckGo, Wikipedia and Wiby.')) == ['duck', 'wiby', 'wikipedia'], 'DuckDuckGo and the small ones')
+    duck[:] = [None, 'takes this for a robot']
+    got = await look('', 'Tea shop', 'From Firecrawl')
+    need('duck' in got and 'open' in got and f.rests['duck'][0] - f.rests.get('x', (0,))[0] > 5 * 3600, 'the next one')
+    need('duck' not in await look(''), 'leaving it alone')
+    all_ = search.ducks([[' <b>One</b> ', 'https://a.example/', None], ['Two', '', 'x'], ['', 'https://b.example/', '']])
+    need(all_ == [('One', 'https://a.example/', '')], "what's on its page")
+    # Without it: one list, the same page once, and with two that know the whole web, they take turns.
+    s.update(search='', off=['duck'], searxng='', brave='', marginalia='')
     f.changed()
     got = await look('', '1' + WORDS + '\n\x01p\x02000Series 5 tea\x03', 'Tea shop\x03 \u2013 shop.example. a', 'From Firecrawl, Wikipedia and Wiby.')
     need(sorted(got) == ['open', 'wiby', 'wikipedia'], 'asking together')

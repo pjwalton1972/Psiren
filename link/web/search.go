@@ -34,8 +34,8 @@ const (
 )
 
 var (
-	engines  = map[string]string{"searxng": "SearXNG", "brave": "Brave Search", "open": "Firecrawl", "frog": "FrogFind", "marginalia": "Marginalia", "wikipedia": "Wikipedia", "wiby": "Wiby"}
-	inOrder  = []string{"searxng", "brave", "open", "frog", "marginalia", "wikipedia", "wiby"}
+	engines  = map[string]string{"duck": "DuckDuckGo", "searxng": "SearXNG", "brave": "Brave Search", "open": "Firecrawl", "frog": "FrogFind", "marginalia": "Marginalia", "wikipedia": "Wikipedia", "wiby": "Wiby"}
+	inOrder  = []string{"duck", "open", "brave", "marginalia", "wikipedia", "wiby", "searxng", "frog"} // FrogFind is one person's kindness, so it's last
 	asksAt   = map[string]string{"open": "https://api.firecrawl.dev/v2/search", "brave": "https://api.search.brave.com/res/v1/web/search?count=15&q=", "marginalia": "https://api2.marginalia-search.com/search?count=15&query=", "wikipedia": "https://en.wikipedia.org/w/rest.php/v1/search/page?limit=10&q=", "wiby": "https://wiby.me/json/?q="}
 	frogAt   = Frog
 	tags     = regexp.MustCompile(`<[^>]*>`)
@@ -497,7 +497,11 @@ func (s *Server) went(e string, n int, wrong string, began time.Time) {
 	if wrong == "" {
 		delete(s.rests, e)
 	} else {
-		s.rests[e] = rest{time.Now().Add(rests), wrong}
+		long := rests
+		if wrong == errRobot.Error() {
+			long = robotRests
+		}
+		s.rests[e] = rest{time.Now().Add(long), wrong}
 	}
 }
 func (s *Server) insides(m map[string]string) {
@@ -559,45 +563,49 @@ func (s *Server) Looks(ctx context.Context, try bool) (places []Look, inside []I
 	}
 	if try {
 		var w sync.WaitGroup
+		var pages []string // these need the browser, and a phone has only the one page
 		for _, e := range l {
-			if !set.can(e) || set.off(e) {
+			if !set.can(e) || set.off(e) || e == "frog" {
+				continue
+			}
+			if e == "duck" || e == "own" {
+				pages = append(pages, e)
 				continue
 			}
 			w.Add(1)
 			go func() {
 				defer w.Done()
-				began, n, wrong := time.Now(), 0, ""
-				if e == "frog" || e == "own" {
-					at := frogAt
-					if e == "own" {
-						at = set.Search
-					}
-					t, err := s.tab("trying")
-					if err != nil {
-						return
-					}
-					defer s.Forget("trying")
-					t.mu.Lock()
-					g, why, err := t.lookAt(strings.ReplaceAll(at, "%s", "psion"), e == "frog", false)
-					if t.mu.Unlock(); err != nil {
-						why = "can't be opened: " + err.Error()
-					} else if g != nil {
-						n = len(g.Links)
-					}
-					wrong = why
-				} else {
-					r, in, err := set.ask(ctx, e, "psion")
-					if s.insides(in); err != nil {
-						wrong = err.Error()
-					}
-					n = len(r)
+				began := time.Now()
+				r, in, err := set.ask(ctx, e, "psion")
+				if s.insides(in); ctx.Err() != nil {
+					return
 				}
-				if ctx.Err() == nil {
-					s.went(e, n, wrong, began)
+				if err != nil {
+					s.went(e, 0, err.Error(), began)
+				} else {
+					s.went(e, len(r), "", began)
 				}
 			}()
 		}
+		for _, e := range pages {
+			s.tryPage(ctx, set, e)
+		}
 		w.Wait()
+		// FrogFind's only troubled when it would be anyway.
+		s.mu.Lock()
+		need := set.Search == "frog"
+		if !need {
+			need = true
+			for _, e := range append([]string{"duck", "own"}, wide...) {
+				if x := s.looks[e]; set.can(e) && !set.off(e) && x.Wrong == "" && x.N > 0 {
+					need = false
+				}
+			}
+		}
+		s.mu.Unlock()
+		if need && !set.off("frog") {
+			s.tryPage(ctx, set, "frog")
+		}
 	}
 	inside = set.insides(ctx)
 	s.mu.Lock()
@@ -611,6 +619,40 @@ func (s *Server) Looks(ctx context.Context, try bool) (places []Look, inside []I
 		inside[i].Wrong = s.inside[inside[i].Name]
 	}
 	return places, inside
+}
+
+func (s *Server) tryPage(ctx context.Context, set Settings, e string) {
+	if ctx.Err() != nil {
+		return
+	}
+	t, err := s.tab("trying")
+	if err != nil {
+		return
+	}
+	defer s.Forget("trying")
+	began, n, wrong := time.Now(), 0, ""
+	t.mu.Lock()
+	if e == "duck" {
+		r, err := t.duck("psion", set.Country)
+		if n = len(r); err != nil {
+			wrong = err.Error()
+		}
+	} else {
+		at := frogAt
+		if e == "own" {
+			at = set.Search
+		}
+		g, why, err := t.lookAt(strings.ReplaceAll(at, "%s", "psion"), e == "frog", false)
+		if wrong = why; err != nil {
+			wrong = "can't be opened: " + err.Error()
+		} else if g != nil {
+			n = len(g.Links)
+		}
+	}
+	t.mu.Unlock()
+	if ctx.Err() == nil {
+		s.went(e, n, wrong, began)
+	}
 }
 
 // Changed is for when the person has chosen something else: everything's asked afresh.
@@ -645,9 +687,13 @@ func (s *Server) findNow(ctx context.Context, t *Tab, set Settings, with, words 
 	if !only {
 		tired = s.resting(l)
 	}
+	asked := map[string]bool{}
 	for i, e := range l {
 		if ctx.Err() != nil {
 			return nil, false, ctx.Err()
+		}
+		if asked[e] {
+			continue
 		}
 		if w, ok := tired[e]; ok {
 			why = append(why, set.called(e)+" "+w)
@@ -675,10 +721,11 @@ func (s *Server) findNow(ctx context.Context, t *Tab, set Settings, with, words 
 			failed(e, w, began)
 			continue
 		}
-		// The last two know only a little each, so they're asked together.
+		// These two know only a little each, so they're asked together.
 		at := []string{e}
 		if _, too := tired["wiby"]; !only && !too && e == "wikipedia" && i > 0 && i+1 < len(l) && l[i+1] == "wiby" {
 			at = []string{"wikipedia", "wiby"}
+			asked["wiby"] = true
 			say("Looking with Wikipedia and Wiby")
 		} else {
 			say("Looking with " + set.called(e))
@@ -691,7 +738,11 @@ func (s *Server) findNow(ctx context.Context, t *Tab, set Settings, with, words 
 				defer w.Done()
 				all[k].with = x
 				var in map[string]string
-				all[k].l, in, wrong[k] = set.ask(ctx, x, words)
+				if x == "duck" {
+					all[k].l, wrong[k] = t.duck(words, set.Country)
+				} else {
+					all[k].l, in, wrong[k] = set.ask(ctx, x, words)
+				}
 				s.insides(in)
 			}()
 		}
@@ -712,9 +763,6 @@ func (s *Server) findNow(ctx context.Context, t *Tab, set Settings, with, words 
 			if answered {
 				why = append(why, set.called(e)+" found nothing")
 			}
-			if len(at) == 2 {
-				break
-			}
 			continue
 		}
 		return set.elsewhere(set.results(with, words, all, why), words, at...), n > 0 && len(why) == 0, nil
@@ -734,7 +782,7 @@ func (t *Tab) lookAt(to string, frog, whole bool) (g *Got, why string, err error
 		return nil, "isn't answering", nil
 	}
 	if robots(t.got) != nil {
-		return nil, "takes this for a robot", nil
+		return nil, errRobot.Error(), nil
 	}
 	n := 0
 	for _, l := range t.got.Links {

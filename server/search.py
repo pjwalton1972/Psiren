@@ -9,17 +9,28 @@ FINDING = 'pocketfind:'     # an address of ours: pocketfind:WITH:WORDS, and WIT
 KEEPS, AT_A_PUSH, MOST_KEPT = 86400, 7 * 86400, 300        # seconds that what's been found is given again for; and if nothing's answering
 # Those of SearXNG's that are for looking all over the web. It has many more, for other things.
 WORTH = ('bing', 'brave', 'crowdview', 'duckduckgo', 'google', 'google cse', 'marginalia', 'mojeek', 'mwmbl', 'qwant', 'searchmysite', 'startpage', 'wiby', 'wikipedia', 'yahoo', 'yandex', 'yep')
+ROBOT, ROBOT_RESTS = 'takes this for a robot', 6 * 3600       # and it's left alone for longer then
 RESTS = 600                 # seconds that one that didn't answer is left alone
 ASKER = 'PsirenLink/1.0 (https://github.com/pjwalton1972/Psiren)'
 FROG = 'https://frogfind.com/?q=%s'
-ENGINES = {'searxng': 'SearXNG', 'brave': 'Brave Search', 'open': 'Firecrawl', 'frog': 'FrogFind', 'marginalia': 'Marginalia', 'wikipedia': 'Wikipedia', 'wiby': 'Wiby'}
+# DuckDuckGo has no way in for programs, so its plain page is opened as any other is, in the same browser, saying what it is.
+DUCK, REGIONS, MOST_DUCK = 'https://html.duckduckgo.com/html/', {'GB': 'uk-en', 'IE': 'ie-en', 'US': 'us-en', 'CA': 'ca-en', 'AU': 'au-en', 'NZ': 'nz-en'}, 15
+# What's on that page. The advertisements lead through its own address, and stay behind.
+DUCK_SCRIPT = r"""[...document.querySelectorAll('a.result__a')].filter(a => !a.closest('.result--ad')).map(a => {
+    let to = a.href;
+    try { const u = new URL(to); if (/(^|\.)duckduckgo\.com$/.test(u.hostname)) to = u.pathname === '/l/' && u.searchParams.get('uddg') || ''; } catch { to = ''; }
+    const s = a.closest('.result') && a.closest('.result').querySelector('.result__snippet');
+    return [a.innerText, to, s ? s.innerText : ''];
+})"""
+ENGINES = {'duck': 'DuckDuckGo', 'open': 'Firecrawl', 'brave': 'Brave Search', 'marginalia': 'Marginalia', 'wikipedia': 'Wikipedia', 'wiby': 'Wiby', 'searxng': 'SearXNG', 'frog': 'FrogFind'}       # FrogFind is one person's kindness, so it's last
 KEYS = ('searxng', 'brave', 'marginalia')         # what the person has to give first: where it is, or a key
 ASKS = {'open': 'https://api.firecrawl.dev/v2/search', 'brave': 'https://api.search.brave.com/res/v1/web/search?count=15&q=', 'marginalia': 'https://api2.marginalia-search.com/search?count=15&query=',
         'wikipedia': 'https://en.wikipedia.org/w/rest.php/v1/search/page?limit=10&q=', 'wiby': 'https://wiby.me/json/?q='}
 
-# Of those that know the whole web one is asked each time, and they take turns, so that none of them gets more than its share. The
+# DuckDuckGo's asked first. If it doesn't answer, one of these that know the whole web is, and they take turns, so that none of them
+# gets more than its share; and FrogFind only when there's nowhere else. The
 # ones that know a little are asked at the same time: what each counts for, and how many of theirs are used if there's something from the whole web.
-WIDE = ('searxng', 'brave', 'open')
+WIDE = ('open', 'brave', 'searxng')
 SMALL = {'marginalia': (.7, 5), 'wikipedia': (.75, 3), 'wiby': (.4, 3)}
 SMALL_WAIT, MOST_FOUND = 1.5, 20        # seconds for the small ones, once there's something from the whole web
 NONE = '\n\x01pNothing was found.'
@@ -250,6 +261,17 @@ def mixed(words, found, why, sure):
     return {'title': words, 'url': for_words('', words), 'links': links, 'fields': [], 'pics': [], 'body': b}
 
 
+def ducks(all_):
+    """What DuckDuckGo's page had on it, by DUCK_SCRIPT."""
+    l = [(tidy(t, 120), to, tidy(a, 200)) for t, to, a in all_ or []]
+    return [r for r in l if r[0] and re.match(r'https?://', r[1], re.I)][:MOST_DUCK]
+
+
+def duck_at(settings, words):
+    r = REGIONS.get(opt(settings, 'country') or 'GB')
+    return f'{DUCK}?q={urllib.parse.quote_plus(words)}' + (f'&kl={r}' if r else '')
+
+
 def elsewhere(settings, g, words, *but):
     g = dict(g, links=list(g['links']))
     say = []
@@ -272,7 +294,7 @@ class Finder:
     def went(self, x, n, wrong):
         self.looks[x] = (time.time(), n, wrong)
         if wrong:
-            self.rests[x] = (time.monotonic() + RESTS, wrong)
+            self.rests[x] = (time.monotonic() + (ROBOT_RESTS if wrong == ROBOT else RESTS), wrong)
         else:
             self.rests.pop(x, None)
 
@@ -285,7 +307,10 @@ class Finder:
         s = self.settings
 
         async def one(x):
-            if x in ('frog', 'own'):
+            if x == 'duck':
+                l, w = await look_at(duck_at(s, 'psion'), 'duck')
+                self.went(x, len(l or ()), w)
+            elif x in ('frog', 'own'):
                 g, w = await look_at((FROG if x == 'frog' else s['search']).replace('%s', 'psion'), x == 'frog')
                 self.went(x, len(g['links']) if g else 0, w)
             else:
@@ -293,10 +318,19 @@ class Finder:
                     self.went(x, len(await asyncio.to_thread(ask, s, x, 'psion', self.inside)), '')
                 except Wrong as e:
                     self.went(x, 0, str(e))
-        await asyncio.gather(*(one(x) for x in order(s)))
+        l = [x for x in order(s) if x != 'frog']
+        quick = asyncio.gather(*(one(x) for x in l if x not in ('duck', 'own')))
+        for x in l:                             # there's only the one page for these
+            if x in ('duck', 'own'):
+                await one(x)
+        await quick
+        # FrogFind's only troubled when it would be anyway.
+        if 'frog' in order(s) and (s['search'] == 'frog' or not any(self.looks[x][1] for x in l if x in ('duck', 'own') + WIDE)):
+            await one('frog')
 
     async def find(self, with_, words, look_at, say):
-        """look_at(url, frog) opens a website's own page of what it's found: the page and '', or None and what's wrong.
+        """look_at(url, frog) opens a website's own page of what it's found: the page and '', or None and what's wrong. With 'duck'
+        for frog, it's what DuckDuckGo has found, in a list.
         None if there's no such place, or they're all off."""
         with_, again = with_.removesuffix('!'), with_.endswith('!')      # to ask afresh
         key, keeps = (with_, ' '.join(words.lower().split())), not opt(self.settings, 'afresh')
@@ -332,7 +366,10 @@ class Finder:
         def failed(x, w):
             why.append(f'{called(s, x)} {w}')
             self.went(x, 0, w)
+        asked = set()
         for i, x in enumerate(l):
+            if x in asked:
+                continue
             if x in tired:
                 why.append(f'{called(s, x)} {tired[x]}')
                 continue
@@ -344,11 +381,16 @@ class Finder:
                     return elsewhere(s, g, words, x), not why
                 failed(x, w)
                 continue
-            # The last two know only a little each, so they're asked together.
-            both = not with_ and i and x == 'wikipedia' and l[i + 1:] == ['wiby'] and 'wiby' not in tired
+            # These two know only a little each, so they're asked together.
+            both = not with_ and i and x == 'wikipedia' and l[i + 1:i + 2] == ['wiby'] and 'wiby' not in tired
             at = ['wikipedia', 'wiby'] if both else [x]
+            asked.update(at)
             say('Looking with ' + ' and '.join(called(s, y) for y in at))
-            got = await asyncio.gather(*(asyncio.to_thread(ask, s, y, words, self.inside) for y in at), return_exceptions=True)
+            if x == 'duck':
+                r, w = await look_at(duck_at(s, words), 'duck')
+                got = [Wrong(w) if w else r]
+            else:
+                got = await asyncio.gather(*(asyncio.to_thread(ask, s, y, words, self.inside) for y in at), return_exceptions=True)
             found = []
             for y, r in zip(at, got):
                 if isinstance(r, Wrong):
@@ -363,8 +405,6 @@ class Finder:
                 return elsewhere(s, results(with_, words, found, why), words, *at), any_ and not why
             if found:
                 why.append(called(s, x) + ' found nothing')
-            if both:
-                break
         return elsewhere(s, results(with_, words, [], why), words, *l), False
 
     async def together(self, words, look_at, say):
@@ -389,11 +429,19 @@ class Finder:
             return x, r
         say('Searching')
         small = [asyncio.create_task(one(x)) for x in awake(SMALL)]
-        wide = awake(WIDE)
+        sure = False
+        if awake(['duck']):
+            r, w = await look_at(duck_at(s, words), 'duck')
+            self.went('duck', len(r or ()), w)
+            if r:
+                found.append(('duck', r))
+                sure = True
+            else:
+                why.append('DuckDuckGo ' + (w or 'found nothing'))
+        wide = [] if sure else awake(WIDE)
         if len(wide) > 1:
             k, self.turn = self.turn % len(wide), self.turn + 1
             wide = wide[k:] + wide[:k]
-        sure = False
         for x in wide:
             r = await one(x)
             if r[1]:

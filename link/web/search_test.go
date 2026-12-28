@@ -115,7 +115,7 @@ func TestFinding(t *testing.T) {
 	wrong["wikipedia"] = 500
 	has(look(""), "Wikipedia isn't answering", "Nothing was found")
 	wrong = map[string]int{}
-	s.rests = map[string]rest{"brave": s.rests["marginalia"], "frog": s.rests["marginalia"], "marginalia": s.rests["marginalia"], "wikipedia": s.rests["marginalia"], "wiby": s.rests["marginalia"]}
+	s.rests = map[string]rest{"duck": s.rests["marginalia"], "brave": s.rests["marginalia"], "frog": s.rests["marginalia"], "marginalia": s.rests["marginalia"], "wikipedia": s.rests["marginalia"], "wiby": s.rests["marginalia"]}
 	has(look(""), "From Brave") // they were all resting, so they're tried again
 	set.Search = "wiby"
 	s.Changed()
@@ -138,7 +138,7 @@ func TestFinding(t *testing.T) {
 		t.Error(at, err)
 	}
 	places, inside := s.Looks(context.Background(), true)
-	if len(places) != 7 || len(inside) != 2 || !inside[0].On || inside[1].On || places[0].Name != "SearXNG" || places[0].N != 1 || places[1].Wrong != "" {
+	if len(places) != 8 || len(inside) != 2 || !inside[0].On || inside[1].On || places[6].Name != "SearXNG" || places[6].N != 1 || places[0].Name != "DuckDuckGo" || places[2].Wrong != "" || !places[7].When.IsZero() {
 		t.Errorf("%+v", places)
 	}
 	// What's been found is kept, and what's been turned off isn't asked.

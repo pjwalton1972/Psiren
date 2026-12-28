@@ -110,7 +110,7 @@
   <label><input type="checkbox" id="pictures"> Send pictures, in greys</label>
   <label><input type="checkbox" id="downloads"> Let the Psion download files</label>
   <section><h2>Searching</h2>
-    <p id="ownWay">There's nothing to set up. Psiren's search asks several places at once and makes one list of what they find. They take turns, so that none of them gets too many.</p>
+    <p id="ownWay">There's nothing to set up. It asks DuckDuckGo, with Wikipedia and Wiby alongside, and makes one list of what they find. If DuckDuckGo doesn't answer, it asks somewhere else.</p>
     <p id="otherWay" hidden>You've chosen <b id="otherName"></b> to be asked first. <button id="useOwn" class="plain">Use Psiren's search</button></p>
     <p class="note">What you search for goes to <span id="askedOf"></span>.</p>
     <p><button id="tryAll" class="plain">Check that it's working</button> <span id="tried" role="status"></span></p></section>
@@ -120,18 +120,21 @@
     <label><input type="checkbox" id="homePages"> Open pages on your home network too</label>
     <label for="blocked">Other websites to turn away, one on each line</label>
     <textarea id="blocked" rows="3" spellcheck="false" placeholder="example.com"></textarea>
-    <h3>Searching</h3>
+    <p><button id="webSave">Save</button></p>
+  </div></details>
+  <details id="searchMore"><summary>Advanced searching</summary><div>
     <label><input type="checkbox" id="keepFound"> Remember what's been found for a day, so that looking again is quick</label>
     <label for="searchWith">Search with</label>
     <select id="searchWith">
-      <option value="">Psiren's search, all of them together</option>
-      <option value="searxng">SearXNG first, if you have your own</option>
-      <option value="brave">Brave Search first (needs a key)</option>
+      <option value="">Psiren's own way (best for most people)</option>
+      <option value="duck">DuckDuckGo, and nothing else if it answers</option>
       <option value="open">Firecrawl first</option>
-      <option value="frog">FrogFind first</option>
+      <option value="brave">Brave Search first (needs a key)</option>
       <option value="marginalia">Marginalia first, for small and older websites (needs a key)</option>
       <option value="wikipedia">Wikipedia first</option>
       <option value="wiby">Wiby first, for old-fashioned websites</option>
+      <option value="searxng">SearXNG first, if you have your own</option>
+      <option value="frog">FrogFind first</option>
       <option value="own">Somewhere else…</option>
     </select>
     <div id="ownSearch" hidden><label for="search">Its address, with %s where the words go</label>
@@ -140,15 +143,15 @@
     <ul id="places" class="places"></ul>
     <div id="insideBox" hidden><p class="note">SearXNG asks these for you:</p><ul id="inside" class="places"></ul></div>
     <h3>Your own, and keys</h3>
-    <p class="note">You don't need any of these. Each one joins in with the others.</p>
-    <label for="searxng">SearXNG, which asks many search engines at once: its address, such as http://192.168.1.50:8888</label>
-    <input id="searxng" autocomplete="off" spellcheck="false">
-    <p class="note">There's a one-line way to put it on a Debian machine, in <a href="https://github.com/pjwalton1972/Psiren/blob/main/server/searxng.sh" target="_blank" rel="noopener">server/searxng.sh</a>. Anywhere else, json has to be among the formats in its settings.yml.</p>
+    <p class="note">You don't need any of these. Each one is asked in turn if DuckDuckGo doesn't answer.</p>
     <label for="brave">Brave Search: from <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a>. Choose the Search plan, and set a limit there, so that it can't cost you anything you don't expect</label>
     <input id="brave" autocomplete="off" spellcheck="false">
     <label for="marginalia">Marginalia: ask for one, as <a href="https://about.marginalia-search.com/article/api" target="_blank" rel="noopener">its own page</a> says</label>
     <input id="marginalia" autocomplete="off" spellcheck="false">
-    <p><button id="webSave">Save</button></p>
+    <label for="searxng">SearXNG, which asks many search engines at once: its address, such as http://192.168.1.50:8888</label>
+    <input id="searxng" autocomplete="off" spellcheck="false">
+    <p class="note">There's a one-line way to put it on a Debian machine, in <a href="https://github.com/pjwalton1972/Psiren/blob/main/server/searxng.sh" target="_blank" rel="noopener">server/searxng.sh</a>. Anywhere else, json has to be among the formats in its settings.yml.</p>
+    <p><button id="searchSave">Save</button></p>
   </div></details>
 </div>
 

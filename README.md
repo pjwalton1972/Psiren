@@ -176,23 +176,26 @@ it's tested against an independent version of Noise and against people being awk
 **Connections:** the Psion remembers every computer that you've joined it to, whether that's Link on a Mac, Link on a phone or the server. *Connections*, in *Link* or under *Set up*, has
 the list. Enter on one uses it for everything. Web and Email go along with that unless you give them one of their own: Ctrl+U in either.
 
-**Searching** needs nothing setting up. Psiren has its own search, in Link and in the server. It asks one place that knows the whole web, and Wikipedia and Wiby at the same time, and makes one list of what they
-find: a page that several of them have goes higher, each page is there once, and what has nothing to do with the words is left out. If there are several that know the whole web they take turns, so that none
-of them gets more than its share, and if one doesn't answer the next is asked. What you search for goes to whichever is asked, from your own internet connection. They are:
+**Searching** needs nothing setting up. Psiren has its own search, in Link and in the server. It asks DuckDuckGo, and Wikipedia and Wiby at the same time, and makes one list of what they find: a page that several
+of them have goes higher, each page is there once, and what has nothing to do with the words is left out. What you search for goes to them from your own internet connection. If DuckDuckGo doesn't answer, one of
+the others that know the whole web is asked, and those take turns, so that none of them gets more than its share.
 
-* **[Firecrawl](https://www.firecrawl.dev)**, which answers without an account, so many times a day for each home. It turns away VPNs and servers.
+* **[DuckDuckGo](https://duckduckgo.com)** is asked first, by opening its plain page in the browser that opens the others, without its advertisements. If it takes that for a robot, as it does on some machines, it's left alone for six hours.
+* **[Firecrawl](https://www.firecrawl.dev)** answers without an account, so many times a day for each home. It turns away VPNs and servers.
+* **Wikipedia and [Wiby](https://wiby.me)** know less, and are asked alongside.
+* **[FrogFind](http://frogfind.com)** is made for old computers, and is one person's kindness. So it's only asked when nowhere else that knows the whole web will answer.
+
+These are off until you give them what they need, under *Advanced searching* on Link's *Web* page or *Advanced* on the server's settings page:
+
+* **Brave Search**, with a key of yours. Some searches each month are covered by its credit, and more cost money.
+* **Marginalia**, for small and older websites, with a key of yours.
 * **[SearXNG](https://github.com/searxng/searxng)**, if you have your own. It asks many search engines at once. This puts it on a Debian machine, set up for Psiren (as root, and the server above is told about it if it's there):
 
       wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/searxng.sh | sh
 
-* **Brave Search**, if you give it a key of yours. Some searches each month are covered by its credit, and more cost money.
-* **[FrogFind](http://frogfind.com)**, which is made for old computers and gets its results from DuckDuckGo, when that lets it. It's slower, so it's only asked when the others that know the whole web have nothing.
-* **Marginalia**, for small and older websites, if you give it a key of yours.
-* **Wikipedia and [Wiby](https://wiby.me)**. They need nothing and know less.
-
-One of them can be chosen to go first, under *More* on Link's *Web* page or on the server's settings page. Then they're asked one after another until one answers. That page shows how each of them did when it was last asked, and which of SearXNG's own search engines are turning it away. Any of them can be turned off there, and Link's *Check that it's working* asks them all.
+One of them can be chosen to go first, in the same place. Then they're asked one after another until one answers. That page shows how each of them did when it was last asked, and which of SearXNG's own search engines are turning it away. Any of them can be turned off there, and Link's *Check that it's working* asks them all.
 An engine that sends SearXNG things that have nothing to do with what was asked, as some do to what they take for a robot, is spotted and those are left out.
-One that doesn't answer is left alone for ten minutes. What's found is remembered for a day, in memory and not on a disk, and *Look again* at the end of it asks afresh.
+Any that doesn't answer is left alone for ten minutes. What's found is remembered for a day, in memory and not on a disk, and *Look again* at the end of it asks afresh.
 
 Files of up to 1 MB can be downloaded, to `DOWNLOAD` on the card, where DOS can run them and EPOC can find them. The server looks inside a zip, so that you can have
 what's in it, in a folder, or just one of its files. Names are cut to fit DOS, and nothing that's there already is written over. A megabyte takes about a minute and a half.

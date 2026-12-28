@@ -294,12 +294,14 @@ const looks = async (asking = false) => {
     return l;
   };
   const when = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  $('places').replaceChildren(...r.places.map((p) => row(p.Name, p.On, p.Can, !p.Can ? (p.ID === 'searxng' ? 'Needs its address' : 'Needs a key') : !p.On ? '' : p.When.startsWith('0001') ? 'Not asked yet' :
+  $('places').replaceChildren(...r.places.map((p) => row(p.Name, p.On, p.Can, !p.Can ? (p.ID === 'searxng' ? 'Needs its address' : 'Needs a key') : !p.On ? '' : p.When.startsWith('0001') ? p.ID === 'frog' ? 'Only if there\u2019s nowhere else' : 'Not asked yet' :
     p.Wrong ? `At ${when(p.When)}: it ${p.Wrong}` : `Answered at ${when(p.When)}, in ${(p.Took / 1000).toFixed(1)} seconds`, p.Wrong && p.On, async (on) => { off = off.filter((x) => x !== p.ID); if (!on) off.push(p.ID); await saveWeb(); looks(); })));
-  const usual = !$('searchWith').value, on = r.places.filter(p => p.On && p.Can);
+  const usual = !$('searchWith').value, on = r.places.filter(p => p.On && p.Can), last = on.find(p => p.ID === 'frog');
   $('ownWay').hidden = !usual; $('otherWay').hidden = usual; $('otherName').textContent = $('searchWith').value === 'own' ? 'your own choice' : (r.places.find(p => p.ID === $('searchWith').value) || {}).Name || '';
-  const names = on.map(p => p.Name); $('askedOf').textContent = names.length ? (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names.at(-1) : names[0]) + `, from this ${phone()}` : 'nowhere, as they\u2019re all turned off';
-  if (asking) { const good = on.filter(p => !p.Wrong && p.N), wide = good.some(p => ['searxng', 'brave', 'open', 'frog', 'own'].includes(p.ID)); $('tried').textContent = !good.length ? 'Nothing\u2019s answering just now.' : wide ? `It\u2019s working: ${good.length} of ${on.length} answered.` : 'Only the small ones are answering just now, so it won\u2019t find everything.'; }
+  const listed = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0] || '', first = usual && on.some(p => p.ID === 'duck') ? ['duck', 'marginalia', 'wikipedia', 'wiby'] : on.map(p => p.ID);
+  const firstly = on.filter(p => first.includes(p.ID)).map(p => p.Name), then = on.filter(p => !first.includes(p.ID)).map(p => p.Name);
+  $('askedOf').textContent = !on.length ? 'nowhere, as they\u2019re all turned off' : `${listed(firstly)}, from this ${phone()}` + (then.length ? `, and to ${then.join(' or ')} if DuckDuckGo doesn\u2019t answer` : '');
+  if (asking) { const did = on.filter(p => p !== last || !p.When.startsWith('0001')), good = did.filter(p => !p.Wrong && p.N), wide = good.some(p => ['duck', 'searxng', 'brave', 'open', 'frog', 'own'].includes(p.ID)); $('tried').textContent = !good.length ? 'Nothing\u2019s answering just now.' : wide ? `It\u2019s working: ${good.length} of ${did.length} answered.` : 'Only the small ones are answering just now, so it won\u2019t find everything.'; }
   const all = r.inside || [];
   $('insideBox').hidden = !all.length;
   $('inside').replaceChildren(...all.map((p) => row(p.Name, p.On, true, p.On && p.Wrong ? p.Wrong : '', true, async (on) => { p.On = on; engines = all.filter((x) => x.On).map((x) => x.Name); await saveWeb(); looks(); })));
@@ -316,7 +318,7 @@ function loadWeb() {
 const saveWeb = trying(async () => { await api('web', { Web: { country: region, search: $('searchWith').value === 'own' ? $('search').value : $('searchWith').value, brave: $('brave').value, marginalia: $('marginalia').value, searxng: $('searxng').value, off, engines, afresh: !$('keepFound').checked, pictures: $('pictures').checked, files: $('downloads').checked, heavy: $('heavy').checked, home: $('homePages').checked, blocked: $('blocked').value } }); return true; });
 $('searchWith').onchange = () => { const v = $('searchWith').value; $('ownSearch').hidden = v !== 'own'; if ((v === 'searxng' || v === 'brave' || v === 'marginalia') && !$(v).value) { $(v).focus(); say('That one needs what goes in this box first'); } else if (v !== 'own') saveWeb().then(ok => ok && looks()); };
 $('useOwn').onclick = async () => { $('searchWith').value = ''; $('ownSearch').hidden = true; if (await saveWeb()) { say('Psiren\u2019s search is back'); looks(); } };
-$('webSave').onclick = async () => { if (await saveWeb()) { say('Saved'); looks(); } };
+$('webSave').onclick = $('searchSave').onclick = async () => { if (await saveWeb()) { say('Saved'); looks(); } };
 for (const n of ['pictures', 'downloads', 'heavy', 'homePages', 'keepFound']) $(n).onchange = saveWeb;
 
 // ---- going round. Each page has its place after the #, so that Back works

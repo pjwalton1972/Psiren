@@ -313,10 +313,10 @@ func (h *Hub) changeWeb(s web.Settings) error {
 		s.Searxng = at
 	}
 	if s.Search == "searxng" && s.Searxng == "" {
-		return errors.New("Say where SearXNG is, under More")
+		return errors.New("Say where SearXNG is, under Advanced searching")
 	}
 	if s.Search == "brave" && s.Brave == "" || s.Search == "marginalia" && s.Marginalia == "" {
-		return errors.New("That one needs its key, under More")
+		return errors.New("That one needs its key, under Advanced searching")
 	}
 	if s.Search != "" && !web.Known(s.Search) && (!strings.HasPrefix(s.Search, "http") || !strings.Contains(s.Search, "%s") || strings.ContainsAny(s.Search, " <>\"")) {
 		return errors.New("That search address needs to start with https:// and have %s in it, where the words go")
