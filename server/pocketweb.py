@@ -427,7 +427,13 @@ class Tab:
         """As the browser draws it, whatever kind it is, in the screen's four greys."""
         r = await self.run('''(async n => {
             const el = ((window.__pocket || {}).pics || [])[n]; if (!el || !el.isConnected) return null;
-            el.scrollIntoView({block: 'center', behavior: 'instant'});
+            // In a row that goes sideways, it has to stay where it's put, though the browser makes the page wider for a moment to draw it.
+            for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (p.scrollWidth > p.clientWidth + 1 && /auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) {
+                const all = [p, ...p.children].slice(0, 200), w = all.map(x => x.getBoundingClientRect().width);
+                all.forEach((x, i) => { for (const k of ['width', 'min-width', 'max-width']) x.style.setProperty(k, w[i] + 'px', 'important'); });
+                p.style.setProperty('scroll-snap-type', 'none', 'important');
+            }
+            el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
             for (let i = 0; i < 20 && !(el.complete && el.naturalWidth); i++) await new Promise(f => setTimeout(f, 100));
             if (!el.naturalWidth) return null;
             const over = [...document.querySelectorAll('body *')].filter(x => { const p = getComputedStyle(x).position; return (p === 'fixed' || p === 'sticky') && !x.contains(el) && x.style.visibility !== 'hidden'; });
