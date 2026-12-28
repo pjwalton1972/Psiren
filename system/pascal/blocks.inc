@@ -207,7 +207,7 @@
         }
         declaring = false;
         if (system_ || headings) return;
-        for (size_t i = firstPromise; i < promised.size() && !bad; i++) if (promised[i].s->p->isForward) { if (promised[i].in == src) errorAt("This is promised here, but it's never written", promised[i].at); else error(promised[i].s->name + " is promised, but it's never written"); }
+        for (size_t i = firstPromise; i < promised.size() && !bad; i++) if (promised[i].s->p->isForward) { if (promised[i].in == src) errorAt("This is promised here, but it's never written", promised[i].at); else error("The form wants a procedure called " + promised[i].s->name + ", but there isn't one"); }
         promised.resize(firstPromise);
     }
     // It's been declared with no name, so that nothing could find it.
@@ -380,7 +380,7 @@
             const size_t scopeWas = scope;
             scope = below_;
             struct Ours { const char *name, *text; int first; };
-            static const Ours OURS[] = {{"CRT", CRT_UNIT, 100}, {"DOS", DOS_UNIT, 150}, {"WINDOS", DOS_UNIT, 150}, {"GRAPH", GRAPH_UNIT, 200}, {"PSIREN", PSIREN_UNIT, 300}, {"POCKET", PSIREN_UNIT, 300}};
+            static const Ours OURS[] = {{"CRT", CRT_UNIT, 100}, {"DOS", DOS_UNIT, 150}, {"WINDOS", DOS_UNIT, 150}, {"GRAPH", GRAPH_UNIT, 200}, {"PSIREN", PSIREN_UNIT, 300}, {"POCKET", PSIREN_UNIT, 300}, {"FORMS_", KIT_UNIT, 330}};
             const Ours* ours = nullptr;
             for (auto& o : OURS) if (n == o.name) ours = &o;
             if (ours) {
@@ -388,7 +388,8 @@
                 units.push_back({n, {visible.begin() + long(below_), visible.end()}});
             } else {
                 std::string t;
-                if (!reader || !reader(who, n + ".PAS", t)) { errorAt("There's no unit called " + n, at); return; }
+                if (n == "FORMS") t = FORMS_UNIT;
+                else if (!reader || !reader(who, n + ".PAS", t)) { errorAt("There's no unit called " + n, at); return; }
                 loading.push_back(n);
                 readUnit(n, t);
                 loading.pop_back();
@@ -448,6 +449,7 @@
         out.entry = uint32_t(here());
         locals = 0; enterFrame();
         for (int s : starts) link(s);
+        for (auto& f : formsIn) if (Sym* s = lookup(f); s && s->c == PROCEDURE_) jumpTo(s->p);
         need(BEGIN);
         block(ENDW);
         if (!bad && !is('.')) wanted(".");

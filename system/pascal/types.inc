@@ -207,6 +207,7 @@
         auto fields = [&] {
             while (tok == IDENT && !bad) {
                 if (name == "PRIVATE" || name == "PUBLIC") { next(); continue; }
+                if (name == "PROPERTY" && peekName()) { next(); property(t); if (bad) return; continue; }
                 std::vector<std::pair<std::string, size_t>> l;
                 do { const size_t w = from; l.push_back({ident(), w}); } while (take(',') && !bad);
                 need(':');
@@ -248,6 +249,36 @@
         if (self) { Sym** b = &buckets[hash(called)]; while (*b != self) b = &(*b)->next; *b = self->next; }
         if (t->vmtAt >= 0) { align(4); t->vmt = int(out.data.size()); out.data.append(8 + t->virtuals.size() * 4, '\0'); poke(size_t(t->vmt), t->size, 4); tables.push_back(t); }
         return t;
+    }
+    bool peekName() const { size_t i = src->at; while (i < src->text.size() && uint8_t(src->text[i]) <= ' ') i++; return i < src->text.size() && letter(uint8_t(src->text[i])); }
+    // property Text: string read GetText write SetText; as in Delphi and Lazarus. With index 3, that's given to both of them first.
+    void property(Type* t) {
+        const size_t at = from;
+        const std::string n = ident();
+        if (member(t, n)) { errorAt("There's already something called " + n + " in this", at); return; }
+        int keys = 0;
+        if (take('[')) { do { if (!take(VAR_)) take(CONST_); do { ident(); keys++; } while (take(',') && !bad); need(':'); type(); } while (take(';') && !bad); need(']'); }
+        need(':');
+        Sym* s = newSym(n, PROPERTY, type());
+        s->keys = keys;
+        auto half = [&](Sym*& to, bool set) {
+            next();
+            const size_t w = from;
+            const std::string m = ident();
+            Sym* f = member(t, m);
+            if (bad) return;
+            if (!f || f->c == PROPERTY) { errorAt("There's nothing called " + m + " in this, above here", w); return; }
+            if (f->c == FIELD) { if (keys || s->numbered || !sameType(f->t, s->t)) errorAt("This isn't the right type for it", w); }
+            else if (f->p->params.size() != size_t(keys + s->numbered + set) || set == !!f->p->result || (s->numbered && (f->p->params[0]->c == VARPARAM || f->p->params[0]->t->k != INT)) || !fits(set ? f->p->params.back()->t : s->t, set ? s->t : f->p->result)) errorAt("This isn't given the right things to do it", w);
+            to = f;
+        };
+        if (tok == IDENT && name == "INDEX") { next(); Type* of; s->v = constantOrdinal(of); s->numbered = true; }
+        if (tok == IDENT && name == "READ") half(s->get, false);
+        if (tok == IDENT && name == "WRITE") half(s->set, true);
+        if (!bad && !s->get && !s->set) { wanted("READ or WRITE"); return; }
+        need(';');
+        if (tok == IDENT && name == "DEFAULT" && keys) { next(); need(';'); s->usual = true; }
+        s->older = t->fields; t->fields = s;
     }
     std::vector<Type*> tables;                       // of virtual procedures, to be filled in at the end
     struct Promise { Sym* s; size_t at; Source* in; };

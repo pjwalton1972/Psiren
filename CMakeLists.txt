@@ -102,10 +102,12 @@ add_executable(story tests/story.cpp ${STORY})
 add_test(NAME story COMMAND story ${CMAKE_SOURCE_DIR}/assets/stories/ZORK1.Z3 ${CMAKE_SOURCE_DIR}/tests/story/v4.z4 ${CMAKE_SOURCE_DIR}/tests/story/v5.z5 ${CMAKE_SOURCE_DIR}/assets/stories/JEWELS1.DAT)
 add_executable(bring tests/bring.cpp system/bring.cpp system/disks.cpp system/fat.cpp)
 add_test(NAME bring COMMAND bring card16.img cards.img)
-add_executable(apps tests/apps.cpp system/tales.cpp ${STORY} system/micro.cpp ${BEEB} system/pascal.cpp system/pascal/compiler.cpp system/pascal/canvas.cpp system/code.cpp system/menus.cpp system/telnet.cpp system/mail.cpp system/post.cpp system/editor.cpp system/download.cpp system/sheetpages.cpp system/graph.cpp system/lock.cpp system/passwords.cpp system/outlines.cpp system/spell.cpp system/picture.cpp system/pages.cpp system/preview.cpp system/forms.cpp system/sheet.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/words.cpp system/files.cpp system/document.cpp system/secrets.cpp system/tunnel.cpp system/term.cpp system/screen.cpp ${SSH} system/linked.cpp system/connections.cpp system/web.cpp system/link.cpp system/zip.cpp system/call.cpp system/page.cpp system/notes.cpp system/diary.cpp system/contacts.cpp system/vcard.cpp system/sums.cpp system/work.cpp system/buttons.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp)
+add_executable(apps tests/apps.cpp system/tales.cpp ${STORY} system/micro.cpp ${BEEB} system/pascal.cpp system/kit.cpp system/pascal/compiler.cpp system/pascal/canvas.cpp system/code.cpp system/menus.cpp system/telnet.cpp system/mail.cpp system/post.cpp system/editor.cpp system/download.cpp system/sheetpages.cpp system/graph.cpp system/lock.cpp system/passwords.cpp system/outlines.cpp system/spell.cpp system/picture.cpp system/pages.cpp system/preview.cpp system/forms.cpp system/sheet.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/words.cpp system/files.cpp system/document.cpp system/secrets.cpp system/tunnel.cpp system/term.cpp system/screen.cpp ${SSH} system/linked.cpp system/connections.cpp system/web.cpp system/link.cpp system/zip.cpp system/call.cpp system/page.cpp system/notes.cpp system/diary.cpp system/contacts.cpp system/vcard.cpp system/sums.cpp system/work.cpp system/buttons.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp)
 add_test(NAME apps COMMAND apps card16.img 40000)
 add_executable(code tests/code.cpp system/code.cpp system/screen.cpp system/ui.cpp system/calendar.cpp system/alarms.cpp)
 add_test(NAME code COMMAND code)
+add_executable(kit tests/kit.cpp system/kit.cpp system/editor.cpp system/ui.cpp system/calendar.cpp system/alarms.cpp)
+add_test(NAME kit COMMAND kit)
 add_executable(canvas tests/canvas.cpp system/pascal/canvas.cpp)
 add_test(NAME canvas COMMAND canvas)
 set_tests_properties(apps PROPERTIES ENVIRONMENT "PAGES=pages.bin;STORY=${CMAKE_SOURCE_DIR}/assets/stories/ZORK1.Z3;STORY2=${CMAKE_SOURCE_DIR}/tests/story/v5.z5")
@@ -126,6 +128,10 @@ add_test(NAME basic COMMAND psion - image card16.img run 100 clock 1798222000 st
 add_test(NAME pascalapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 40 run 60 type "\n" run 60 chord 0x46 0x44 run 5
     type "program Six; var t: Text; i: Integer; begin i := 6; Assign(t, 'R.TXT'); Rewrite(t); WriteLn(t, 'It is number ', i * 7); Close(t) end." run 400 chord 0x46 0x22 run 200 files)
 set_tests_properties(pascalapp PROPERTIES PASS_REGULAR_EXPRESSION "17  PASCAL/R.TXT")
+# One with a form: the example, got from the Help menu, and then some shopping.
+add_test(NAME formsapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 40 run 60 tap 100 58 run 60 chord 0x46 0x22 run 250
+    type "Milk\nEggs\n" run 100 tap 555 118 run 60 type "\t" key 0x26 run 100 key 0x26 run 60 files)
+set_tests_properties(formsapp PROPERTIES PASS_REGULAR_EXPRESSION "6  PASCAL/SHOPPING.TXT")
 # An adventure: somewhere in it, and there again after leaving.
 add_test(NAME talesapp COMMAND psion - image stories.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 510 110 run 60 key 0x71 key 0x73 run 10 key 0x73 run 5 type "z" run 10 type "\n" run 100 type " " run 30
     type "open mailbox\nread leaflet\n" run 150 key 0x36 run 10 type "h" run 5 type "\n" run 60 files)
@@ -150,6 +156,6 @@ add_executable(work tests/work.cpp system/work.cpp)
 add_test(NAME sums COMMAND work)
 add_test(NAME home COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 colour 330 5 101410 colour 470 100 99AA88 key 0x30 run 30 type "Hello" run 300 colour 2 30 101410 eject)
 set_tests_properties(makecard makecards PROPERTIES FIXTURES_SETUP card16)
-set_tests_properties(bring fat disks dos5mx post home basic pascalapp microapp PROPERTIES FIXTURES_REQUIRED card16)
+set_tests_properties(bring fat disks dos5mx post home basic pascalapp formsapp microapp PROPERTIES FIXTURES_REQUIRED card16)
 set_tests_properties(apps PROPERTIES FIXTURES_REQUIRED "card16;pages")
 

@@ -49,7 +49,7 @@ struct Type {
     Proc* proc = nullptr;
     std::string name;
 };
-enum Class : uint8_t { CONSTANT, TYPE_, VARIABLE, VARPARAM, FIELD, PROCEDURE_, BUILTIN, UNIT_, LABEL_ };
+enum Class : uint8_t { CONSTANT, TYPE_, VARIABLE, VARPARAM, FIELD, PROCEDURE_, BUILTIN, UNIT_, LABEL_, PROPERTY };
 struct Proc {
     std::vector<Sym*> params;
     Type* result = nullptr;
@@ -70,6 +70,10 @@ struct Sym {
     Proc* p = nullptr;
     Sym *next = nullptr, *older = nullptr;           // in its bucket; in its record
     bool fixed = false;                              // it's a parameter that's for reading
+    // A property's: what gives it and what's given it, which are procedures or fields. v is what goes to them first, if numbered.
+    Sym *get = nullptr, *set = nullptr;
+    int keys = 0;                                    // how many go in brackets after it
+    bool numbered = false, usual = false;            // usual: the brackets can go straight after the object
 };
 
 struct Item {
@@ -188,6 +192,7 @@ private:
             open(n, t);
             return;
         }
+        if (w.size() > 1 && w[0] == 'R' && w[1] == ' ') { formIn(rest(2), at); return; }
         if (w[0] == 'M' && w.size() > 1 && w[1] == ' ') { stack = uint32_t(strtoul(rest(2).c_str(), nullptr, 10)); return; }
         for (size_t i = 0; i + 1 < w.size();) {
             const bool on = w[i + 1] == '+';
@@ -196,6 +201,68 @@ private:
             i += 2;
             while (i < w.size() && (w[i] == ',' || w[i] == ' ')) i++;
         }
+    }
+    // {$R Tips.frm} (or *.frm, for the one with the program's own name) brings in a form that Psiren Studio's made: see kit.h. There's a
+    // variable for everything on it, and what it says is to be done about them is promised, for the program to write. All that's
+    // put into Pascal here. The form's own text goes along with it, for Psiren to read when the program starts.
+    std::vector<std::string> formsIn;                // what gets each of them ready
+    void formIn(std::string n, size_t at) {
+        std::string t;
+        if (n[0] == '*') n = sources[0]->name.substr(0, sources[0]->name.rfind('.')) + n.substr(1);
+        if (n.find('.') == n.npos) n += ".frm";
+        if (Sym* s = lookup("TFORM"); !s || s->c != TYPE_) { errorAt("This needs uses Forms, near the top", at); return; }
+        if (!reader || !reader(who, n, t)) { errorAt("There's no form called " + n, at); return; }
+        if (sources.size() > 8) return;
+        static const char* const KINDS[] = {"FORM", "LABEL", "BUTTON", "EDIT", "MEMO", "CHECKBOX", "RADIOBUTTON", "LISTBOX", "COMBOBOX", "PROGRESSBAR", "GROUPBOX", "PAINTBOX", "TIMER", "MENUITEM"};
+        std::string form, last, kind, vars, joins, does, text_ = "FormText('";
+        std::vector<std::string> promises;
+        int k = 0, line = 0;
+        size_t length = 0;
+        auto bad_ = [&](const std::string& s) { errorAt(s + ", at line " + std::to_string(line) + " of " + n, at); };
+        for (size_t i = 0; i < t.size();) {
+            const size_t e = std::min(t.find('\n', i), t.size());
+            std::string s = t.substr(i, e - i);
+            i = e + 1; line++;
+            while (!s.empty() && uint8_t(s.back()) <= ' ') s.pop_back();
+            size_t a = 0;
+            while (a < s.size() && uint8_t(s[a]) <= ' ') a++;
+            s.erase(0, a);
+            if (s.empty() || s[0] == ';') continue;
+            for (char c : s + '\n') { if (length >= 200) { text_ += "');FormText('"; length = 0; } if (uint8_t(c) < 32) text_ += "'#" + std::to_string(int(c)) + "'"; else { text_ += c; if (c == '\'') text_ += c; } length++; }
+            const size_t q = s.find('=');
+            auto isName = [&](const std::string& x) { if (x.empty() || !letter(uint8_t(x[0]))) return false; for (char c : x) if (!letter(uint8_t(c)) && !digit(uint8_t(c))) return false; return true; };
+            if (q == s.npos) {
+                const size_t g = std::min(s.find(' '), s.size());
+                kind = upper(s.substr(0, g)); last = s.substr(std::min(g + 1, s.size()));
+                bool known = false;
+                for (auto x : KINDS) known = known || kind == x;
+                if (!known) { bad_("There's no such thing as a " + s.substr(0, g)); return; }
+                if (!isName(last)) { bad_("This needs a name, of letters and numbers"); return; }
+                if ((kind == "FORM") != form.empty()) { bad_(form.empty() ? "The form has to come first" : "Only one form can be in here"); return; }
+                if (form.empty()) form = last;
+                vars += last + ":T" + kind + ";";
+                joins += k ? "FormJoin(" + last + "," + form + ".Handle+" + std::to_string(k) + ");" : "FormJoin(" + form + ",FormLoad);";
+                if (kind == "LISTBOX" || kind == "COMBOBOX") joins += last + ".Items.Handle:=" + last + ".Handle;"; else if (kind == "MEMO") joins += last + ".Lines.Handle:=" + last + ".Handle;";
+                k++;
+            } else if ((s[0] | 32) == 'o' && (s[1] | 32) == 'n') {
+                std::string event = s.substr(0, q), does_ = s.substr(q + 1);
+                while (!event.empty() && event.back() == ' ') event.pop_back();
+                while (!does_.empty() && does_[0] == ' ') does_.erase(0, 1);
+                if (does_.empty()) continue;
+                static const char* const EVENTS[] = {"ONCLICK", "ONCHANGE", "ONDBLCLICK", "ONPAINT", "ONTIMER", "ONSHOW", "ONCLOSE", "ONKEY", "ONPENDOWN", "ONPENMOVE", "ONPENUP"};
+                bool known = false;
+                for (auto x : EVENTS) known = known || upper(event) == x;
+                if (!known || !isName(does_)) { bad_("This isn't something that can be waited for"); return; }
+                does += last + "." + event + ":=" + does_ + ";";
+                if (std::find(promises.begin(), promises.end(), upper(does_)) == promises.end()) promises.push_back(upper(does_)), vars += "\1" + does_ + "\1";
+            }
+        }
+        if (form.empty()) { bad_("There's no form in this"); return; }
+        std::string all = "var ", later_;
+        for (size_t i = 0; i < vars.size(); i++) if (vars[i] == 1) { const size_t e = vars.find('\1', i + 1); later_ += "procedure " + vars.substr(i + 1, e - i - 1) + ";forward;"; i = e; } else all += vars[i];
+        all += later_ + "procedure " + form + "_Form;begin " + text_ + "');" + joins + does + "end;";
+        formsIn.push_back(upper(form) + "_FORM");
+        open(n, all);
     }
     bool skip() const { for (size_t i = 0; i < src->doing.size(); i += 2) if (!src->doing[i] || src->doing[i + 1]) return true; return false; }
 
@@ -652,7 +719,7 @@ bool compile(const std::string& name, const std::string& source, Program& p, Mis
 std::vector<Seen> look(const Program& p, const Place& at, std::string& where) { return p.notes ? static_cast<Compiler*>(p.notes.get())->look(at, where) : std::vector<Seen>(); }
 uint32_t version() {
     uint32_t h = 2166136261u;
-    for (const char* t : {SYSTEM_UNIT, CRT_UNIT, DOS_UNIT, GRAPH_UNIT, PSIREN_UNIT,
+    for (const char* t : {SYSTEM_UNIT, CRT_UNIT, DOS_UNIT, GRAPH_UNIT, PSIREN_UNIT, KIT_UNIT, FORMS_UNIT,
 #define R(x) #x,
 #include "calls.inc"
 #undef R

@@ -218,3 +218,226 @@ procedure SetClip(s:string);external;
 function GetClip:string;external;
 function Mains:boolean;external;
 )";
+// Forms: programs with buttons and so on, made as Lazarus's are. The first has what Psiren does for it (kit.h), and the second's what programs use.
+static const char KIT_UNIT[] = R"(
+procedure KitText(s:string);external;
+function KitLoad:integer;external;
+procedure KitShow(h:integer);external;
+procedure KitHide(h:integer);external;
+function KitWait(var what:integer):integer;external;
+function KitGet(h:integer):string;external;
+procedure KitSet(h:integer;s:string);external;
+function KitNumber(h,n:integer):longint;external;
+procedure KitSetNumber(h,n:integer;v:longint);external;
+procedure KitAdd(h:integer;s:string;same:boolean);external;
+procedure KitClear(h:integer);external;
+procedure KitDelete(h,i:integer);external;
+function KitItem(h,i,part:integer):string;external;
+procedure KitSetItem(h,i:integer;s:string);external;
+procedure KitDrawIn(h:integer);external;
+procedure KitFocus(h:integer);external;
+procedure KitAgain(h:integer);external;
+procedure KitDraw;external;
+)";
+static const char FORMS_UNIT[] = R"(unit Forms;
+interface
+type
+TEvent=procedure;
+TComponent=object
+Handle:integer;Tag:longint;
+OnClick,OnChange,OnDblClick,OnPaint,OnTimer,OnShow,OnClose,OnKey,OnPenDown,OnPenMove,OnPenUp:TEvent;
+function GetText:string;
+procedure SetText(s:string);
+function GetNumber(n:integer):longint;
+procedure SetNumber(n:integer;v:longint);
+function GetFlag(n:integer):boolean;
+procedure SetFlag(n:integer;v:boolean);
+procedure SetFocus;
+procedure Refresh;
+property Text:string read GetText write SetText;
+property Caption:string read GetText write SetText;
+property Left:longint index 1 read GetNumber write SetNumber;
+property Top:longint index 2 read GetNumber write SetNumber;
+property Width:longint index 3 read GetNumber write SetNumber;
+property Height:longint index 4 read GetNumber write SetNumber;
+property Visible:boolean index 5 read GetFlag write SetFlag;
+property Enabled:boolean index 6 read GetFlag write SetFlag;
+end;
+PComponent=^TComponent;
+TStrings=object
+Handle:integer;
+procedure Add(s:string);
+procedure Clear;
+procedure Delete(i:integer);
+function Get(i:integer):string;
+procedure Put(i:integer;s:string);
+function Count:integer;
+function LoadFromFile(n:string):boolean;
+function SaveToFile(n:string):boolean;
+property Strings[i:integer]:string read Get write Put;default;
+end;
+TLabel=object(TComponent) end;
+TButton=object(TComponent) end;
+TGroupBox=object(TComponent) end;
+TMenuItem=object(TComponent) end;
+TEdit=object(TComponent)
+function GetValue:real;
+procedure SetValue(v:real);
+property Value:real read GetValue write SetValue;
+end;
+TMemo=object(TComponent) Lines:TStrings;end;
+TCheckBox=object(TComponent) property Checked:boolean index 7 read GetFlag write SetFlag;end;
+TRadioButton=object(TCheckBox) end;
+TListBox=object(TComponent) Items:TStrings;
+property ItemIndex:longint index 8 read GetNumber write SetNumber;end;
+TComboBox=object(TListBox) end;
+TProgressBar=object(TComponent)
+property Position:longint index 10 read GetNumber write SetNumber;
+property Min:longint index 11 read GetNumber write SetNumber;
+property Max:longint index 12 read GetNumber write SetNumber;end;
+TPaintBox=object(TComponent)
+procedure StartDrawing;
+procedure StopDrawing;
+end;
+TTimer=object(TComponent)
+property Interval:longint index 15 read GetNumber write SetNumber;end;
+TForm=object(TComponent)
+Closing:boolean;ModalResult:integer;
+procedure Run;
+function ShowModal:integer;
+procedure Close;
+end;
+const mrNone=0;mrOk=1;mrCancel=2;mrYes=6;mrNo=7;
+var Sender:PComponent;LastKey:longint;PenX,PenY:integer;CanClose:boolean;
+procedure ShowMessage(s:string);
+function Confirm(title,body:string):boolean;
+function InputBox(title,what,usual:string):string;
+function IntToStr(n:longint):string;
+function StrToInt(s:string):longint;
+function FloatToStr(v:real):string;
+function FixedToStr(v:real;places:integer):string;
+function StrToFloat(s:string):real;
+function UpperCase(s:string):string;
+function LowerCase(s:string):string;
+function Trim(s:string):string;
+procedure ShowProgress;
+procedure FormText(s:string);
+function FormLoad:integer;
+procedure FormJoin(var c:TComponent;h:integer);
+implementation
+uses Forms_,Psiren;
+var All:array[1..400] of PComponent;
+procedure Fire(e:TEvent);begin if Assigned(e) then e end;
+function TComponent.GetText;begin GetText:=KitGet(Handle) end;
+procedure TComponent.SetText;begin KitSet(Handle,s) end;
+function TComponent.GetNumber;begin GetNumber:=KitNumber(Handle,n) end;
+procedure TComponent.SetNumber;begin KitSetNumber(Handle,n,v) end;
+function TComponent.GetFlag;begin GetFlag:=KitNumber(Handle,n)<>0 end;
+procedure TComponent.SetFlag;begin KitSetNumber(Handle,n,Ord(v)) end;
+procedure TComponent.SetFocus;begin KitFocus(Handle) end;
+procedure TComponent.Refresh;begin KitAgain(Handle) end;
+procedure TStrings.Add;begin KitAdd(Handle,s,false) end;
+procedure TStrings.Clear;begin KitClear(Handle) end;
+procedure TStrings.Delete;begin KitDelete(Handle,i) end;
+function TStrings.Get;begin Get:=KitItem(Handle,i,0) end;
+procedure TStrings.Put;begin KitSetItem(Handle,i,s) end;
+function TStrings.Count;begin Count:=KitNumber(Handle,9) end;
+function TStrings.LoadFromFile;
+var f:text;s:string;more:boolean;
+begin
+LoadFromFile:=false;Assign(f,n);
+{$I-} Reset(f); {$I+}
+if IOResult=0 then begin
+Clear;
+while not Eof(f) do begin
+more:=false;
+repeat Read(f,s);KitAdd(Handle,s,more);more:=true until Eoln(f);
+ReadLn(f)
+end;
+Close(f);LoadFromFile:=true
+end
+end;
+function TStrings.SaveToFile;
+var f:text;s:string;i,k:integer;
+begin
+SaveToFile:=false;Assign(f,n);
+{$I-} Rewrite(f); {$I+}
+if IOResult=0 then begin
+for i:=0 to Count-1 do begin
+k:=0;
+repeat s:=KitItem(Handle,i,k);Write(f,s);Inc(k) until Length(s)<250;
+WriteLn(f)
+end;
+{$I-} Close(f); {$I+}
+SaveToFile:=IOResult=0
+end
+end;
+function TEdit.GetValue;begin GetValue:=StrToFloat(Text) end;
+procedure TEdit.SetValue;begin Text:=FloatToStr(v) end;
+procedure TPaintBox.StartDrawing;begin KitDraw;KitDrawIn(Handle) end;
+procedure TPaintBox.StopDrawing;begin KitDrawIn(0) end;
+procedure TForm.Close;begin CanClose:=true;Fire(OnClose);if CanClose then Closing:=true end;
+procedure TForm.Run;
+var h,w:integer;p:PComponent;
+begin
+Closing:=false;ModalResult:=0;KitShow(Handle);
+repeat
+h:=KitWait(w);
+if h>0 then begin
+p:=All[h];Sender:=p;
+LastKey:=KitNumber(0,1);PenX:=KitNumber(0,2);PenY:=KitNumber(0,3);
+case w of
+1:begin ModalResult:=KitNumber(h,16);Fire(p^.OnClick);if ModalResult<>0 then Closing:=true end;
+2:Fire(p^.OnChange);
+3:if Assigned(p^.OnDblClick) then p^.OnDblClick else Fire(p^.OnClick);
+4:begin KitDrawIn(h);Fire(p^.OnPaint);KitDrawIn(0) end;
+5:Fire(p^.OnTimer);
+6:Fire(p^.OnShow);
+7:Close;
+8:Fire(p^.OnKey);
+9:begin KitDrawIn(h);Fire(p^.OnPenDown);KitDrawIn(0) end;
+10:begin KitDrawIn(h);Fire(p^.OnPenMove);KitDrawIn(0) end;
+11:begin KitDrawIn(h);Fire(p^.OnPenUp);KitDrawIn(0) end
+end end
+until Closing;
+KitHide(Handle)
+end;
+function TForm.ShowModal;begin Run;ShowModal:=ModalResult end;
+procedure ShowMessage;begin KitDraw;if Ask('',s,'OK','')=0 then end;
+function Confirm;begin KitDraw;Confirm:=Ask(title,body,'Yes','No')=1 end;
+function InputBox;var s:string;begin s:=usual;if AskWords(title,what,s) then InputBox:=s else InputBox:=usual end;
+function IntToStr;var s:string;begin Str(n,s);IntToStr:=s end;
+function FixedToStr;var s:string;begin Str(v:0:places,s);FixedToStr:=s end;
+function FloatToStr;
+var s:string;
+begin
+Str(v:0:6,s);
+while s[Length(s)]='0' do Delete(s,Length(s),1);
+if s[Length(s)]='.' then Delete(s,Length(s),1);
+if s='-0' then s:='0';
+FloatToStr:=s
+end;
+function StrToFloat;
+var t:string;i,c:integer;v:real;
+begin
+t:='';
+for i:=1 to Length(s) do if s[i] in ['0'..'9','.','-'] then t:=t+s[i];
+Val(t,v,c);
+if (c<>0) or (t='') then v:=0;
+StrToFloat:=v
+end;
+function StrToInt;begin StrToInt:=Trunc(StrToFloat(s)) end;
+function UpperCase;var i:integer;begin for i:=1 to Length(s) do s[i]:=UpCase(s[i]);UpperCase:=s end;
+function LowerCase;var i:integer;begin for i:=1 to Length(s) do if s[i] in ['A'..'Z'] then s[i]:=Chr(Ord(s[i])+32);LowerCase:=s end;
+function Trim;
+begin
+while (s<>'') and (s[1]<=' ') do Delete(s,1,1);
+while (s<>'') and (s[Length(s)]<=' ') do Delete(s,Length(s),1);
+Trim:=s
+end;
+procedure ShowProgress;begin KitDraw end;
+procedure FormText;begin KitText(s) end;
+function FormLoad;begin FormLoad:=KitLoad end;
+procedure FormJoin;begin c.Handle:=h;All[h]:=@c end;
+end.
+)";

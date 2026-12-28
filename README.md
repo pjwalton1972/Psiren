@@ -101,8 +101,63 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
 * **`Psiren`** (which was `Pocket`, and still answers to that) is for programs that look like Psiren's own: its letters, boxes, menus, questions and the pen. `WaitEvent` stops the processor until there's something to do, which is kind to the battery. It has `WaitEvent`, `GetEvent`, `FillBox`,
   `FrameBox`, `InvertBox`, `Dot`, `DrawText`, `TextWide`, `TitleBar`, `FootNote`, `Ask`, `Menu`, `AskWords`, `SetClip`, `GetClip` and `Mains`: `Taps`, which is there to begin with, uses most of them, and
   [prelude.inc](system/pascal/prelude.inc) has what each is given.
+* **`Forms`** is for apps with buttons, boxes, lists and menus, made as they are in Lazarus or Delphi. What's on the screen is in a form, which is a text file with `.frm` on the end, and `{$R Shopping.frm}` brings it in:
+  there's a variable for everything on it, and the program has a procedure for each thing that can happen. `Shopping` and `Bill` are examples (*Help, Get the examples*, if they aren't there). More is under [Making apps](#making-apps).
 * **What's different**: a `Real` is 8 bytes and so is a `Double`, so files of records from a PC may not match. Sums are done in 32 bits, though an `Integer` is still 16. Pointers are 4 bytes and there's no 64 KB limit on
   anything. Arrays are checked unless there's a `{$R-}`. What's only for a PC (`asm`, `inline`, `Mem`, `Port`, `Intr`) isn't there. `PSIREN` is defined, for `{$IFDEF PSIREN}`.
+
+### Making apps
+
+An app has two files in `PASCAL`: the program, and its form. This is a whole one. `Hello.frm`:
+
+    Form Main
+      Text=Hello
+    Edit Name
+      Left=20
+      Top=20
+    Button Greet
+      Left=220
+      Top=19
+      Text=Say hello
+      Default=1
+      OnClick=GreetClick
+
+and `Hello.pas`:
+
+    program Hello;
+    uses Forms;
+    {$R Hello.frm}
+
+    procedure GreetClick;
+    begin
+      ShowMessage('Hello, ' + Name.Text)
+    end;
+
+    begin
+      Main.Run
+    end.
+
+Each thing begins with what it is and its name, and then has its settings, one on each line. Any that are left out have the usual value. A form that's as wide as the screen has 640 by 216 dots under its title. One
+that's given a smaller `Width` and `Height` is a box in the middle, shown with `Other.ShowModal`.
+
+| What it is | What it has besides `Left`, `Top`, `Width`, `Height`, `Text`, `Font` (0 to 5), `Visible` and `Enabled` |
+|---|---|
+| `Form` | `Run`, `ShowModal`, `Close`. `OnShow`, `OnClose` (`CanClose := False` stops it), and `OnKey` for keys that nothing else wants, in `LastKey` |
+| `Label` | `Align`: left, centre or right. `\n` in its text starts a new line |
+| `Button` | `OnClick`. `Default=1` has Enter press it, and `Cancel=1` Esc. `ModalResult` closes the form and is what `ShowModal` gives |
+| `Edit` | `Value`, which is its text as a number. `Numbers=1` and `Password=1`. `OnChange` |
+| `Memo` | `Lines`, which can be added to, counted, loaded and saved. `ReadOnly=1`. `OnChange` |
+| `CheckBox`, `RadioButton` | `Checked`. Radio buttons with the same `Group` number go together. `OnClick` |
+| `ListBox`, `ComboBox` | `Items`, which are `Items=One\|Two\|Three` in the form, and in the program have `Add`, `Delete`, `Clear`, `Count`, `LoadFromFile` and `SaveToFile`, with `List.Items[0]` the first. `ItemIndex`, from 0, or -1 for none. `OnChange`, and `OnDblClick` for a second tap or Enter |
+| `ProgressBar` | `Position`, `Min` and `Max` |
+| `GroupBox` | A line round some others |
+| `PaintBox` | `OnPaint`, where `FillBox`, `DrawText` and so on from the `Psiren` unit draw inside it, from its own corner. `Refresh` has it painted again. `OnPenDown`, `OnPenMove` and `OnPenUp`, with `PenX` and `PenY` |
+| `Timer` | `Interval`, in thousandths of a second. `OnTimer` |
+| `MenuItem` | Something in the menu that the Menu key brings up. `Key=G` is Ctrl+G. `OnClick` |
+
+`Forms` has `ShowMessage`, `Confirm`, `InputBox`, `IntToStr`, `StrToInt`, `FloatToStr`, `StrToFloat`, `FixedToStr`, `UpperCase`, `LowerCase` and `Trim` too. Tab and the arrow keys go round a form by themselves, everything works
+with the pen or the keys, and the processor stops whenever there's nothing to do. *Make a program file* puts the form in with the program, so one `.KPP` is all there is to give to anyone. Objects can have a `property`, as in Delphi,
+in any program.
 
 ### RetroBeeb Mini
 

@@ -7,6 +7,7 @@
 #include "files.h"
 #include "forms.h"
 #include "hardware.h"
+#include "kit.h"
 #include "menus.h"
 #include "screen.h"
 #include "pascal/letters.h"
@@ -21,7 +22,7 @@ namespace {
 using namespace ui;
 constexpr const char* FOLDER = "PASCAL";
 constexpr int FOOT = 221;
-const FileUse USE = {"Pascal", FOLDER, "New program", {{".pas", "Pascal"}, {".inc", "Part of one"}}, GO_PASCAL};
+const FileUse USE = {"Pascal", FOLDER, "New program", {{".pas", "Pascal"}, {".frm", "Form"}, {".inc", "Part of one"}}, GO_PASCAL};
 constexpr char MADE[8] = {'K', 'B', 'P', 'A', 'S', '0', '0', '1'};
 constexpr const char* MADE_END = ".KPP";
 
@@ -59,6 +60,7 @@ public:
     bool line(const pascal::Place& p) override { if (!pausing) return true; const bool on = pausing(who, p); if (!on) stopped = true; return on; }
     void uncover() { if (covered) { covered = false; all(); } }
     bool itsOwn() const { return own; }
+    bool hasForms() const { return bool(forms); }
 
     // PC colours, as how dark they are here. Nothing's as white as the paper, so that's what black is.
     static int shade(int c) { static const uint8_t S[16] = {0, 1, 2, 2, 2, 2, 2, 3, 2, 2, 3, 3, 3, 3, 3, 3}; return S[c & 15]; }
@@ -113,6 +115,7 @@ public:
         beats++;
         if (!covered) coveredFor = 0; else if (++coveredFor > 20) uncover();
         if (!(beats & 63) && alarms::due()) alarms::attend();
+        if (forms && forms->any() && !(beats & 7)) forms->draw();         // so that what's changed is seen while it's busy
         if ((screen.changed || (canvas && canvas->to > canvas->from)) && ++since >= 4) { since = 0; draw(); }
         ui::idle(false);
     }
@@ -182,7 +185,7 @@ private:
     bool waiting = false;
     bool own = false;                                // it draws on the screen itself
     std::vector<Event> events;
-    static const Font& letters(int n) { const Font* const F[] = {&TEXT, &SMALL, &BOLD, &BIG, &HUGE_, &CLOCK}; return *F[n >= 0 && n < 6 ? n : 0]; }
+    static const Font& letters(int n, const std::string& s) { const Font* const F[] = {&TEXT, &SMALL, &BOLD, &BIG, &HUGE_, &CLOCK}; if (n == 5 && s.find_first_not_of("0123456789:") != s.npos) n = 4; return *F[n >= 0 && n < 6 ? n : 0]; }
     static std::string words(const uint8_t* s) { std::string o; for (int i = 1; i <= *s; i++) o += s[i] < 128 ? std::string(1, char(s[i])) : utf8(WIDE[s[i] - 128]); return o; }
     static void words(uint8_t* to, const std::string& s) { uint8_t n = 0; for (size_t i = 0; i < s.size() && n < 255;) { const uint32_t c = next(s, i); to[++n] = c == '\n' ? 13 : narrow(c); } *to = n; }
     static void tell(uint8_t* to, const Event& e) {
@@ -198,6 +201,8 @@ private:
         auto p = [&](int i) { return reinterpret_cast<uint8_t*>(uintptr_t(a[i])); };
         if (!own) { own = true; fill(0, 0, W, H, 0); }
         if (hw::tick()) beat();
+        if (n >= 330) return form(n, a);
+        if (forms && n >= 302 && n <= 306 && (forms->x0 || forms->y0)) return inside(n, a);
         switch (n) {
             case 300:
                 keys.clear();
@@ -218,8 +223,8 @@ private:
             case 303: frame(v(4), v(3), v(2), v(1), v(0) & 3); return 0;
             case 304: invert(v(3), v(2), v(1), v(0)); return 0;
             case 305: fill(v(2), v(1), 1, 1, v(0) & 3); return 0;
-            case 306: ui::text(v(3), v(2), words(p(1)), letters(v(0))); return 0;
-            case 307: return uint32_t(width(words(p(1)), letters(v(0))));
+            case 306: { const std::string s = words(p(1)); ui::text(v(3), v(2), s, letters(v(0), s)); return 0; }
+            case 307: { const std::string s = words(p(1)); return uint32_t(width(s, letters(v(0), s))); }
             case 308: {
                 const Now t = now();
                 const char c[6] = {char('0' + t.hour / 10), char('0' + t.hour % 10), ':', char('0' + t.minute / 10), char('0' + t.minute % 10), 0};
@@ -250,6 +255,97 @@ private:
         }
         return 0;
     }
+
+    // ---- the Forms unit
+
+    std::unique_ptr<kit::Kit> forms;
+    std::string formText;
+    int asked = 0, told = 0;                         // somewhere else that someone wants to go: the program's told, so that it can put its things away
+    // Drawing on a PaintBox, which has its own corner and edges.
+    uint64_t inside(uint32_t n, uint32_t* a) {
+        const kit::Kit& k = *forms;
+        auto v = [&](int i) { return int(int16_t(a[i])); };
+        auto box = [&](int x, int y, int w, int h, int s) { x += k.x0; y += k.y0; if (x < k.x0) { w -= k.x0 - x; x = k.x0; } if (y < k.y0) { h -= k.y0 - y; y = k.y0; } w = std::min(w, k.x1 - x); h = std::min(h, k.y1 - y); if (w > 0 && h > 0) { if (s < 0) invert(x, y, w, h); else fill(x, y, w, h, s); } };
+        switch (n) {
+            case 302: box(v(4), v(3), v(2), v(1), v(0) & 3); break;
+            case 303: { const int x = v(4), y = v(3), w = v(2), h = v(1), s = v(0) & 3; if (w > 0 && h > 0) { box(x, y, w, 1, s); box(x, y + h - 1, w, 1, s); box(x, y, 1, h, s); box(x + w - 1, y, 1, h, s); } break; }
+            case 304: box(v(3), v(2), v(1), v(0), -1); break;
+            case 305: box(v(2), v(1), 1, 1, v(0) & 3); break;
+            case 306: ui::above = std::max(0, k.y0 - 2); ui::below = k.y1; { const std::string s = words(reinterpret_cast<uint8_t*>(uintptr_t(a[1]))); ui::text(k.x0 + std::max(0, v(3)), k.y0 + v(2), s, letters(v(0), s), 3, k.x1); } ui::above = 0; ui::below = H; break;
+        }
+        return 0;
+    }
+    uint64_t form(uint32_t n, uint32_t* a) {
+        auto v = [&](int i) { return int(int16_t(a[i])); };
+        auto p = [&](int i) { return reinterpret_cast<uint8_t*>(uintptr_t(a[i])); };
+        if (!forms) { forms = std::make_unique<kit::Kit>(); running = this; }
+        kit::Kit& k = *forms;
+        switch (n) {
+            case 330: formText += words(p(0)); return 0;
+            case 331: {
+                std::string wrong;
+                for (char& c : formText) if (c == '\r') c = '\n';
+                const int h = k.load(formText, wrong);
+                formText.clear();
+                if (!h) { ask("The form can't be used", wrong, "OK"); stopped = true; }
+                return uint32_t(h);
+            }
+            case 332: k.show(v(0)); return 0;
+            case 333: k.hide(v(0)); return 0;
+            case 334: {
+                int who = 0, what = 0;
+                keys.clear();
+                waiting = true;
+                if (asked) { if (k.top() == told) asked = 0; else if (k.top()) k.tell(told = k.top(), kit::CLOSING); }           // (it didn't want to go, or there's another form behind)
+                while (!leaving() && !k.next(who, what)) {
+                    if (!events.empty()) { const Event e = events[0]; events.erase(events.begin()); k.take(e); }
+                    else {
+                        k.draw();
+                        if (k.next(who, what)) break;
+                        ui::watch = [] { return running && running->forms && running->forms->wantsTime(); };
+                        const Event e = ui::wait();
+                        ui::watch = nullptr;
+                        beats++;
+                        if (e.kind == Event::TICK && alarms::due()) alarms::attend();
+                        if (e.kind == Event::TICK || e.kind == Event::DATA) k.tick(); else if (isGo(e.key)) k.key = e.key; else k.take(e);
+                    }
+                    if (isGo(k.key)) { asked = k.key; k.key = 0; if (k.top()) k.tell(told = k.top(), kit::CLOSING); }
+                }
+                waiting = false;
+                const int16_t w = int16_t(what);
+                memcpy(p(0), &w, 2);
+                return uint32_t(who);
+            }
+            case 335: words(p(1), k.text(v(0))); return 0;
+            case 336: k.setText(v(1), lined(words(p(0)))); return 0;
+            case 337: return uint32_t(k.number(v(1), v(0)));
+            case 338: k.setNumber(v(2), v(1), int(a[0])); return 0;
+            case 339: k.add(v(2), lined(words(p(1))), a[0] & 1); return 0;
+            case 340: k.clear(v(0)); return 0;
+            case 341: k.remove(v(1), v(0)); return 0;
+            case 342: {                              // 250 letters at a time, as a Memo's lines can be long
+                const std::string s = k.item(v(2), v(1));
+                size_t i = 0;
+                for (int j = v(0) * 250; j > 0 && i < s.size(); j--) next(s, i);
+                size_t e = i;
+                for (int j = 0; j < 250 && e < s.size(); j++) next(s, e);
+                words(p(3), s.substr(i, e - i));
+                return 0;
+            }
+            case 343: k.setItem(v(2), v(1), lined(words(p(0)))); return 0;
+            case 344: k.drawIn(v(0)); return 0;
+            case 345: k.focusOn(v(0)); return 0;
+            case 346: k.again(v(0)); return 0;
+            case 347: k.draw(); return 0;
+        }
+        return 0;
+    }
+    static std::string lined(std::string s) { for (char& c : s) if (c == '\r') c = '\n'; return s; }
+    static Outside* running;
+public:
+    // Where someone wanted to go, if the program's finished because of it.
+    int wanted() const { return go ? go : asked; }
+private:
     // Puts back what was there before something that covers it.
     struct Under { std::unique_ptr<uint8_t[]> was{new (std::nothrow) uint8_t[hw::LINE * hw::HEIGHT]}; Under() { if (was) memcpy(was.get(), hw::screen, hw::LINE * hw::HEIGHT); } ~Under() { if (was) memcpy(hw::screen, was.get(), hw::LINE * hw::HEIGHT); } };
 
@@ -297,6 +393,7 @@ private:
         keys += char(narrow(uint32_t(e.key)));
     }
 };
+Outside* Outside::running = nullptr;
 Outside* running = nullptr;
 
 // ------------------------------------------------ making a program, and keeping it once it's made
@@ -379,8 +476,9 @@ pascal::Ending go(Fat& card, const pascal::Program& p, const std::string& name, 
     hw::beats(false);
     ui::watch = nullptr;
     hw::beep(0);
-    then = o.go;
-    if (!o.go) {
+    then = o.wanted();
+    const bool quiet = o.hasForms() && e.why.empty() && !e.code;      // one that has left its form is done with
+    if (!then && !quiet) {
         o.uncover();
         o.draw();
         const std::string s = e.left ? "Stopped" : !e.why.empty() ? e.why + (e.line ? ", at line " + std::to_string(e.line) + (e.file.empty() || lower(e.file) == lower(name.substr(name.rfind('/') + 1)) ? "" : " of " + e.file) : "") : e.code ? "It's finished, and says " + std::to_string(e.code) : "It's finished";
@@ -401,7 +499,7 @@ pascal::Ending go(Fat& card, const pascal::Program& p, const std::string& name, 
 
 // ------------------------------------------------ writing one
 
-enum Do { NEW = 1, OPEN_IT, SAVE, SAVE_AS, REVERT, LEAVE, UNDO, REDO, CUT, COPY, PASTE, ALL_OF_IT, FIND, FIND_NEXT, REPLACE, GO_LINE, RUN, RUN_WITH, SCREEN, CHECK, MAKE, STEP, OVER, MARK, NO_MARKS, BIGGER, SMALLER, CAPS, KEYS, ABOUT, UNITS };
+enum Do { NEW = 1, OPEN_IT, SAVE, SAVE_AS, REVERT, LEAVE, UNDO, REDO, CUT, COPY, PASTE, ALL_OF_IT, FIND, FIND_NEXT, REPLACE, GO_LINE, RUN, RUN_WITH, SCREEN, CHECK, MAKE, STEP, OVER, MARK, NO_MARKS, BIGGER, SMALLER, CAPS, KEYS, ABOUT, UNITS, SAMPLES };
 const Choice FILE_[] = {{"New", NEW, "Ctrl+N"}, {"Open\u2026", OPEN_IT, "Ctrl+O"}, {"Save", SAVE, "Ctrl+S"}, {"Save as\u2026", SAVE_AS}, {"Go back to what's on the card", REVERT, "", true}, {"Home", LEAVE, "", true}};
 const Choice EDIT[] = {{"Undo", UNDO, "Ctrl+Z"}, {"Do it again", REDO, "Ctrl+Y"}, {"Cut", CUT, "Ctrl+X", true}, {"Copy", COPY, "Ctrl+C"}, {"Paste", PASTE, "Ctrl+V"}, {"All of it", ALL_OF_IT, "Ctrl+A"}};
 const Choice SEARCH[] = {{"Find\u2026", FIND, "Ctrl+F"}, {"Find the next", FIND_NEXT, "Ctrl+G"}, {"Replace\u2026", REPLACE, "Ctrl+H"}, {"Go to line\u2026", GO_LINE, "Ctrl+L", true}};
@@ -409,13 +507,301 @@ const Choice RUNS[] = {{"Run", RUN, "Ctrl+R"}, {"Run with some words\u2026", RUN
 const Choice COMPILES[] = {{"Check for mistakes", CHECK, "Ctrl+K"}, {"Make a program file", MAKE, "Ctrl+M"}};
 const Choice DEBUG[] = {{"Start, a line at a time", STEP, "Ctrl+T"}, {"Mark this line, to stop at", MARK, "Ctrl+B", true}, {"Take all the marks off", NO_MARKS}};
 const Choice OPTIONS[] = {{"Bigger letters", BIGGER, "+"}, {"Smaller letters", SMALLER, "\u2013"}, {"Caps Lock", CAPS, "Fn+Tab", true}};
-const Choice HELPS[] = {{"Keys", KEYS}, {"What's in the units", UNITS}, {"About this Pascal", ABOUT}};
+const Choice HELPS[] = {{"Keys", KEYS}, {"What's in the units", UNITS}, {"Get the examples", SAMPLES}, {"About this Pascal", ABOUT}};
 #define N(x) int(sizeof x / sizeof *x)
 const DropDown MENUS[] = {{"File", FILE_, N(FILE_)}, {"Edit", EDIT, N(EDIT)}, {"Search", SEARCH, N(SEARCH)}, {"Run", RUNS, N(RUNS)}, {"Compile", COMPILES, N(COMPILES)}, {"Debug", DEBUG, N(DEBUG)}, {"Options", OPTIONS, N(OPTIONS)}, {"Help", HELPS, N(HELPS)}};
 const MenuBar BAR(MENUS, N(MENUS));
 
 // What there is to look at to begin with.
-const struct { const char *name, *text; } EXAMPLES[] = {{"Taps.pas", R"(program Taps;
+const struct { const char *name, *text; } EXAMPLES[] = {{"Shopping.pas", R"(program Shopping;
+{ A shopping list, made with a form. The form's in Shopping.frm: what's
+  on it has the same names here, and what to do about each is below. }
+uses Forms;
+{$R Shopping.frm}
+
+const
+  Done = ' (got)';
+  Kept = 'SHOPPING.TXT';
+
+function Got(I: Integer): Boolean;
+begin
+  Got := Pos(Done, List.Items[I]) > 0
+end;
+
+{ Says how many are left, and which buttons are any use. }
+procedure Update;
+var I, N: Integer;
+begin
+  N := 0;
+  for I := 0 to List.Items.Count - 1 do if not Got(I) then Inc(N);
+  if List.Items.Count = 0 then Left_.Text := 'Type something to buy, and press Enter'
+  else if N = 0 then Left_.Text := 'That''s everything'
+  else Left_.Text := IntToStr(N) + ' to get';
+  GotIt.Enabled := List.ItemIndex >= 0;
+  Remove.Enabled := List.ItemIndex >= 0;
+  if (List.ItemIndex >= 0) and Got(List.ItemIndex) then GotIt.Text := 'Not got it' else GotIt.Text := 'Got it'
+end;
+
+procedure Changed;
+begin
+  if not List.Items.SaveToFile(Kept) then ShowMessage('It couldn''t be kept on the card');
+  Update
+end;
+
+procedure MainShow;
+begin
+  if List.Items.LoadFromFile(Kept) then ;
+  Update
+end;
+
+procedure AddItClick;
+begin
+  if Trim(What.Text) <> '' then begin
+    List.Items.Add(Trim(What.Text));
+    List.ItemIndex := List.Items.Count - 1;
+    What.Text := '';
+    Changed
+  end;
+  What.SetFocus
+end;
+
+procedure ListChange;
+begin
+  Update
+end;
+
+procedure GotItClick;
+var I: Integer;
+begin
+  I := List.ItemIndex;
+  if Got(I) then List.Items[I] := Copy(List.Items[I], 1, Pos(Done, List.Items[I]) - 1)
+  else List.Items[I] := List.Items[I] + Done;
+  Changed
+end;
+
+procedure RemoveClick;
+begin
+  List.Items.Delete(List.ItemIndex);
+  Changed
+end;
+
+procedure TidyClick;
+var I: Integer;
+begin
+  for I := List.Items.Count - 1 downto 0 do if Got(I) then List.Items.Delete(I);
+  Changed
+end;
+
+procedure EmptyClick;
+begin
+  if Confirm('Empty the list?', 'Everything on it goes.') then begin
+    List.Items.Clear;
+    Changed
+  end
+end;
+
+begin
+  Main.Run
+end.
+)"}, {"Shopping.frm", R"(Form Main
+  Text=Shopping
+  OnShow=MainShow
+Label Label1
+  Left=16
+  Top=10
+  Width=70
+  Text=To buy
+Edit What
+  Left=86
+  Top=8
+  Width=290
+  Text=
+Button AddIt
+  Left=386
+  Top=7
+  Width=84
+  Text=Add
+  Default=1
+  OnClick=AddItClick
+ListBox List
+  Left=16
+  Top=44
+  Width=454
+  Height=136
+  OnChange=ListChange
+  OnDblClick=GotItClick
+Button GotIt
+  Left=490
+  Top=44
+  Width=130
+  Text=Got it
+  Enabled=0
+  OnClick=GotItClick
+Button Remove
+  Left=490
+  Top=80
+  Width=130
+  Text=Take it off
+  Enabled=0
+  OnClick=RemoveClick
+Label Left_
+  Left=16
+  Top=188
+  Width=454
+  Font=1
+MenuItem Tidy
+  Text=Take off what's been got
+  Key=T
+  OnClick=TidyClick
+MenuItem Empty
+  Text=Empty the list
+  OnClick=EmptyClick
+)"}, {"Bill.pas", R"(program SplitBill;
+{ Splits a bill between some people, as they're typed in and tapped. }
+uses Forms, Psiren;
+{$R Bill.frm}
+
+const
+  Tips: array[0..4] of Real = (0, 10, 12.5, 15, 20);
+var
+  N: Integer;
+
+procedure WorkItOut;
+var Total, Share: Real;
+begin
+  if N = 0 then N := 4;
+  Total := Cost.Value * (1 + Tips[Tip.ItemIndex] / 100);
+  Share := Total / N;
+  if ToTen.Checked then Share := Int(Share * 10 + 0.9999) / 10
+  else if ToPound.Checked then Share := Int(Share + 0.9999)
+  else Share := Int(Share * 100 + 0.9999) / 100;
+  Each.Text := '£' + FixedToStr(Share, 2) + ' each';
+  Sums.Text := 'With the tip it''s £' + FixedToStr(Total, 2) + '. Everybody''s £' + FixedToStr(Share, 2) + ' makes £' + FixedToStr(Share * N, 2) + '.';
+  People.Text := IntToStr(N);
+  Fewer.Enabled := N > 1;
+  More.Enabled := N < 12;
+  Table.Refresh
+end;
+
+procedure FewerClick;
+begin
+  Dec(N); WorkItOut
+end;
+
+procedure MoreClick;
+begin
+  Inc(N); WorkItOut
+end;
+
+{ Somebody for each of them, in the PaintBox. }
+procedure TablePaint;
+var I, X: Integer;
+begin
+  for I := 0 to N - 1 do begin
+    X := I * 28 + 4;
+    FillBox(X + 6, 14, 10, 2, Solid); FillBox(X + 4, 16, 14, 10, Solid); FillBox(X + 6, 26, 10, 2, Solid);
+    FillBox(X + 2, 32, 18, 4, Dark); FillBox(X, 36, 22, 26, Dark)
+  end;
+  FillBox(0, 62, 340, 4, Solid)
+end;
+
+begin
+  Main.Run
+end.
+)"}, {"Bill.frm", R"(Form Main
+  Text=Split the bill
+  OnShow=WorkItOut
+Label Label1
+  Left=16
+  Top=14
+  Width=110
+  Text=The bill, £
+Edit Cost
+  Left=130
+  Top=12
+  Width=120
+  Numbers=1
+  Text=48.60
+  OnChange=WorkItOut
+Label Label2
+  Left=16
+  Top=50
+  Width=110
+  Text=A tip of
+ComboBox Tip
+  Left=130
+  Top=48
+  Width=120
+  Items=Nothing|10%|12.5%|15%|20%
+  ItemIndex=1
+  OnChange=WorkItOut
+Label Label3
+  Left=16
+  Top=86
+  Width=110
+  Text=People
+Button Fewer
+  Left=130
+  Top=84
+  Width=36
+  Text=-
+  OnClick=FewerClick
+Button More
+  Left=214
+  Top=84
+  Width=36
+  Text=+
+  OnClick=MoreClick
+Label People
+  Left=168
+  Top=86
+  Width=44
+  Align=centre
+  Font=2
+  Text=4
+GroupBox Rounding
+  Left=16
+  Top=120
+  Width=234
+  Height=90
+  Text=Each pays
+RadioButton ToPenny
+  Left=30
+  Top=139
+  Width=200
+  Text=To the penny
+  Checked=1
+  OnClick=WorkItOut
+RadioButton ToTen
+  Left=30
+  Top=161
+  Width=200
+  Text=Up to the next 10p
+  OnClick=WorkItOut
+RadioButton ToPound
+  Left=30
+  Top=183
+  Width=200
+  Text=Up to the next £1
+  OnClick=WorkItOut
+Label Each
+  Left=280
+  Top=8
+  Width=340
+  Height=44
+  Font=4
+Label Sums
+  Left=280
+  Top=60
+  Width=340
+  Height=48
+PaintBox Table
+  Left=280
+  Top=116
+  Width=344
+  Height=94
+  OnPaint=TablePaint
+)"}, {"Taps.pas", R"(program Taps;
 { An app for Psiren: it counts taps, and leaves a dot where each was.
   Everything in the Psiren unit is in here somewhere, or near enough. }
 uses Psiren;
@@ -645,6 +1031,7 @@ private:
             case SMALLER: if (code.size) { code.size--; code.again(); } break;
             case CAPS: caps = !caps; say(caps ? "Caps Lock is on" : "Caps Lock is off"); break;
             case KEYS: case UNITS: case ABOUT: help(d); draw(); break;
+            case SAMPLES: { int n = 0; for (auto& e : EXAMPLES) { std::string t; if (!card.read(FOLDER, e.name, t) && card.write(FOLDER, e.name, narrowed(e.text, true), now().dos)) n++; } say(n ? "They're in PASCAL now: Shopping and Bill have forms" : "They're all there already, in PASCAL"); break; }
         }
         return true;
     }
@@ -675,6 +1062,7 @@ private:
     // ---- making it, and running it
 
     std::unique_ptr<pascal::Program> made(bool careful = false) {
+        if (const std::string t = title(); t.size() > 4 && lower(t.substr(t.size() - 4)) == ".frm") { say("This is a form. Open " + t.substr(0, t.size() - 4) + ".pas, and run that"); return nullptr; }
         say("Compiling\u2026"); foot();
         auto p = std::make_unique<pascal::Program>();
         pascal::Mistake m;
@@ -797,7 +1185,7 @@ private:
 
     void help(int which) {
         static const char* const K[] = {"Ctrl+R\tRuns it, having made it into ARM code", "Ctrl+K\tOnly looks for mistakes", "Ctrl+C or Menu\tStops a program that's running", "Ctrl+U\tWhat was on its screen", "Ctrl+M\tMakes a file of it that runs by itself", "Ctrl+T, Ctrl+B\tA line at a time, with its variables; or marks a line to stop at", "Tab, Shift+Tab\tMoves what's chosen in and out", "Ctrl+1 to 0\tF1 to F10, in a program", "Ctrl+left, right\tA word at a time"};
-        static const char* const U[] = {"System\tThe usual: files, strings, sets, New and Dispose, objects", "Crt\tClrScr GotoXY WhereX WhereY Window TextColor TextBackground", "\tReadKey KeyPressed Delay Sound NoSound ClrEol InsLine DelLine", "Dos\tGetDate GetTime FindFirst FindNext FSplit FExpand FSearch", "\tPackTime UnpackTime DiskFree DiskSize", "Graph\tOn 640 by 240. Its colours are greys here, and it needs no driver", "Psiren\tPsiren's own letters, boxes, menus and pen, for programs like its own", "Your own\tuses Name; looks for Name.pas beside the program"};
+        static const char* const U[] = {"System\tThe usual: files, strings, sets, New and Dispose, objects", "Crt\tClrScr GotoXY WhereX WhereY Window TextColor TextBackground", "\tReadKey KeyPressed Delay Sound NoSound ClrEol InsLine DelLine", "Dos\tGetDate GetTime FindFirst FindNext FSplit FExpand DiskFree\u2026", "Graph\tOn 640 by 240. Its colours are greys here, and it needs no driver", "Psiren\tPsiren's own letters, boxes, menus and pen, for programs like its own", "Forms\tButtons, boxes and lists, from a .frm file: see Shopping and Bill", "Your own\tuses Name; looks for Name.pas beside the program"};
         static const char* const A[] = {"It's the language of Turbo Pascal 5.5, objects and all, written afresh.", "Programs are made into ARM code, so they run at the Psion's full speed.", "Real is 8 bytes, not 6, so files of records from a PC may not match.", "Sums are done in 32 bits. Pointers are 4 bytes, and there's no 64 KB limit.", "Nothing that's only for a PC works: asm, inline, Mem, Port and Intr."};
         const char* const* l = which == KEYS ? K : which == UNITS ? U : A;
         const int n = which == KEYS ? N(K) : which == UNITS ? N(U) : N(A);

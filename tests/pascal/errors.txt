@@ -122,3 +122,21 @@ var a: Integer; begin a := 1; WriteLn(a + (a + (a + (a + (a + (a + (a + (a + (a 
 13 TRUE
 var b: Byte; begin b := 256 end.
 MISTAKE TEST.PAS 1:25 This is too big or too small to go in there
+uses Forms; {$R One.frm} begin Main.Run end.
+MISTAKE TEST.PAS 1:26 The form wants a procedure called GOCLICK, but there isn't one
+uses Forms; {$R Two.frm} begin Main.Run end.
+MISTAKE TEST.PAS 1:13 There's no such thing as a Spoon, at line 2 of Two.frm
+uses Forms; {$R Three.frm} begin Main.Run end.
+MISTAKE TEST.PAS 1:13 There's no form called Three.frm
+{$R One.frm} begin end.
+MISTAKE TEST.PAS 1:1 This needs uses Forms, near the top
+uses Forms; {$R One.frm} procedure GoClick; begin Go.Text := 5 end; begin end.
+MISTAKE TEST.PAS 1:62 This isn't the right type: it can't be used here
+uses Forms; {$R One.frm} procedure GoClick; begin Go.Nothing := 5 end; begin end.
+MISTAKE TEST.PAS 1:54 There's nothing called Nothing in this
+type T = object N: Integer; property M: Integer read N; end; var x: T; begin x.M := 5 end.
+MISTAKE TEST.PAS 1:82 This can only be looked at, not changed
+type T = object property M: Integer read N; end; begin end.
+MISTAKE TEST.PAS 1:42 There's nothing called N in this, above here
+uses Forms; {$R One.frm} procedure GoClick; begin Inc(Go.Tag); ReadLn(Go.Text) end; begin end.
+MISTAKE TEST.PAS 1:71 This can't be changed

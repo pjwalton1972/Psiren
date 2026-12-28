@@ -578,6 +578,7 @@
             if (w.m == Item::NONE) { w = Item(); Item p; p.m = Item::VAR; p.t = tPointer; p.level = HERE; p.off = withs[i].at.off; loadUp(p); w.m = Item::IND; w.r = p.r; w.off = 0; }
             w.t = withs[i].t;
             if (f->c == PROCEDURE_) return suffixes(invoke(f->p, &w, f->p->isVirtual, value, true), value);
+            if (f->c == PROPERTY) return suffixes(property(f, w), value);
             return suffixes(field(w, f), value);
         }
         Sym* s = lookup(name);
@@ -585,6 +586,7 @@
             next();
             Item self = symbol(selfHere());
             if (f->c == PROCEDURE_) return suffixes(invoke(f->p, &self, f->p->isVirtual, value), value);
+            if (f->c == PROPERTY) return suffixes(property(f, self), value);
             return suffixes(field(self, f), value);
         }
         if (!s) { error("There's nothing called " + spelt); return number_(0, tInteger); }
@@ -630,6 +632,7 @@
                 continue;
             }
             if (is('[')) {
+                if (x.t->k == OBJ) if (Sym* f = usual(x.t)) { x = property(f, x); continue; }
                 next();
                 do {
                     if (x.t->k != ARR && x.t->k != STR) { error("This isn't an array"); return x; }
@@ -645,12 +648,35 @@
                 if (!f) { error("There's nothing called " + spelt + " in this"); return x; }
                 next();
                 if (f->c == PROCEDURE_) { x = invoke(f->p, &x, f->p->isVirtual, value, true); continue; }
+                if (f->c == PROPERTY) { x = property(f, x); continue; }
                 x = field(x, f);
                 continue;
             }
             if (x.t && x.t->k == PROC && x.m != Item::PROCEDURE && (is('(') || (value && !wantsProcedure && x.t->proc->result && x.t->proc->params.empty()))) { x = invoke(x.t->proc, nullptr, false, value, false, &x); continue; }
             return x;
         }
+    }
+
+    static Sym* usual(Type* t) { for (; t; t = t->parent) for (Sym* s = t->fields; s; s = s->older) if (s->c == PROPERTY && s->usual) return s; return nullptr; }
+    // Whether what's in these brackets is about to be given something.
+    bool givenAfter() const {
+        size_t i = src->at;
+        for (int deep = 1; i < src->text.size() && deep; i++) {
+            const char c = src->text[i];
+            if (c == '\'') { while (++i < src->text.size() && src->text[i] != '\'') {} } else if (c == '{') { while (++i < src->text.size() && src->text[i] != '}') {} } else if (c == '[') deep++; else if (c == ']') deep--; else if (c == ';') return false;
+        }
+        while (i < src->text.size() && uint8_t(src->text[i]) <= ' ') i++;
+        return src->text.compare(i, 2, ":=") == 0;
+    }
+    Item property(Sym* f, Item& self) {
+        const size_t at = from;
+        const bool set = f->keys ? is('[') && givenAfter() : is(ASSIGN);
+        Sym* how = set ? f->set : f->get;
+        if (!how) { errorAt(set ? "This can only be looked at, not changed" : "This can only be changed, not looked at", at); return number_(0, tInteger); }
+        if (how->c == FIELD) return field(self, how);
+        Item x = invoke(how->p, &self, how->p->isVirtual, false, true, nullptr, f, set);
+        x.fixed = true;                              // (it's only a copy)
+        return x;
     }
 
     Item element(Item x) {
@@ -694,7 +720,7 @@
     // ------------------------------------------------ calling something
 
     // self: what it's a procedure of. through: a variable that has where it is. fresh: a constructor of something that isn't set up yet.
-    Item invoke(Proc* p, Item* self, bool isVirtual, bool = false, bool fresh = false, Item* through = nullptr) {
+    Item invoke(Proc* p, Item* self, bool isVirtual, bool = false, bool fresh = false, Item* through = nullptr, Sym* prop = nullptr, bool setting = false) {
         const size_t at = from;
         Item what;
         uint32_t size = 0;
@@ -706,7 +732,12 @@
         Type* result = p->result;
         Item to;
         if (result && !inRegister(result) && !isReal(result)) { to = tempItem(result->k == STR ? tString : result); to.t = result; to.own = result->k == STR && result->size == 256; add(IP, FRAME, to.off); push(IP); size += 4; }
-        if (p->params.size()) {
+        if (prop) {
+            size_t i = 0;
+            if (prop->numbered) { const int r = getReg(); load(r, uint32_t(prop->v)); push(r); freeReg(r); size += 4; i++; }
+            if (prop->keys) { need('['); for (int k = 0; k < prop->keys && !bad; k++) { if (k) need(','); size += argument(p->params[i++]); } need(']'); }
+            if (setting) { need(ASSIGN); if (!bad) size += argument(p->params[i]); }
+        } else if (p->params.size()) {
             need('(');
             for (size_t i = 0; i < p->params.size() && !bad; i++) {
                 if (i) need(',');
