@@ -3,6 +3,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,8 +20,9 @@ import (
 	"time"
 )
 
-// Looking for words. There are several places to look, tried one after another until one of them answers. Some are asked in
-// the way that's meant for programs, which is quicker than opening a page; server/search.py does the same.
+// Looking for words. Usually it's our own search (together, in mixed.go), which asks several places at once and makes one list
+// of what they find. Or the person can choose one to be asked first, and the others are tried one after another until one of
+// them answers. Most are asked in the way that's meant for programs, which is quicker than opening a page; server/search.py does the same.
 
 const (
 	finding  = "pocketfind:" // an address of ours: pocketfind:WITH:WORDS, and WITH is empty for whichever answers
@@ -32,9 +34,9 @@ const (
 )
 
 var (
-	engines  = map[string]string{"searxng": "SearXNG", "brave": "Brave Search", "frog": "FrogFind", "marginalia": "Marginalia", "wikipedia": "Wikipedia", "wiby": "Wiby"}
-	inOrder  = []string{"searxng", "brave", "frog", "marginalia", "wikipedia", "wiby"}
-	asksAt   = map[string]string{"brave": "https://api.search.brave.com/res/v1/web/search?count=15&q=", "marginalia": "https://api2.marginalia-search.com/search?count=15&query=", "wikipedia": "https://en.wikipedia.org/w/rest.php/v1/search/page?limit=10&q=", "wiby": "https://wiby.me/json/?q="}
+	engines  = map[string]string{"searxng": "SearXNG", "brave": "Brave Search", "open": "Firecrawl", "frog": "FrogFind", "marginalia": "Marginalia", "wikipedia": "Wikipedia", "wiby": "Wiby"}
+	inOrder  = []string{"searxng", "brave", "open", "frog", "marginalia", "wikipedia", "wiby"}
+	asksAt   = map[string]string{"open": "https://api.firecrawl.dev/v2/search", "brave": "https://api.search.brave.com/res/v1/web/search?count=15&q=", "marginalia": "https://api2.marginalia-search.com/search?count=15&query=", "wikipedia": "https://en.wikipedia.org/w/rest.php/v1/search/page?limit=10&q=", "wiby": "https://wiby.me/json/?q="}
 	frogAt   = Frog
 	tags     = regexp.MustCompile(`<[^>]*>`)
 	spaces   = regexp.MustCompile(`[\s\x00-\x1f]+`)
@@ -108,9 +110,23 @@ func (s Settings) ask(ctx context.Context, with, words string) (l []result, insi
 			at = s.Searxng + "/search?format=json&safesearch=2&engines=" + url.QueryEscape(strings.Join(s.Engines, ",")) + "&q="
 		}
 	}
-	r, err := http.NewRequestWithContext(ctx, "GET", at+url.QueryEscape(words), nil)
+	how, body := "GET", io.Reader(nil)
+	if with == "open" { // it has no key: it answers homes, so many times a day each, and not servers or VPNs
+		q := map[string]any{"query": Short(words, 400), "limit": 10}
+		if s.Country != "" {
+			q["country"] = s.Country
+		}
+		b, _ := json.Marshal(q)
+		how, body = "POST", bytes.NewReader(b)
+	} else {
+		at += url.QueryEscape(words)
+	}
+	r, err := http.NewRequestWithContext(ctx, how, at, body)
 	if err != nil {
 		return nil, nil, err
+	}
+	if with == "open" {
+		r.Header.Set("Content-Type", "application/json")
 	}
 	r.Header.Set("User-Agent", asker)
 	r.Header.Set("Accept", "application/json")
@@ -129,6 +145,10 @@ func (s Settings) ask(ctx context.Context, with, words string) (l []result, insi
 	switch {
 	case with == "searxng" && a.StatusCode == 403:
 		return nil, nil, errJSON
+	case with == "open" && (a.StatusCode == 401 || a.StatusCode == 403):
+		return nil, nil, errors.New("doesn't answer this internet connection. It turns away VPNs and servers")
+	case with == "open" && (a.StatusCode == 402 || a.StatusCode == 429):
+		return nil, nil, errors.New("has had enough searches for today")
 	case a.StatusCode == 401 || a.StatusCode == 403 || a.StatusCode == 422 && with == "brave":
 		return nil, nil, errKey
 	case a.StatusCode == 402 || a.StatusCode == 429:
@@ -158,6 +178,12 @@ func understood(with, words string, b []byte) (l []result, inside map[string]str
 		var a struct{ Web struct{ Results []one } }
 		err = json.Unmarshal(b, &a)
 		for _, r := range a.Web.Results {
+			add(r.Title, r.URL, r.Description)
+		}
+	case "open":
+		var a struct{ Data struct{ Web []one } }
+		err = json.Unmarshal(b, &a)
+		for _, r := range a.Data.Web {
 			add(r.Title, r.URL, r.Description)
 		}
 	case "marginalia":
@@ -313,6 +339,8 @@ func TrySearxng(at string) (string, error) {
 	return at, nil
 }
 
+const none = "\n\x01pNothing was found."
+
 type found struct {
 	with string
 	l    []result
@@ -341,7 +369,7 @@ func (s Settings) results(with, words string, all []found, why []string) *Got {
 		}
 	}
 	if n == 0 {
-		b += "\n\x01pNothing was found."
+		b += none
 	}
 	g.Body = b
 	return g
@@ -423,7 +451,7 @@ func (s *Server) find(ctx context.Context, t *Tab, with, words string, whole boo
 			delete(s.kept, old)
 		}
 		s.mu.Unlock()
-	case !good && had && !set.Afresh && time.Since(k.when) < atAPush && !strings.Contains(g.Body, "\x013From "):
+	case !good && had && !set.Afresh && time.Since(k.when) < atAPush && strings.HasSuffix(strings.Split(g.Body, "\n\x01pLook with ")[0], none):
 		return k.page(with, words, "Nothing's answering, so this was found "+when(k.when)), nil
 	}
 	return g, nil
@@ -595,6 +623,9 @@ func (s *Server) Changed() {
 
 // findNow asks. good is whether the first choice was the one that answered, so that it's worth remembering.
 func (s *Server) findNow(ctx context.Context, t *Tab, set Settings, with, words string, whole bool, say func(string)) (g *Got, good bool, err error) {
+	if with == "" && set.Search == "" {
+		return s.together(ctx, t, set, words, whole, say)
+	}
 	l, only := set.order(), with != ""
 	if only {
 		if set.called(with) == "" || !set.can(with) {

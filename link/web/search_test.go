@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -37,6 +38,7 @@ func TestNonsense(t *testing.T) {
 }
 
 func TestFinding(t *testing.T) {
+	var lock sync.Mutex
 	wrong, asked := map[string]int{}, ""
 	h := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		with := strings.Trim(r.URL.Path, "/")
@@ -44,8 +46,15 @@ func TestFinding(t *testing.T) {
 			io.WriteString(w, `{"engines":[{"name":"bing","enabled":true},{"name":"piratebay","enabled":true},{"name":"yep","enabled":false}]}`)
 			return
 		}
+		lock.Lock()
 		asked += with + " "
-		if q := r.URL.Query().Get("q"); q != "caf\u00e9 & tea" && q != "psion" || !strings.HasPrefix(r.UserAgent(), "PsirenLink") {
+		lock.Unlock()
+		if with == "open" {
+			b, _ := io.ReadAll(r.Body)
+			if r.Method != "POST" || !strings.Contains(string(b), `"country":"GB"`) || !strings.Contains(string(b), `"query":"`) {
+				t.Error("it was asked ", r.Method, string(b))
+			}
+		} else if q := r.URL.Query().Get("q"); q != "caf\u00e9 & tea" && q != "psion" || !strings.HasPrefix(r.UserAgent(), "PsirenLink") {
 			t.Error("it was asked ", r.URL, r.UserAgent())
 		}
 		if c := wrong[with]; c != 0 {
@@ -53,6 +62,7 @@ func TestFinding(t *testing.T) {
 			return
 		}
 		io.WriteString(w, map[string]string{
+			"open":       `{"success":true,"data":{"web":[{"title":"Caf\u00e9 guide","url":"https://www.guide.example/tea/","description":"All about tea"},{"title":"One two","url":"https://one.example","description":"tea"}]}}`,
 			"brave":      `{"web":{"results":[{"title":"One <strong>two</strong>","url":"https://one.example/","description":"Tom &amp; <b>Jerry</b>"},{"title":"bad","url":"javascript:1"}]}}`,
 			"marginalia": `{"query":"x","results":[{"url":"https://m.example/","title":"M","description":"small"}]}`,
 			"wikipedia":  `{"pages":[{"key":"Psion_Series_5","title":"Psion Series 5","excerpt":"the <span class=\"searchmatch\">Psion</span>","description":"A computer"}]}`,
@@ -68,7 +78,8 @@ func TestFinding(t *testing.T) {
 		asksAt[e] = h.URL + "/" + e + "?q="
 	}
 	set := Usual()
-	set.Afresh = true
+	set.Afresh, set.Country = true, "GB"
+	set.Off, set.Search = []string{"open"}, "frog" // first, one after another
 	s := &Server{Settings: func() Settings { return set }, rests: map[string]rest{}, looks: map[string]Look{}, inside: map[string]string{}, kept: map[string]kept{}}
 	look := func(with string) string {
 		asked = ""
@@ -112,7 +123,7 @@ func TestFinding(t *testing.T) {
 		t.Error(asked)
 	}
 	has(look("wikipedia"), "From Wikipedia")
-	set.Search, set.Searxng = "", h.URL
+	set.Search, set.Searxng = "searxng", h.URL
 	s.rests = map[string]rest{}
 	if has(look(""), "From SearXNG", "many", "pocketfind:brave:"); asked != "search " {
 		t.Error(asked)
@@ -127,11 +138,11 @@ func TestFinding(t *testing.T) {
 		t.Error(at, err)
 	}
 	places, inside := s.Looks(context.Background(), true)
-	if len(places) != 6 || len(inside) != 2 || !inside[0].On || inside[1].On || places[0].Name != "SearXNG" || places[0].N != 1 || places[1].Wrong != "" {
+	if len(places) != 7 || len(inside) != 2 || !inside[0].On || inside[1].On || places[0].Name != "SearXNG" || places[0].N != 1 || places[1].Wrong != "" {
 		t.Errorf("%+v", places)
 	}
 	// What's been found is kept, and what's been turned off isn't asked.
-	set.Afresh, set.Off = false, []string{"searxng"}
+	set.Afresh, set.Off, set.Search = false, []string{"searxng", "open"}, "brave"
 	s.rests = map[string]rest{}
 	has(look(""), "From Brave")
 	if has(look(""), "From Brave", "Found at ", "pocketfind:!:"); asked != "" {

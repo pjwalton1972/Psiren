@@ -8,7 +8,7 @@ import search as looking
 
 e = lambda s: html.escape(str(s), quote=True)
 STAYS = 12 * 3600
-SEARCHES = [('', "Whichever's best"), ('searxng', 'SearXNG, if you have your own'), ('brave', 'Brave Search (needs a key)'), ('frog', 'FrogFind'), ('marginalia', 'Marginalia, for small and older websites (needs a key)'), ('wikipedia', 'Wikipedia'), ('wiby', 'Wiby, for old-fashioned websites')]
+SEARCHES = [('', "Psiren's own search, which asks several and makes one list"), ('searxng', 'SearXNG, if you have your own'), ('brave', 'Brave Search (needs a key)'), ('open', 'Firecrawl'), ('frog', 'FrogFind'), ('marginalia', 'Marginalia, for small and older websites (needs a key)'), ('wikipedia', 'Wikipedia'), ('wiby', 'Wiby, for old-fashioned websites')]
 LOOK = '''
 :root{color-scheme:light dark;--back:#f3f4ee;--box:#fff;--ink:#1d211b;--soft:#5e6658;--line:#d5d9cc;--do:#3f6b35;--on:#fff;--bad:#a5341f}
 @media(prefers-color-scheme:dark){:root{--back:#161915;--box:#20241e;--ink:#e8ebe3;--soft:#a2aa9a;--line:#383e34;--do:#8fc07f;--on:#10160e;--bad:#f09a86}}

@@ -26,13 +26,14 @@ const (
 
 // Settings are the person's own choices.
 type Settings struct {
-	Search     string   `json:"search"` // where to look first: one of engines, or an address with %s in it. Empty is for whichever's best
+	Search     string   `json:"search"` // where to look first: one of engines, or an address with %s in it. Empty is for all of them together
 	Brave      string   `json:"brave"`  // the person's own keys
 	Marginalia string   `json:"marginalia"`
 	Searxng    string   `json:"searxng"` // where the person's own is
 	Off        []string `json:"off"`     // places that aren't to be asked
 	Engines    []string `json:"engines"` // which search engines SearXNG is to ask, or none for its own choice
 	Afresh     bool     `json:"afresh"`  // don't remember what's been found
+	Country    string   `json:"country"` // two letters, for searches
 	Pictures   bool     `json:"pictures"`
 	Files      bool     `json:"files"`
 	Heavy      bool     `json:"heavy"` // use the list of websites that there's no point sending
@@ -55,6 +56,7 @@ type Server struct {
 	looks    map[string]Look   // how it went, the last time
 	inside   map[string]string // what was wrong with SearXNG's own, the last time
 	kept     map[string]kept
+	turn     int // whose turn it is to look all over the web
 	Opened   int
 }
 

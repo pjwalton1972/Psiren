@@ -12,10 +12,19 @@ SAYS = {'brave': {'web': {'results': [{'title': 'One <strong>two</strong>', 'url
         'marginalia': {'results': [{'url': 'https://m.example/', 'title': 'M', 'description': 'small'}]},
         'wikipedia': {'pages': [{'key': 'Psion_Series_5', 'title': 'Psion Series 5', 'excerpt': 'the <span class="x">Psion</span>', 'description': 'A computer'}]},
         'wiby': [{'URL': 'http://w.example/', 'Title': 'Techno&#39;s Page', 'Snippet': ' old  words ', 'Description': ''}],
+        'open': {'success': True, 'data': {'web': [{'title': 'Tea shop', 'url': 'https://shop.example/', 'description': 'a'}, {'title': 'Tea fans', 'url': 'https://fans.example', 'description': 'tea'}, {'title': 'Series 5 tea', 'url': 'https://www.en.wikipedia.org/wiki/Psion_Series_5/', 'description': 'b'}]}},
         'search': {'results': [{'url': 'https://s.example/', 'title': 'S', 'content': 'many'}], 'unresponsive_engines': []}}
 
 
 class There(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        q = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        need(q == {'query': WORDS, 'limit': 10, 'country': 'GB'}, 'how it asks')
+        asked.append('open')
+        self.send_response(wrong.get('open', 200))
+        self.end_headers()
+        self.wfile.write(json.dumps(SAYS['open']).encode())
+
     def do_GET(self):
         u = urllib.parse.urlsplit(self.path)
         what = u.path.strip('/')
@@ -41,7 +50,7 @@ async def main():
     at = f'http://127.0.0.1:{h.server_port}'
     for k in search.ASKS:
         search.ASKS[k] = f'{at}/{k}?q='
-    s = {'search': '', 'brave': '', 'marginalia': '', 'searxng': '', 'off': [], 'engines': [], 'afresh': True}
+    s = {'search': 'frog', 'brave': '', 'marginalia': '', 'searxng': '', 'off': ['open'], 'engines': [], 'afresh': True}
     f = search.Finder(s)
     page = [None, "isn't answering"]
 
@@ -59,7 +68,7 @@ async def main():
         return asked
     await look('', "FrogFind isn't answering", 'From Wikipedia', '/wiki/Psion_Series_5', 'A computer. the Psion', 'From Wiby', "Techno's Page", 'old words', 'pocketfind:frog:caf%C3%A9+%26+tea')
     need('page' not in await look('', "FrogFind isn't answering"), 'leaving one alone for a while')
-    s.update(brave='k', marginalia='k', searxng=at)
+    s.update(brave='k', marginalia='k', searxng=at, search='searxng')
     need(await look('', 'From SearXNG', 'many', 'pocketfind:brave:') == ['search'], 'its own SearXNG first')
     wrong['search'] = 403
     need(await look('', 'json has to be', 'From Brave Search', 'One two', 'Tom & Jerry') == ['search', 'brave'], 'then Brave')
@@ -75,9 +84,9 @@ async def main():
     s['search'] = 'https://own.example/?q=%s'
     page[:] = [{'title': 'x', 'url': 'https://own.example/?q=x', 'links': ['https://a.example/'], 'fields': [], 'pics': [], 'body': '\x01pHere'}, '']
     need(await look('', 'Here', 'pocketfind:searxng:') == ['page'], 'somewhere of their own')
-    s['search'] = ''
+    s['search'] = 'brave'
     # What's been found is kept, and what's been turned off isn't asked.
-    s.update(afresh=False, off=['searxng'])
+    s.update(afresh=False, off=['searxng', 'open'])
     f.changed()
     await look('', 'From Brave')
     need(not await look('', 'From Brave', 'Found at ', 'pocketfind:!:'), "it's remembered")
@@ -90,11 +99,27 @@ async def main():
     s['off'] = list(search.ENGINES)
     need(await f.find('', 'x', None, None) is None, "they're all off")
     wrong.clear()
-    s.update(afresh=True, off=[])
+    s.update(afresh=True, off=['open'], search='searxng')
     f.changed()
     need(await f.find('nothing', 'x', None, None) is None, "a place that there isn't")
     SAYS['search'] = {'results': [], 'unresponsive_engines': [['a', 'b']]}
     await look('', "can't get an answer out of any", 'From Brave')
+    # Our own: one list, the same page once, and with two that know the whole web, they take turns.
+    s.update(search='', off=[], searxng='', brave='', marginalia='')
+    f.changed()
+    got = await look('', '1' + WORDS + '\n\x01p\x02000Series 5 tea\x03', 'Tea shop\x03 \u2013 shop.example. a', 'From Firecrawl, Wikipedia and Wiby.')
+    need(sorted(got) == ['open', 'wiby', 'wikipedia'], 'asking together')
+    s['brave'] = 'k'
+    all_ = [x for _ in range(4) for x in await look('')]
+    need(all_.count('open') == all_.count('brave') == 2, 'taking turns')
+    wrong['open'] = 429
+    all_ = [x for _ in range(4) for x in await look('', 'One two')]
+    need(all_.count('open') == 1 and all_.count('brave') == 4, 'the other one doing it')
+    s['brave'] = ''
+    await look('', 'Firecrawl has had enough searches for today', 'From Wikipedia and Wiby.')
+    wrong.update(wiby=500, wikipedia=500)
+    await look('', "Wiby isn't answering", 'Nothing was found.')
+    wrong.clear()
     need(search.try_searxng(at[7:] + '/search') == at, 'finding a SearXNG')
     wrong['brave'] = 401
     try:

@@ -59,9 +59,9 @@ try:
     adb('shell', 'pm', 'grant', P, 'android.permission.POST_NOTIFICATIONS')
     adb('shell', 'am', 'start', '-W', '-n', f'{P}/.LinkActivity')
     find('No Psion is connected', 60); shot('1-start')
-    tap('^Web$'); tap('home network too'); shot('2-web')
-    tap('^Email$'); shot('3-email'); tap('^Settings$'); shot('4-settings'); tap('^Files$')
-    tap('Pair by WiFi'); code = find(r'^[A-Z0-9]{4}[- ][A-Z0-9]{4}[- ][A-Z0-9]{4}$')[0]; shot('5-code')
+    tap('^Web$'); tap('^More$'); tap('home network too'); shot('2-web')
+    tap('^Accounts$'); shot('3-accounts'); tap('^Settings$'); shot('4-settings'); tap('^Home$')
+    tap('Help me set it up'); tap('^WiFi'); code = find(r'^[A-Z0-9]{4}[- ][A-Z0-9]{4}[- ][A-Z0-9]{4}$')[0]; shot('5-code')
     adb('forward', 'tcp:7755', 'tcp:7755')
 
     random.seed(5)
@@ -70,7 +70,7 @@ try:
     scribble = [w for _ in range(60) for w in ('tap', str(60 + random.randrange(500)), str(95 + random.randrange(80)))]
     run = lambda *steps: subprocess.Popen([psion, '-', 'modem', 'image', 'card.img', 'run', '100', 'clock', str(int(time.time())), 'start', assets + '/psiren.img', '0x20000', 'run', '100', *steps, 'eject'])
     p = run('tap', '132', '175', 'run', '40', *scribble, 'run', '30', 'tap', '200', '48', 'run', '60', 'type', '127.0.0.1\n', 'run', '60', 'type', re.sub('[- ]', '', code).lower() + '\n', 'run', '9000', 'ppm', 'a.ppm', 'key', '0x26', 'run', '200')
-    find('Connected by WiFi', 60); shot('6-files')
+    find('They.re joined', 60); shot('6-joined'); tap('^Next$'); tap('^Not now$'); find('Connected to'); shot('6-home'); tap('^Files$'); find('^Save'); shot('6-files')
     tap('^Save'); shot('7-saved')
     for _ in range(40):                                                      # (what it says about it is gone again in a few seconds)
         if b'SSH' in adb('shell', 'ls', '-R', '/sdcard/Download'): break           # the first in the list

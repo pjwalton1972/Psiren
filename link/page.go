@@ -14,6 +14,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,7 +51,7 @@ func (p *Page) handler() http.Handler {
 		http.SetCookie(w, &http.Cookie{Name: "key", Value: p.key, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 		p.file(w, "index.html")
 	})
-	for _, f := range []string{"style.css", "page.js", "icon.svg", "licences.txt"} {
+	for _, f := range []string{"style.css", "page.js", "icon.svg", "licences.txt", "plex-500.woff2", "plex-600.woff2", "plex-700.woff2", "psion-home.png", "psion-cable.png", "psion-wifi.png"} {
 		m.HandleFunc("GET /"+f, func(w http.ResponseWriter, r *http.Request) { p.file(w, f) })
 	}
 	m.HandleFunc("GET /api/state", p.state)
@@ -220,7 +221,7 @@ func (p *Page) handler() http.Handler {
 
 func (p *Page) file(w http.ResponseWriter, name string) {
 	b, _ := pages.ReadFile("page/" + name)
-	w.Header().Set("Content-Type", map[string]string{".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8"}[path.Ext(name)])
+	w.Header().Set("Content-Type", map[string]string{".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}[path.Ext(name)])
 	w.Write(b)
 }
 
@@ -289,6 +290,8 @@ func (h *Hub) rename(id, name string) error {
 	return nil
 }
 
+var country = regexp.MustCompile(`^[A-Z]{2}$`)
+
 func (h *Hub) changeWeb(s web.Settings) error {
 	s.Brave, s.Marginalia = oneLine(strings.TrimSpace(s.Brave), 200), oneLine(strings.TrimSpace(s.Marginalia), 200)
 	h.mu.Lock()
@@ -310,22 +313,25 @@ func (h *Hub) changeWeb(s web.Settings) error {
 		s.Searxng = at
 	}
 	if s.Search == "searxng" && s.Searxng == "" {
-		return errors.New("Say where SearXNG is, under Your own, and keys")
+		return errors.New("Say where SearXNG is, under More")
 	}
 	if s.Search == "brave" && s.Brave == "" || s.Search == "marginalia" && s.Marginalia == "" {
-		return errors.New("That one needs its key, under Your own, and keys")
+		return errors.New("That one needs its key, under More")
 	}
 	if s.Search != "" && !web.Known(s.Search) && (!strings.HasPrefix(s.Search, "http") || !strings.Contains(s.Search, "%s") || strings.ContainsAny(s.Search, " <>\"")) {
 		return errors.New("That search address needs to start with https:// and have %s in it, where the words go")
 	}
 	s.Blocked = web.Short(s.Blocked, 50000)
+	if !country.MatchString(s.Country) {
+		s.Country = ""
+	}
 	s.Off = slices.DeleteFunc(s.Off, func(x string) bool { return !web.Known(x) })
 	s.Engines = slices.DeleteFunc(s.Engines, func(x string) bool { return x == "" || len(x) > 60 || strings.Contains(x, ",") })
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	looks := h.set.Web
 	h.set.Web = s
-	if looks.Search != s.Search || looks.Brave != s.Brave || looks.Marginalia != s.Marginalia || looks.Searxng != s.Searxng || looks.Afresh != s.Afresh || !slices.Equal(looks.Off, s.Off) || !slices.Equal(looks.Engines, s.Engines) {
+	if looks.Search != s.Search || looks.Brave != s.Brave || looks.Marginalia != s.Marginalia || looks.Searxng != s.Searxng || looks.Afresh != s.Afresh || looks.Country != s.Country || !slices.Equal(looks.Off, s.Off) || !slices.Equal(looks.Engines, s.Engines) {
 		defer h.web.Changed()
 	}
 	h.save()
@@ -368,7 +374,11 @@ func (p *Page) addMail(a ask) (any, error) {
 // state answers when there's something that the page hasn't seen, or after a while.
 func (p *Page) state(w http.ResponseWriter, r *http.Request) {
 	seen, _ := strconv.Atoi(r.FormValue("seen"))
-	for i := 0; i < 80; i++ {
+	ports := p.ports()
+	for i := range 80 {
+		if i%10 == 9 && !slices.Equal(ports, p.ports()) { // something's been plugged in, or out
+			break
+		}
 		p.mu.Lock()
 		v := p.version
 		p.mu.Unlock()

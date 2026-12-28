@@ -176,18 +176,21 @@ it's tested against an independent version of Noise and against people being awk
 **Connections:** the Psion remembers every computer that you've joined it to, whether that's Link on a Mac, Link on a phone or the server. *Connections*, in *Link* or under *Set up*, has
 the list. Enter on one uses it for everything. Web and Email go along with that unless you give them one of their own: Ctrl+U in either.
 
-**Searching** tries one place after another until one answers, and says where the results came from. In order, unless you choose another to go first in the *Web* tab of Link or on the server's settings page:
+**Searching** needs nothing setting up. Psiren has its own search, in Link and in the server. It asks one place that knows the whole web, and Wikipedia and Wiby at the same time, and makes one list of what they
+find: a page that several of them have goes higher, each page is there once, and what has nothing to do with the words is left out. If there are several that know the whole web they take turns, so that none
+of them gets more than its share, and if one doesn't answer the next is asked. What you search for goes to whichever is asked, from your own internet connection. They are:
 
+* **[Firecrawl](https://www.firecrawl.dev)**, which answers without an account, so many times a day for each home. It turns away VPNs and servers.
 * **[SearXNG](https://github.com/searxng/searxng)**, if you have your own. It asks many search engines at once. This puts it on a Debian machine, set up for Psiren (as root, and the server above is told about it if it's there):
 
       wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/searxng.sh | sh
 
 * **Brave Search**, if you give it a key of yours. Some searches each month are covered by its credit, and more cost money.
-* **[FrogFind](http://frogfind.com)**, which is made for old computers and gets its results from DuckDuckGo, when that lets it.
+* **[FrogFind](http://frogfind.com)**, which is made for old computers and gets its results from DuckDuckGo, when that lets it. It's slower, so it's only asked when the others that know the whole web have nothing.
 * **Marginalia**, for small and older websites, if you give it a key of yours.
-* **Wikipedia and [Wiby](https://wiby.me)** together. They need nothing and know less.
+* **Wikipedia and [Wiby](https://wiby.me)**. They need nothing and know less.
 
-The same page shows how each of them did when it was last asked, and which of SearXNG's own search engines are turning it away. Any of them can be turned off there, and *Try them all now* asks them all.
+One of them can be chosen to go first, under *More* on Link's *Web* page or on the server's settings page. Then they're asked one after another until one answers. That page shows how each of them did when it was last asked, and which of SearXNG's own search engines are turning it away. Any of them can be turned off there, and Link's *Check that it's working* asks them all.
 An engine that sends SearXNG things that have nothing to do with what was asked, as some do to what they take for a robot, is spotted and those are left out.
 One that doesn't answer is left alone for ten minutes. What's found is remembered for a day, in memory and not on a disk, and *Look again* at the end of it asks afresh.
 
@@ -296,10 +299,11 @@ start OUT 0x20000 run 60 ppm OUT.ppm` runs it with no window. `build/core86` com
 For Windows, Mac, Linux (and Raspberry Pi) and Android phones: it joins a Psion that's running Psiren to your computer or phone, by the serial cable or by WiFi. It looks after the files on it, gets it web pages and email, and keeps its diary and contacts the same as online ones.
 [Download it here](https://github.com/pjwalton1972/Psiren/releases/tag/link). Drag files and folders in, save what's on the Psion to *Downloads*, rename, delete, and set its clock.
 
-- **By cable:** choose the port in Link, then *Link* and *Cable* on the Psion. There's nothing to set up, and it pairs them for WiFi too.
+- **Setting it up:** *Help me set it up* goes through it a step at a time, with pictures of what to tap on the Psion. Or do it yourself, as follows.
+- **By cable:** Link asks when it sees one being plugged in, or choose the port under *Connect*. Then choose *Link* and *Cable* on the Psion. There's nothing to set up, and it pairs them for WiFi too.
 - **By WiFi:** with a WiFi modem on the Psion, choose *Link* and *WiFi* there, and type the address that Link shows. The first time it needs a code, unless they've been joined by cable.
-- **Web and Email** on the Psion need nothing more while Link's running: *Keep running when this window's closed* in its settings helps. Each has a page in Link for its settings, and email accounts are added there. The passwords stay on the computer, in a file that isn't encrypted but is only for you, and the Psion never has them.
-- **Diary and contacts** can be kept the same as calendars and address books online, by CalDAV and CardDAV: your own server's, iCloud's, Google's or Yahoo's (which has no contacts). Add them on Link's *Diary* page. It's done whenever the Psion connects with *Link*, or with *Sync now*. What's changed in either place is changed in the other, and if both have changed the same thing you get both. Entries that were over 60 days ago aren't put on the Psion, photos stay online, and invitations with other people in them can only be changed online. If a lot would be deleted, it asks first. Those with a repeat that the Psion can't change are shown there, but can only be deleted.
+- **Web and Email** on the Psion need nothing more while Link's running: *Keep running when this window's closed* in its settings helps. Email accounts are added on Link's *Accounts* page, where signing in once does for email, calendars and contacts. The passwords stay on the computer, in a file that isn't encrypted but is only for you, and the Psion never has them.
+- **Diary and contacts** can be kept the same as calendars and address books online, by CalDAV and CardDAV: your own server's, iCloud's, Google's or Yahoo's (which has no contacts). Add them on Link's *Accounts* page. It's done whenever the Psion connects with *Link*, or with *Sync now*. What's changed in either place is changed in the other, and if both have changed the same thing you get both. Entries that were over 60 days ago aren't put on the Psion, photos stay online, and invitations with other people in them can only be changed online. If a lot would be deleted, it asks first. Those with a repeat that the Psion can't change are shown there, but can only be deleted.
 - **Back up** copies the card to *Backups*, in the same folder as what you save from it. *Latest* there is the card as it is, in ordinary files, and only what's changed is copied the next time. What a file was before, or one that's been deleted, goes in *Earlier*, which has the last 20 times. *Put it back* fills in what's missing, or puts everything back over what's there, on the same card or a new one. It leaves out Psiren itself and its settings, which have the pairings in them, and the private SSH key.
 - **A newer Psiren** is offered when there is one, and *Update it* puts it on the card in a few minutes, without touching your files. The one that's there stays in use until all of the new one has arrived and been read back. Then press the Psion's reset button, and start it as usual. If the new one won't start, the old one's there as `PSIREN.OLD`: in EPOC or on a computer, delete `PSIREN.LDD` and give that its name.
 - **Terminal and DOS** can get to the internet by the cable too, as Link is a modem for whatever's on it: choose SSH or Telnet in Terminal, or type `NET` in DOS, and it's as if there were a WiFi modem. It can be turned off in Link's settings.

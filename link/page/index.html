@@ -1,162 +1,219 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101410">
 <title>Psiren Link</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<header>
-  <img src="icon.svg" alt="">
-  <div class="who"><h1>Psiren Link</h1><p id="status" role="status">Looking…</p></div>
-  <button id="clock" hidden>Set its clock</button>
-</header>
-<nav id="tabs" aria-label="Pages">
-  <button data-tab="filesTab" aria-current="page">Files</button><button data-tab="webTab">Web</button><button data-tab="mailTab">Email</button><button data-tab="datesTab">Diary</button><button data-tab="options">Settings</button>
-</nav>
-<main>
-<div id="filesTab">
-  <section id="connect" hidden>
-    <article>
-      <h2>By cable</h2>
-      <p id="plug">Plug the Psion's cable in, and choose the port that it's on.</p>
-      <p id="plugPhone" hidden>It needs a USB serial adapter for the Psion's cable, and one that lets USB things be plugged into the phone (OTG) if the adapter doesn't fit. Say yes when it asks to use it.</p>
-      <label for="port" id="portName">Port</label>
-      <select id="port"></select>
-      <p id="cable" class="note"></p>
-      <p>Then on the Psion choose <b>Link</b>, on the left of the home screen, and <b>Cable</b>.</p>
-    </article>
-    <article>
-      <h2>By WiFi</h2>
-      <div id="air">
-        <p>On the Psion choose <b>Link</b> and then <b>WiFi</b>. It'll ask for this address (if it's joined to another computer already, choose Connections and Add another):</p>
-        <p class="big" id="address"></p>
-        <p>The first time it needs a code as well. If it's ever been connected by cable, it doesn't.</p>
-        <p class="big" id="code" hidden></p>
-        <button id="pair">Pair by WiFi</button>
-      </div>
-      <p id="turned" class="warn" hidden></p>
-      <p id="airNote" class="note"></p>
-    </article>
-  </section>
+<header class="bar" id="bar" hidden><h1 id="title"></h1><p id="chip"></p></header>
+<main id="main">
+
+<div id="homeTab" class="home">
+  <div class="desk">
+    <h1>Psiren Link</h1>
+    <div id="welcome" class="hello" hidden>
+      <p>Join your Psion to this <span class="here">computer</span>, and it can have files, email, web pages and your diary.</p>
+      <div class="go"><button id="guideMe">Help me set it up</button><button id="myself" class="plain">I'll do it myself</button></div>
+    </div>
+    <div id="spotted" class="hello" hidden><p><b>Something's just been plugged in.</b> Is <span id="spottedName"></span> the Psion's cable?</p><div class="go"><button id="spottedYes">Yes, use it</button><button id="spottedNo" class="plain">No</button></div></div>
+    <div id="newer" class="hello" hidden><p><b>There's a newer Psiren for this Psion.</b> <span id="newerHow"></span></p><div class="go"><button id="update">Update it</button></div></div>
+    <div class="tiles" id="tiles" role="group" aria-label="What's here">
+      <button data-go="filesTab"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 9h12l4 4h18v21H3z"/><path class="f" d="M8 18h24v3H8z"/></svg><span><b>Files</b><i id="tFiles"></i></span></button>
+      <button data-go="webTab"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><path d="M4 20h32M20 4c-11 9-11 23 0 32c11-9 11-23 0-32M7 12h26M7 28h26"/></svg><span><b>Web</b><i id="tWeb"></i></span></button>
+      <button data-go="mailTab"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 8h34v24H3zM3 9l17 14L37 9"/></svg><span><b>Email</b><i id="tMail"></i></span></button>
+      <button data-go="mailTab" data-at="datesPart"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 7h32v28H4z"/><path class="f" d="M4 7h32v8H4zM10 3h3v6h-3zM27 3h3v6h-3zM9 20h5v4H9zM18 20h5v4h-5zM27 20h5v4h-5zM9 27h5v4H9zM18 27h5v4h-5z"/></svg><span><b>Diary and contacts</b><i id="tDates"></i></span></button>
+      <button data-go="backTab"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 13h32v21H4zM4 13l5-8h22l5 8"/><path class="f" d="M18.500 17h3v8h4l-5.500 6-5.500-6h4z"/></svg><span><b>Back up</b><i id="tBack"></i></span></button>
+      <button data-go="options"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 11h32M4 20h32M4 29h32"/><path class="f" d="M10 7h6v8h-6zM23 16h6v8h-6zM13 25h6v8h-6z"/></svg><span><b>Settings</b><i id="tSet"></i></span></button>
+    </div>
+  </div>
+  <div class="clock">
+    <time id="now"></time>
+    <p id="status" role="status">Looking…</p>
+    <div class="go" id="clockGo"><button id="join">Connect</button><button id="clock" hidden>Set its clock</button></div>
+    <small id="more"></small>
+  </div>
+</div>
+
+<div id="connect" class="sheet" hidden>
+  <section id="known"><p class="lead">On the Psion's home screen, tap <b>Link</b>.</p>
+    <div class="shot at-link"><img src="psion-home.png" width="640" height="240" alt="The Psion's home screen. Link is at the bottom left"></div>
+    <p>Then choose <b>Cable</b> or <b>WiFi</b>. This page moves on by itself.</p>
+    <p class="waits" id="waits">Waiting for the Psion</p></section>
+  <details id="byCable"><summary>By cable</summary><div>
+    <p id="plug">Plug the Psion's cable in, and choose the port that it's on.</p>
+    <p id="plugPhone" hidden>It needs a USB serial adapter for the Psion's cable, and one that lets USB things be plugged into the phone (OTG) if the adapter doesn't fit. Say yes when it asks to use it.</p>
+    <label for="port" id="portName">Port</label>
+    <select id="port"></select>
+    <p id="cable" class="note"></p>
+    <p>Then on the Psion choose <b>Link</b>, on the left of the home screen, and <b>Cable</b>.</p>
+  </div></details>
+  <details id="byAir"><summary>By WiFi</summary><div>
+    <div id="air">
+      <p>On the Psion choose <b>Link</b> and then <b>WiFi</b>. It'll ask for this address (if it's joined to another computer already, choose Connections and Add another):</p>
+      <p class="big" id="address"></p>
+      <p>The first time it needs a code as well. If it's ever been connected by cable, it doesn't.</p>
+      <p class="big" id="code" hidden></p>
+      <button id="pair">Pair by WiFi</button>
+    </div>
+    <p id="turned" class="warn" hidden></p>
+    <p id="airNote" class="note"></p>
+  </div></details>
+  <details id="stuck"><summary>It won't connect</summary><div id="hints"></div></details>
+  <p><button id="guideToo" class="plain">Take me through it</button></p>
+</div>
+
+<div id="guide" class="sheet" hidden>
+  <p class="note" id="gStep"></p>
+  <section data-step="how"><h2>How will you join them?</h2>
+    <div class="ways"><button id="gCable"><b>The serial cable</b><i>The easiest: there's nothing to type</i></button><button id="gAir"><b>WiFi</b><i>With a WiFi modem on the Psion</i></button></div>
+    <p>If you have both, start with the cable. It pairs them for WiFi too.</p></section>
+  <section data-step="plug"><h2>Plug the cable in</h2>
+    <p id="gPlug"></p><p class="found" id="gFound" role="status"></p>
+    <label id="gPick" hidden>Which one is it?<select id="gPort"></select></label></section>
+  <section data-step="tapCable"><h2>Now on the Psion</h2>
+    <p>Start Psiren, and tap <b>Link</b> on its home screen.</p><div class="shot at-link"><img src="psion-home.png" width="640" height="240" alt="The Psion's home screen. Link is at the bottom left"></div>
+    <p>The very first time, it asks you to scribble with the pen, to make its secret numbers. Then be sure that <b>Cable</b> is chosen.</p><div class="shot at-cable"><img src="psion-cable.png" width="640" height="240" alt="Link on the Psion, with Cable chosen at the top left"></div>
+    <p class="waits" role="status">Waiting for the Psion</p></section>
+  <section data-step="tapAir"><h2>Now on the Psion</h2>
+    <p>Start Psiren, and tap <b>Link</b> on its home screen. The very first time, it asks you to scribble with the pen. Then choose <b>WiFi</b>.</p><div class="shot at-link"><img src="psion-home.png" width="640" height="240" alt="The Psion's home screen. Link is at the bottom left"></div>
+    <p>Type these two, and tap <b>Save</b>:</p>
+    <dl class="type"><dt>Its address</dt><dd id="gAddress"></dd><dt>Pairing code</dt><dd id="gCode"></dd></dl>
+    <div class="shot"><img src="psion-wifi.png" width="640" height="240" alt="Where they go: boxes for a name, its address and the pairing code"></div>
+    <p class="waits" role="status">Waiting for the Psion</p></section>
+  <section data-step="name"><h2>They're joined</h2>
+    <p>From now on, just tap Link on the Psion.</p>
+    <label>What shall this Psion be called?<input id="gName" autocomplete="off" maxlength="40"></label></section>
+  <section data-step="extras"><h2>What else would you like?</h2>
+    <p>Web pages and files are ready now. Email, calendars and contacts need you to sign in to them, now or whenever you like.</p>
+    <label id="gStaying"><input type="checkbox" id="gStay"> Keep Link running when its window's closed, so that Web and Email always work</label>
+    <div class="go"><button id="gAccount">Add email and calendars</button><button id="gEnd" class="plain">Not now</button></div></section>
+  <div class="row" id="gRow"><button id="gLeave" class="plain">Leave the guide</button><span></span><button id="gBack" class="plain">Back</button><button id="gNext">Next</button></div>
+</div>
+
+<div id="filesTab" class="wide" hidden>
+  <section id="noFiles" class="nothing"><h2>No Psion's connected</h2><p>Its files are here once it is.</p><button data-go="connect">Connect</button></section>
   <section id="files" hidden>
-    <article id="newer" hidden><p><b>There's a newer Psiren for this Psion.</b> <span id="newerHow"></span></p><button id="update">Update it</button></article>
     <nav><ol id="where"></ol>
       <button id="up">Send files…</button>
       <button id="fresh" class="plain">New folder</button>
-      <button id="backUp" class="plain">Back up</button>
     </nav>
     <input type="file" id="pick" multiple hidden>
     <div id="list" tabindex="-1"></div>
-    <p id="hint" class="note">Drop files or folders here to send them to the Psion.</p>
-    <p id="backedUp" class="note"><span id="backedWhen"></span> <button id="putBack" class="plain">Put it back…</button> <button id="showBackup" class="plain">Show it</button></p>
+    <p id="hint" class="note">Drop files or folders here to send them to the Psion. What you save from it goes in <span class="savesTo"></span>.</p>
   </section>
 </div>
-  <section id="webTab" class="sheet" hidden>
-    <h2>Web pages</h2>
-    <p>While this is running, Web on the Psion gets its pages from here, by cable or WiFi, and they're made small enough for it.</p>
-    <p id="noBrowser" class="warn">It needs Chrome, Edge or Chromium on this <span class="here">computer</span>, and there doesn't seem to be one.</p>
-    <label><input type="checkbox" id="pictures"> Send pictures, in greys</label>
-    <label><input type="checkbox" id="downloads"> Let Psions download files</label>
+
+<div id="webTab" class="sheet" hidden>
+  <p id="noBrowser" class="warn">It needs Chrome, Edge or Chromium on this <span class="here">computer</span>, and there doesn't seem to be one.</p>
+  <p class="lead" id="webReady">It's ready. While Link's running, Web on the Psion gets its pages from here, made small enough for it.</p>
+  <label><input type="checkbox" id="pictures"> Send pictures, in greys</label>
+  <label><input type="checkbox" id="downloads"> Let the Psion download files</label>
+  <section><h2>Searching</h2>
+    <p id="ownWay">There's nothing to set up. Psiren's search asks several places at once and makes one list of what they find. They take turns, so that none of them gets too many.</p>
+    <p id="otherWay" hidden>You've chosen <b id="otherName"></b> to be asked first. <button id="useOwn" class="plain">Use Psiren's search</button></p>
+    <p class="note">What you search for goes to <span id="askedOf"></span>.</p>
+    <p><button id="tryAll" class="plain">Check that it's working</button> <span id="tried" role="status"></span></p></section>
+  <details id="webMore"><summary>More</summary><div>
+    <h3>Pages</h3>
     <label><input type="checkbox" id="heavy"> Turn away websites that a Psion can't use, such as YouTube</label>
     <label><input type="checkbox" id="homePages"> Open pages on your home network too</label>
+    <label for="blocked">Other websites to turn away, one on each line</label>
+    <textarea id="blocked" rows="3" spellcheck="false" placeholder="example.com"></textarea>
     <h3>Searching</h3>
-    <label for="searchWith">Look here first</label>
+    <label><input type="checkbox" id="keepFound"> Remember what's been found for a day, so that looking again is quick</label>
+    <label for="searchWith">Search with</label>
     <select id="searchWith">
-      <option value="">Whichever's best</option>
-      <option value="searxng">SearXNG, if you have your own</option>
-      <option value="brave">Brave Search (needs a key)</option>
-      <option value="frog">FrogFind</option>
-      <option value="marginalia">Marginalia, for small and older websites (needs a key)</option>
-      <option value="wikipedia">Wikipedia</option>
-      <option value="wiby">Wiby, for old-fashioned websites</option>
+      <option value="">Psiren's search, all of them together</option>
+      <option value="searxng">SearXNG first, if you have your own</option>
+      <option value="brave">Brave Search first (needs a key)</option>
+      <option value="open">Firecrawl first</option>
+      <option value="frog">FrogFind first</option>
+      <option value="marginalia">Marginalia first, for small and older websites (needs a key)</option>
+      <option value="wikipedia">Wikipedia first</option>
+      <option value="wiby">Wiby first, for old-fashioned websites</option>
       <option value="own">Somewhere else…</option>
     </select>
     <div id="ownSearch" hidden><label for="search">Its address, with %s where the words go</label>
     <input id="search" autocomplete="off" spellcheck="false" placeholder="https://example.com/?q=%s"></div>
-    <p class="note">If it doesn't answer, the others are tried in its place, from the top. Untick any that you'd rather not use.</p>
+    <p class="note">Untick any that you'd rather not use.</p>
     <ul id="places" class="places"></ul>
     <div id="insideBox" hidden><p class="note">SearXNG asks these for you:</p><ul id="inside" class="places"></ul></div>
-    <p><button id="tryAll" class="plain">Try them all now</button></p>
-    <label><input type="checkbox" id="keepFound"> Remember what's been found for a day, so that looking again is quick</label>
-    <details id="keys"><summary>Your own, and keys</summary>
-      <label for="searxng">SearXNG, which asks many search engines at once: its address, such as http://192.168.1.50:8888</label>
-      <input id="searxng" autocomplete="off" spellcheck="false">
-      <p class="note">There's a one-line way to put it on a Debian machine, in <a href="https://github.com/pjwalton1972/Psiren/blob/main/server/searxng.sh" target="_blank" rel="noopener">server/searxng.sh</a>. Anywhere else, json has to be among the formats in its settings.yml.</p>
-      <label for="brave">Brave Search: from <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a>. Choose the Search plan, and set a limit there, so that it can't cost you anything you don't expect</label>
-      <input id="brave" autocomplete="off" spellcheck="false">
-      <label for="marginalia">Marginalia: ask for one, as <a href="https://about.marginalia-search.com/article/api" target="_blank" rel="noopener">its own page</a> says</label>
-      <input id="marginalia" autocomplete="off" spellcheck="false">
-    </details>
-    <label for="blocked">Other websites to turn away, one on each line</label>
-    <textarea id="blocked" rows="4" spellcheck="false" placeholder="example.com"></textarea>
+    <h3>Your own, and keys</h3>
+    <p class="note">You don't need any of these. Each one joins in with the others.</p>
+    <label for="searxng">SearXNG, which asks many search engines at once: its address, such as http://192.168.1.50:8888</label>
+    <input id="searxng" autocomplete="off" spellcheck="false">
+    <p class="note">There's a one-line way to put it on a Debian machine, in <a href="https://github.com/pjwalton1972/Psiren/blob/main/server/searxng.sh" target="_blank" rel="noopener">server/searxng.sh</a>. Anywhere else, json has to be among the formats in its settings.yml.</p>
+    <label for="brave">Brave Search: from <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a>. Choose the Search plan, and set a limit there, so that it can't cost you anything you don't expect</label>
+    <input id="brave" autocomplete="off" spellcheck="false">
+    <label for="marginalia">Marginalia: ask for one, as <a href="https://about.marginalia-search.com/article/api" target="_blank" rel="noopener">its own page</a> says</label>
+    <input id="marginalia" autocomplete="off" spellcheck="false">
     <p><button id="webSave">Save</button></p>
-  </section>
-  <section id="mailTab" class="sheet" hidden>
-    <h2>Email</h2>
-    <p>Email on the Psion collects and sends by way of this <span class="here">computer</span>. The passwords stay here: the Psion never has them.</p>
-    <div id="accounts"></div>
-    <p id="noPsion" class="note">Connect a Psion first, as each account belongs to one.</p>
-    <form id="account">
-      <h3>Add an account</h3>
-      <label>For<select name="Psion"></select></label>
-      <label>Email address<input name="Address" type="email" required autocomplete="off"></label>
-      <label>Password<input name="Password" type="password" required autocomplete="new-password"></label>
-      <p id="hintMail" class="warn" hidden></p>
-      <label>Your name, as others see it<input name="Name" autocomplete="off"></label>
-      <details><summary>Your own mail server</summary>
-        <p class="note">These are found from the address if they can be. Put a port after a colon if it isn't the usual one.</p>
-        <label>User name, if it isn't the address<input name="User" autocomplete="off"></label>
-        <label>Incoming (IMAP)<input name="IMAP" placeholder="imap.example.com" autocomplete="off" spellcheck="false"></label>
-        <label>Outgoing (SMTP)<input name="SMTP" placeholder="smtp.example.com" autocomplete="off" spellcheck="false"></label>
-        <label><input name="Homemade" type="checkbox"> It has a home-made certificate. Trust the one that it has now</label>
-      </details>
-      <p><button>Add it</button> <span id="adding" class="note" role="status"></span></p>
-    </form>
-  </section>
-  <section id="datesTab" class="sheet" hidden>
-    <h2>Diary and contacts</h2>
-    <p>These keep the Psion's Diary and Contacts the same as your calendars and address books online. What you change in either place is changed in the other.</p>
+  </div></details>
+</div>
+
+<div id="mailTab" class="sheet" hidden>
+  <p id="noPsion" class="lead">Connect a Psion first, as each account belongs to one. <button data-go="connect">Connect</button></p>
+  <p id="addRow"><button id="addAccount">Add an account</button></p>
+  <form id="account" hidden>
+    <h2>Add an account</h2>
+    <p>Sign in once, for its email, calendars and contacts. The passwords stay on this <span class="here">computer</span>: the Psion never has them.</p>
+    <label>For<select name="Psion"></select></label>
+    <label>Email address<input name="Address" autocomplete="off" spellcheck="false" autocapitalize="off" inputmode="email" required></label>
+    <p id="hintMail" class="warn" hidden></p>
+    <label>Password<input name="Password" type="password" required autocomplete="new-password"></label>
+    <fieldset><legend>Use it for</legend><label><input type="checkbox" name="Mail" checked> Email</label><label><input type="checkbox" name="Calendars" checked> Calendars</label><label><input type="checkbox" name="Contacts" checked> Contacts</label></fieldset>
+    <label id="nameToo">Your name, as others see it<input name="Name" autocomplete="off"></label>
+    <details><summary>Your own server</summary><div>
+      <p class="note">These are found from the address if they can be. Put a port after a colon if it isn't the usual one.</p>
+      <label>User name, if it isn't the address<input name="User" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+      <label>Incoming mail (IMAP)<input name="IMAP" placeholder="imap.example.com" autocomplete="off" spellcheck="false"></label>
+      <label>Outgoing mail (SMTP)<input name="SMTP" placeholder="smtp.example.com" autocomplete="off" spellcheck="false"></label>
+      <label>Calendars and contacts (CalDAV, CardDAV), such as Nextcloud, Radicale or Baïkal<input name="Server" placeholder="cloud.example.com" autocomplete="off" spellcheck="false"></label>
+      <label><input name="Homemade" type="checkbox"> It has a home-made certificate. Trust the one that it has now</label>
+    </div></details>
+    <div class="row"><span id="adding" class="note" role="status"></span><button type="button" class="plain" id="notNow">Cancel</button><button id="addIt">Add it</button></div>
+  </form>
+  <section><h2>Email</h2><div id="accounts"></div><p id="noMail" class="note">There's none yet.</p></section>
+  <section id="datesPart"><h2>Diary and contacts</h2>
+    <p>These keep the Psion's the same as yours online. What you change in either place is changed in the other.</p>
     <p id="datesOld" class="warn" hidden>This Psion needs the newest Psiren first.</p>
-    <div id="dates"></div>
-    <label id="datesAutoLabel"><input type="checkbox" id="datesAuto"> Do it whenever a Psion connects</label>
-    <p id="noPsion2" class="note">Connect a Psion first, as each account belongs to one.</p>
-    <form id="datesForm">
-      <h3>Add calendars and contacts</h3>
-      <label>For<select name="Psion"></select></label>
-      <label>Sign in<select name="ID"></select></label>
-      <div id="datesOwn">
-        <label>Email address, if it's how you sign in<input name="Address" autocomplete="off" spellcheck="false"></label>
-        <label>Password<input name="Password" type="password" autocomplete="new-password"></label>
-        <p id="hintDates" class="warn" hidden></p>
-      </div>
-      <details><summary>Your own server</summary>
-        <p class="note">Anything that has CalDAV or CardDAV, such as Nextcloud, Radicale or Baïkal. It's found from the email address if it can be.</p>
-        <label>Server<input name="Server" placeholder="cloud.example.com" autocomplete="off" spellcheck="false"></label>
-        <label>User name, if it isn't the address<input name="User" autocomplete="off" spellcheck="false"></label>
-        <label><input name="Homemade" type="checkbox"> It has a home-made certificate. Trust the one that it has now</label>
-      </details>
-      <p><button>Add them</button> <span id="finding" class="note" role="status"></span></p>
-    </form>
-  </section>
-  <section id="options" class="sheet" hidden>
-    <h2>Psions</h2>
+    <div id="dates"></div><p id="noDates" class="note">There are none yet.</p>
+    <label id="datesAutoLabel"><input type="checkbox" id="datesAuto"> Do it whenever a Psion connects</label></section>
+</div>
+
+<div id="backTab" class="sheet" hidden>
+  <p class="lead" id="backedWhen"></p>
+  <p>It copies everything on the Psion's card to this <span class="here">computer</span>. After the first time, only what's changed is copied, and what a file was before is kept too.</p>
+  <p class="go"><button id="backUp">Back up now</button><button id="backJoin" data-go="connect">Connect the Psion</button><button id="putBack" class="plain">Put it back…</button><button id="showBackup" class="plain">Show it</button></p>
+</div>
+
+<div id="options" class="sheet" hidden>
+  <section><h2>Your Psions</h2>
     <p id="nobody" class="note">None yet. Each one that you connect is listed here.</p>
     <div id="psions"></div>
-    <h2>Settings</h2>
+    <p><button id="guideAgain" class="plain">Set one up, step by step</button></p></section>
+  <section><h2>Settings</h2>
+    <label id="staying"><input type="checkbox" id="stay"> Keep running when this window's closed</label>
     <label><input type="checkbox" id="wifi"> Let Psions connect by WiFi</label>
+    <p>Files from the Psion go in <span class="savesTo"></span>. <button id="reveal" class="plain">Show it</button></p></section>
+  <details><summary>More</summary><div>
     <label><input type="checkbox" id="modem"> Be a modem on the cable, so that Terminal and DOS can get to the internet through here</label>
     <label><input type="checkbox" id="internet"> Answer Psions that call from outside your home network too</label>
     <p id="outside" class="note" hidden>Your router has to send port 7755 to this <span class="here">computer</span> as well. Only Psions that are listed above get an answer.</p>
-    <label id="staying"><input type="checkbox" id="stay"> Keep running when this window's closed</label>
-    <p>Files from the Psion go in <span id="saves"></span>. <button id="reveal" class="plain">Show it</button></p>
-    <p class="note">Version <span id="version"></span>. © 2026 Pete Walton, GPL-3.0. <a href="licences.txt">Licences</a> <button id="quit" class="plain">Quit</button></p>
-  </section>
+  </div></details>
+  <p class="note">Version <span id="version"></span>. © 2026 Pete Walton, GPL-3.0. <a href="licences.txt">Licences</a> <button id="quit" class="plain">Quit</button></p>
+</div>
 </main>
+
 <footer id="job" hidden>
   <div><b id="jobName"></b> <span id="jobHow"></span></div>
   <progress id="jobBar" max="1" value="0"></progress>
   <button id="stop" class="plain">Stop</button>
 </footer>
+<nav class="strip" id="tabs" aria-label="Pages">
+  <button data-tab="homeTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20 5 7M11 17 10.500 3M14.500 17 16.500 4M17.500 19 21.500 7M9.500 19.500a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0-5 0"/></svg>Home</button><button data-tab="filesTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 5h7l2.500 2.500h9.500v12h-19z"/></svg>Files</button><button data-tab="webTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0h18M12 3c-6 5-6 13 0 18c6-5 6-13 0-18"/></svg>Web</button><button data-tab="mailTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 5h19v14h-19zM2.500 5.500 12 13l9.500-7.500"/></svg>Accounts</button><button data-tab="backTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v11H3zM3 9l3-5h12l3 5M12 11.500v5.500M9.500 14.500 12 17l2.500-2.500"/></svg>Back up</button><button data-tab="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18M7 5v4M15 10v4M10 15v4"/></svg>Settings</button>
+</nav>
 <div id="said" role="alert" hidden></div>
 <dialog id="box"><form method="dialog"><h2 id="boxTitle"></h2><p id="boxText"></p><input id="boxIn" hidden autocomplete="off"><div class="row"><button value="" class="plain" id="boxNo">Cancel</button><button value="yes" id="boxYes">OK</button></div></form></dialog>
 <dialog id="choice"><form method="dialog"><h2 id="choiceTitle"></h2><p id="choiceText"></p><div class="row" id="choices"></div></form></dialog>

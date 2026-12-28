@@ -37,41 +37,72 @@ function choose(title, text, all) {
 }
 $('boxIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('box').close('yes'); } });
 
+const clock = t => new Date(t).toLocaleTimeString([], { timeStyle: 'short' });
+// When something was, as anyone would say it
+function ago(t) {
+  const d = new Date(t), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return days === 0 ? 'today at ' + clock(d) : days === 1 ? 'yesterday at ' + clock(d) : days < 7 && days > 0 ? 'on ' + d.toLocaleDateString([], { weekday: 'long' }) : 'on ' + d.toLocaleDateString([], { dateStyle: 'medium' });
+}
+const upper = s => s[0].toUpperCase() + s.slice(1);
 const day = s => new Date(s.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const howBig = n => n < 1000 ? n + ' bytes' : n < 1e6 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : n < 1e9 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(1) + ' GB';
 function howLong(s) { return s < 60 ? Math.max(1, Math.round(s)) + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' hours'; }
 
 // ---- how things are
 
-function show() {
-  const s = state;
-  document.title = s.connected ? 'Psion - Psiren Link' : 'Psiren Link';
-  $('status').textContent = !s.connected ? s.online ? `The Psion is using this as a modem, and is connected to ${s.online}` : 'No Psion is connected' : `Connected by ${s.way}. ${howBig(s.info.free * 1024)} free on the card. ${s.info.mains ? 'On the mains' : 'On batteries'}.`;
-  $('connect').hidden = s.connected; $('files').hidden = !s.connected;
-  $('turned').hidden = !s.turned;
-  if (s.turned) $('turned').textContent = `Something at ${s.turned.From} tried to connect at ${new Date(s.turned.When).toLocaleTimeString([], { timeStyle: 'short' })}, ` + (s.turned.Out ? 'and is being kept out for a while, for trying too often without being paired. Pair by WiFi lets it try again, with a new code.' : 'but isn\u2019t paired with this, or had an old code. Pair by WiFi gives you a new one.');
-  $('newer').hidden = !s.newer;
-  if (s.newer) $('newerHow').textContent = `It\u2019s from ${day(s.newer)}, and the one that\u2019s there is from ${day(s.info.pocket)}.`;
-  $('backedWhen').textContent = s.copying ? 'Copying\u2026' : s.backedUp ? `Last backed up ${new Date(s.backedUp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.` : 'This card hasn\u2019t been backed up here yet.';
-  $('putBack').hidden = $('showBackup').hidden = !s.backedUp;
-  $('backUp').disabled = $('putBack').disabled = $('update').disabled = !!s.copying;
-  $('clock').hidden = !s.connected || Math.abs(s.info.behind) < 60;
+const phone = () => state.phone ? 'phone' : 'computer';
+const cableIs = s => s.phone ? !s.usb ? 'No adapter is plugged in.' : s.cable === 'ready' ? `Ready, with the ${s.usb}. Waiting for the Psion.` : s.cable || `Opening the ${s.usb}\u2026` : !s.port ? '' : s.cable === 'ready' ? 'Ready. Waiting for the Psion.' : s.cable || 'Opening it\u2026';
+const cableReady = s => s.cable === 'ready' && (s.phone ? !!s.usb : !!s.port);
+function fillPorts(e, s) {
+  if (document.activeElement === e) return;
   const names = s.ports.includes(s.port) || !s.port ? s.ports : [s.port, ...s.ports];
-  if (document.activeElement !== $('port')) {
-    $('port').replaceChildren(new Option(names.length ? 'Choose one' : 'There are no ports. Is it plugged in?', ''), ...names.map(n => new Option(n, n, false, n === s.port)));
-  }
-  if (s.phone && !$('plug').hidden) {
-    $('plug').hidden = $('port').hidden = $('portName').hidden = $('staying').hidden = $('hint').hidden = true; $('plugPhone').hidden = false;
+  e.replaceChildren(new Option(names.length ? 'Choose one' : 'There are no ports. Is it plugged in?', ''), ...names.map(n => new Option(n, n, false, n === s.port)));
+}
+let phoneIs = false;
+function show() {
+  const s = state, me = s.psions.find(p => p.ID === s.here) || {}, many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+  document.title = s.connected ? `${me.Name || 'Psion'} - Psiren Link` : 'Psiren Link';
+  if (s.phone && !phoneIs) {
+    phoneIs = true;
+    $('plug').hidden = $('port').hidden = $('portName').hidden = $('staying').hidden = $('gStaying').hidden = $('hint').hidden = true; $('plugPhone').hidden = false;
     for (const e of document.querySelectorAll('.here')) e.textContent = 'phone';
   }
-  $('cable').textContent = s.phone ? !s.usb ? 'No adapter is plugged in.' : s.cable === 'ready' ? `Ready, with the ${s.usb}. Waiting for the Psion.` : s.cable || `Opening the ${s.usb}\u2026` : !s.port ? '' : s.cable === 'ready' ? 'Ready. Waiting for the Psion.' : s.cable || 'Opening it…';
+  // home
+  $('status').textContent = s.connected ? `Connected to ${me.Name || 'the Psion'}` : s.online ? 'The Psion is using this as a modem' : 'No Psion is connected';
+  $('chip').textContent = s.connected ? me.Name || 'Connected' : 'Not connected';
+  $('more').textContent = s.connected ? `By ${s.way === 'cable' ? 'cable' : s.way}, ${s.info.mains ? 'on the mains' : 'on batteries'}, ${howBig(s.info.free * 1024)} free on the card` : s.online ? `It\u2019s connected to ${s.online}` : s.psions.length ? 'Tap Link on the Psion to connect' : '';
+  $('join').hidden = s.connected; $('clock').hidden = !s.connected || Math.abs(s.info.behind) < 60;
+  $('clockGo').hidden = $('join').hidden && $('clock').hidden;
+  $('welcome').hidden = !!s.psions.length || s.connected;
+  $('newer').hidden = !s.newer;
+  if (s.newer) $('newerHow').textContent = `It\u2019s from ${day(s.newer)}, and the one that\u2019s there is from ${day(s.info.pocket)}.`;
+  $('tFiles').textContent = s.connected ? 'What\u2019s on its card' : 'When a Psion\u2019s connected';
+  $('tWeb').textContent = s.browser ? 'Ready' : 'Needs Chrome, Edge or Chromium';
+  $('tMail').textContent = s.accounts.length ? many(s.accounts.length, 'account', 'accounts') : 'Not set up';
+  const last = Object.values(s.dates.psions || {}).map(p => p.last).filter(t => t && !t.startsWith('0001')).sort().pop(), stuck = Object.values(s.dates.psions || {}).some(p => p.trouble || p.ask);
+  $('tDates').textContent = !s.dates.accounts.length ? 'Not set up' : s.tidying ? 'Working\u2026' : stuck ? 'Needs a look' : last ? `Matched ${ago(last)}` : 'Not matched yet';
+  $('tBack').textContent = s.copying ? 'Copying\u2026' : s.backedUp ? upper(ago(s.backedUp)) : s.connected ? 'Not done yet' : 'When a Psion\u2019s connected';
+  $('tSet').textContent = s.psions.length ? many(s.psions.length, 'Psion', 'Psions') : 'And setting up';
+  // files, and keeping a copy
+  $('files').hidden = !s.connected; $('noFiles').hidden = s.connected;
+  $('backedWhen').textContent = s.copying ? 'Copying\u2026' : s.backedUp ? `This card was last backed up ${ago(s.backedUp)}.` : s.connected ? 'This card hasn\u2019t been backed up here yet.' : 'Connect a Psion to back up its card.';
+  $('backUp').hidden = !s.connected; $('backJoin').hidden = s.connected;
+  $('putBack').hidden = $('showBackup').hidden = !s.backedUp;
+  $('backUp').disabled = $('putBack').disabled = $('update').disabled = !!s.copying;
+  // connecting
+  $('turned').hidden = !s.turned;
+  if (s.turned) $('turned').textContent = `Something at ${s.turned.From} tried to connect at ${clock(s.turned.When)}, ` + (s.turned.Out ? 'and is being kept out for a while, for trying too often without being paired. Pair by WiFi lets it try again, with a new code.' : 'but isn\u2019t paired with this, or had an old code. Pair by WiFi gives you a new one.');
+  fillPorts($('port'), s);
+  $('cable').textContent = cableIs(s);
   $('air').hidden = !s.wifi || !!s.air; $('airNote').textContent = !s.wifi ? 'It\u2019s turned off in Settings.' : s.air;
   $('address').textContent = s.address || (s.phone ? 'This phone isn\u2019t on WiFi, and its hotspot is off' : 'This computer isn\u2019t on a network');
   $('code').textContent = s.code; $('code').hidden = !s.code; $('pair').textContent = s.code ? 'Another code' : 'Pair by WiFi';
-  $('wifi').checked = s.wifi; $('stay').checked = s.stay; $('saves').textContent = s.saves; $('version').textContent = s.version;
+  $('known').hidden = !s.psions.length;
+  // settings
+  $('wifi').checked = s.wifi; $('stay').checked = $('gStay').checked = s.stay; for (const e of document.querySelectorAll('.savesTo')) e.textContent = s.saves; $('version').textContent = s.version;
   $('modem').checked = s.modem; $('internet').checked = s.internet; $('outside').hidden = !s.internet;
-  $('noBrowser').hidden = s.browser;
-  people(s); dates(s);
+  $('noBrowser').hidden = s.browser; $('webReady').hidden = !s.browser;
+  plugged(s); people(s); dates(s); guiding(s);
   const j = s.job;
   $('job').hidden = !j;
   if (j) {
@@ -80,15 +111,93 @@ function show() {
     $('jobBar').value = j.size ? j.done / j.size : 0;
   }
 }
+const tick = () => { $('now').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+tick(); setInterval(tick, 1000);
+
+// ---- a cable that's just been plugged in: is it for this?
+
+let portsWere = null, newPort = '', notThat = new Set();
+function plugged(s) {
+  if (portsWere && !s.phone) for (const n of s.ports) if (!portsWere.includes(n) && !notThat.has(n)) newPort = n;
+  portsWere = s.ports;
+  if (!s.ports.includes(newPort)) newPort = '';
+  const ask = newPort && newPort !== s.port && !s.connected && !(s.port && s.ports.includes(s.port)) && at !== 'guide';
+  $('spotted').hidden = !ask; $('spottedName').textContent = newPort;
+}
+$('spottedYes').onclick = trying(async () => { await api('serial', { port: newPort }); newPort = ''; go('connect'); $('byCable').open = true; });
+$('spottedNo').onclick = () => { notThat.add(newPort); newPort = ''; $('spotted').hidden = true; };
+
+// ---- the guide, for anyone who'd like it
+
+const STEPS = { cable: ['how', 'plug', 'tapCable', 'name', 'extras'], air: ['how', 'tapAir', 'name', 'extras'] };
+let way = 'cable', step = 'how', tried = '', named = '';
+function guide(to) {
+  step = to;
+  const l = STEPS[way], n = l.indexOf(to);
+  $('gStep').textContent = to === 'how' ? 'Setting up, step by step' : `Step ${n + 1} of ${l.length}`;
+  for (const e of $('guide').querySelectorAll('[data-step]')) e.hidden = e.dataset.step !== to;
+  $('gBack').hidden = to === 'how' || to === 'name' || to === 'extras'; $('gNext').hidden = !['plug', 'name'].includes(to); $('gLeave').hidden = to === 'extras';
+  if (to === 'tapAir' && !state.code) trying(() => api('code'))();
+  if (to === 'plug') tried = '';
+  guiding(state); $('main').scrollTop = 0;
+}
+function guiding(s) {
+  if (at !== 'guide' || !s.psions) return;
+  if (s.connected && !['name', 'extras'].includes(step)) { guide('name'); return; }
+  if (step === 'plug') {
+    const one = newPort || (s.ports.length === 1 ? s.ports[0] : '');
+    if (!s.phone && one && one !== s.port && one !== tried) { tried = one; trying(() => api('serial', { port: one }))(); }
+    $('gPlug').textContent = s.phone ? 'It needs a USB serial adapter, plugged into the phone. If it asks whether Link can use it, say yes.' : 'Plug the Psion\u2019s cable into this computer. If the computer has no serial port, a USB serial adapter goes between them.';
+    const there = s.phone ? s.usb : s.port && s.ports.includes(s.port) && s.port;
+    $('gFound').textContent = there ? cableReady(s) ? `Found it: ${there}` : cableIs(s) : s.ports.length > 1 ? 'There\u2019s more than one thing plugged in.' : 'Looking for it\u2026';
+    $('gPick').hidden = s.phone || s.ports.length < 2; fillPorts($('gPort'), s);
+    $('gNext').disabled = !there || !cableReady(s);
+  } else $('gNext').disabled = false;
+  $('gAddress').textContent = s.address || `This ${phone()} isn\u2019t on a network`; $('gCode').textContent = s.code || '\u2026';
+  const me = s.psions.find(p => p.ID === s.here);
+  if (step === 'name' && me && named !== me.ID) { named = me.ID; $('gName').value = me.Name; }
+}
+const startGuide = () => { way = 'cable'; named = ''; go('guide'); guide(state.connected ? 'name' : 'how'); };
+$('guideMe').onclick = $('guideToo').onclick = $('guideAgain').onclick = startGuide;
+$('gCable').onclick = () => { way = 'cable'; guide('plug'); };
+$('gAir').onclick = trying(async () => { way = 'air'; if (!state.wifi) await api('wifi', { on: true }); guide('tapAir'); });
+$('gPort').onchange = trying(() => api('serial', { port: $('gPort').value }));
+$('gBack').onclick = () => guide(STEPS[way][Math.max(0, STEPS[way].indexOf(step) - 1)]);
+$('gLeave').onclick = $('gEnd').onclick = () => go('homeTab');
+$('gNext').onclick = trying(async () => {
+  if (step === 'name') { const n = $('gName').value.trim(), me = state.psions.find(p => p.ID === state.here); if (n && me && n !== me.Name) await api('name', { ID: me.ID, Name: n }); }
+  guide(STEPS[way][STEPS[way].indexOf(step) + 1]);
+});
+$('gName').onkeydown = e => { if (e.key === 'Enter') $('gNext').click(); };
+$('gStay').onchange = trying(() => api('stay', { on: $('gStay').checked }));
+$('gAccount').onclick = () => { go('mailTab'); adding(true); };
+
+// ---- when it won't connect: what to look at, for what's been set up
+
+function hints() {
+  const s = state, l = [], cable = s.phone ? s.usb : s.port;
+  l.push('Is Psiren running on the Psion, with <b>Link</b> open? It only listens while that\u2019s on its screen.');
+  if (cable) l.push(cableReady(s) ? 'By cable: is <b>Cable</b> chosen on the Psion, and is the plug right in at both ends?' : 'By cable: ' + (s.cable ? s.cable.replace(/[<&]/g, '') : 'it isn\u2019t open yet') + '. Close anything else that uses it, or choose another port.');
+  else l.push(s.phone ? 'By cable: no adapter\u2019s been found. Unplug it and plug it in again.' : 'By cable: no port has been chosen. Unplug the cable and plug it in again, and Link will ask whether to use it.');
+  if (s.wifi) { l.push(`By WiFi: are this ${phone()} and the Psion\u2019s modem on the same network? The address on the Psion has to be <b>${s.address || 'one, and there isn\u2019t one just now'}</b>. It can change when the router\u2019s restarted.`);
+    if (!s.phone) l.push('By WiFi: this computer\u2019s firewall may be asking whether to let Psiren Link in. Say yes, for private networks.'); }
+  else l.push('By WiFi: it\u2019s turned off in Settings.');
+  l.push('If it has been paired before and won\u2019t have it now, press <b>Pair by WiFi</b> for a new code, or connect once by cable.');
+  const u = document.createElement('ul'); u.innerHTML = l.map(x => `<li>${x}</li>`).join(''); $('hints').replaceChildren(u);
+}
+let waited = 0;
+$('stuck').ontoggle = () => { if ($('stuck').open) hints(); };
+setInterval(() => { if (at !== 'connect' || state.connected) waited = 0; else if (++waited === 45) $('stuck').open = true; else if ($('stuck').open && waited % 5 === 0) hints(); }, 1000);
+
 async function watch() {
   for (;;) {
     try {
       const was = state.connected;
       state = await api('state?seen=' + (state.seen ?? -1), null, 'GET');
       show();
-      if (state.connected && !was) { folder = ''; list(); }
+      if (state.connected && !was) { folder = ''; list(); if (at === 'connect') go('homeTab'); }
     } catch (e) {
-      $('status').textContent = 'Psiren Link has stopped. Start it again.';
+      if (e instanceof TypeError || /stopped/.test(e.message)) $('status').textContent = $('chip').textContent = 'Psiren Link has stopped. Start it again.'; else console.error(e);
       await new Promise(r => setTimeout(r, 2000));
     }
   }
@@ -99,35 +208,70 @@ async function watch() {
 let shown = '';                                      // these are only drawn again when they've changed
 function people(s) {
   if (!webLoaded) loadWeb();
-  const now = JSON.stringify([s.psions, s.accounts, s.here]);
+  const now = JSON.stringify([s.psions, s.accounts, s.here, s.dates.accounts.map(a => a.name)]);
   if (now === shown) return;
   shown = now;
   const name = id => (s.psions.find(p => p.ID === id) || { Name: 'A Psion that\u2019s gone' }).Name;
   $('nobody').hidden = !!s.psions.length;
   $('psions').replaceChildren(...s.psions.map(p => {
-    const how = p.ID === s.here ? 'Connected' : p.Busy ? 'Here now' : 'Last here ' + new Date(p.Seen).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const how = p.ID === s.here ? 'Connected' : p.Busy ? 'Here now' : 'Last here ' + ago(p.Seen);
     return el('div', 'thing', el('div', 'about', el('b', '', p.Name), el('span', 'note', how)), button('Rename', async () => { const n = await box('Rename ' + p.Name, '', 'Rename', p.Name); if (n) await api('name', { ID: p.ID, Name: n }); }, p.Name),
       button('Remove', async () => { if (await box(`Remove ${p.Name}?`, 'Its email accounts and what websites know it by go from here too. Nothing on the Psion does. It\u2019ll need the cable or a code to come back.', 'Remove')) await api('remove', { ID: p.ID }); }, p.Name));
   }));
   $('accounts').replaceChildren(...s.accounts.map(a => el('div', 'thing', el('div', 'about', el('b', '', a.Address), el('span', 'note', (a.Name ? a.Name + ', ' : '') + 'on ' + name(a.Psion))),
+    ...(s.dates.accounts.some(d => d.psion === a.Psion && d.name.toLowerCase() === a.Address.toLowerCase()) ? [] : [button('Add its calendar', async () => { say('Looking\u2026'); await api('datesadd', { ID: a.ID, Psion: a.Psion }); shownDates = ''; say('Its calendars and contacts are under Diary and contacts'); }, a.Address)]),
     button('Change', () => change(a), a.Address),
     button('Remove', async () => { if (await box(`Remove ${a.Address}?`, 'The mailbox itself isn\u2019t touched.', 'Remove')) await api('maildel', { ID: a.ID }); }, a.Address))));
-  $('noPsion').hidden = !!s.psions.length; $('account').hidden = !s.psions.length;
+  $('noMail').hidden = !!s.accounts.length;
+  $('noPsion').hidden = !!s.psions.length; $('addRow').hidden = !s.psions.length || !$('account').hidden;
   const f = $('account').elements.Psion, was = f.value;
   f.replaceChildren(...s.psions.map(p => new Option(p.Name, p.ID)));
   f.value = s.psions.some(p => p.ID === was) ? was : (s.here || (s.psions[0] || {}).ID || '');
   f.parentElement.hidden = s.psions.length < 2;
 }
 
-const appPassword = a => /@(gmail|googlemail)\.com$/i.test(a) ? 'Google needs an app password here, not your usual one. Make one at myaccount.google.com/apppasswords.' : /@(yahoo|ymail|rocketmail)\.[a-z.]+$|@(aol|aim)\.com$/i.test(a) ? 'Yahoo needs an app password here, not your usual one. Make one on its Account security page.' : /@(outlook|hotmail|live|msn)\.[a-z.]+$/i.test(a) ? 'Microsoft doesn\u2019t let programs like this one sign in with a password, so this may not work.' : '';
-$('account').elements.Address.oninput = e => { const s = appPassword(e.target.value.trim()); $('hintMail').textContent = s; $('hintMail').hidden = !s; };
+// Some want a password that's made for the purpose: which, and where from
+const special = a => /@(gmail|googlemail)\.com$/i.test(a) ? ['Google needs an app password here, not your usual one. Make one at ', 'https://myaccount.google.com/apppasswords'] : /@(yahoo|ymail|rocketmail)\.[a-z.]+$|@(aol|aim)\.com$/i.test(a) ? ['Yahoo needs an app password here, not your usual one. Make one under Account security at ', 'https://login.yahoo.com/account/security'] :
+  /@(icloud|me|mac)\.com$/i.test(a) ? ['Apple needs an app-specific password here, not your usual one. Make one at ', 'https://account.apple.com'] : /@(outlook|hotmail|live|msn)\.[a-z.]+$/i.test(a) ? ['Microsoft doesn\u2019t let programs like this one sign in with a password, so this may not work for email, and it has no calendars that this can use.'] : null;
+const F = $('account').elements;
+F.Address.oninput = () => {
+  const l = special(F.Address.value.trim());
+  $('hintMail').hidden = !l;
+  if (l) { $('hintMail').replaceChildren(l[0]); if (l[1]) { const a = el('a', '', l[1].slice(8)); a.href = l[1]; a.target = '_blank'; a.rel = 'noopener'; $('hintMail').append(a, '.'); } }
+};
+function adding(on) {
+  $('account').hidden = !on || !state.psions.length; $('addRow').hidden = on || !state.psions.length;
+  if (on && state.psions.length) { $('account').scrollIntoView({ block: 'start' }); F.Address.focus(); }
+}
+$('addAccount').onclick = () => adding(true); $('notNow').onclick = () => adding(false);
+F.Mail.onchange = () => { $('nameToo').hidden = !F.Mail.checked; };
 $('account').onsubmit = trying(async e => {
   e.preventDefault();
-  const f = $('account'), v = {}, b = f.querySelector('p button');
-  for (const x of f.elements) if (x.name) v[x.name] = x.type === 'checkbox' ? x.checked : x.type === 'password' ? x.value : x.value.trim();
+  const v = {}, b = $('addIt'), done = [], wrong = [];
+  for (const x of F) if (x.name) v[x.name] = x.type === 'checkbox' ? x.checked : x.type === 'password' ? x.value : x.value.trim();
+  const { Mail, Calendars, Contacts, ...who } = v;
+  if (!Mail && !Calendars && !Contacts) throw new Error('Tick what it\u2019s for: email, calendars or contacts');
   b.disabled = true; $('adding').textContent = 'Signing in\u2026';
-  try { say(await api('mailadd', v) + ' is ready. Send and receive on the Psion collects it'); const p = f.elements.Psion.value; f.reset(); f.elements.Psion.value = p; $('hintMail').hidden = true; }
-  finally { b.disabled = false; $('adding').textContent = ''; }
+  try {
+    if (Mail) try { await api('mailadd', who); done.push('email'); } catch (x) { wrong.push(x.message); }
+    if (Calendars || Contacts) {
+      $('adding').textContent = 'Looking for calendars and contacts\u2026';
+      try {
+        const had = new Set(state.dates.accounts.map(a => a.id));
+        await api('datesadd', who);
+        state = await api('state?seen=-1', null, 'GET');
+        const mine = state.dates.accounts.filter(a => !had.has(a.id)).flatMap(a => a.collections.map(c => ({ ...c, account: a.id })));
+        for (const c of mine) if (c.on && !(c.card ? Contacts : Calendars)) await api('dateson', { ID: c.account, URL: c.url, On: false });
+        if (Calendars && mine.some(c => !c.card)) done.push('calendars');
+        if (Contacts && mine.some(c => c.card)) done.push('contacts');
+        shownDates = '';
+      } catch (x) { wrong.push(x.message); }
+    }
+    if (!done.length) throw new Error(wrong[0]);
+    const s = upper(done.length > 1 ? done.slice(0, -1).join(', ') + ' and ' + done.at(-1) : done[0]) + (done.length > 1 || done[0] !== 'email' ? ' are ready' : ' is ready');
+    const p = F.Psion.value; $('account').reset(); F.Psion.value = p; $('hintMail').hidden = true; $('nameToo').hidden = false; adding(false);
+    if (wrong.length) await box(s, 'The rest didn\u2019t work. ' + wrong.join('. ') + '.', 'OK'); else say(s + (Mail ? '. Send and receive on the Psion collects your email' : ''));
+  } finally { b.disabled = false; $('adding').textContent = ''; }
 });
 
 function change(a) {
@@ -140,9 +284,9 @@ function change(a) {
 
 // The places to look for words, how each is doing, and whether it's to be used.
 let off = [], engines = [];
-const looks = async (on = false) => {
+const looks = async (asking = false) => {
   let r;
-  try { r = await api('looks', { On: on }); } catch { return; }
+  try { r = await api('looks', { On: asking }); } catch { return; }
   const row = (name, ticked, usable, how, bad, change) => {
     const l = document.createElement('li'), a = document.createElement('label'), c = document.createElement('input'), h = document.createElement('span');
     c.type = 'checkbox'; c.checked = ticked && usable; c.disabled = !usable; c.onchange = () => change(c.checked);
@@ -150,30 +294,55 @@ const looks = async (on = false) => {
     return l;
   };
   const when = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  $('places').replaceChildren(...r.places.map((p) => row(p.Name, p.On, p.Can, !p.Can ? (p.ID === 'searxng' ? 'Needs its address, below' : 'Needs a key, below') : !p.On ? '' : p.When.startsWith('0001') ? 'Not asked yet' :
+  $('places').replaceChildren(...r.places.map((p) => row(p.Name, p.On, p.Can, !p.Can ? (p.ID === 'searxng' ? 'Needs its address' : 'Needs a key') : !p.On ? '' : p.When.startsWith('0001') ? 'Not asked yet' :
     p.Wrong ? `At ${when(p.When)}: it ${p.Wrong}` : `Answered at ${when(p.When)}, in ${(p.Took / 1000).toFixed(1)} seconds`, p.Wrong && p.On, async (on) => { off = off.filter((x) => x !== p.ID); if (!on) off.push(p.ID); await saveWeb(); looks(); })));
+  const usual = !$('searchWith').value, on = r.places.filter(p => p.On && p.Can);
+  $('ownWay').hidden = !usual; $('otherWay').hidden = usual; $('otherName').textContent = $('searchWith').value === 'own' ? 'your own choice' : (r.places.find(p => p.ID === $('searchWith').value) || {}).Name || '';
+  const names = on.map(p => p.Name); $('askedOf').textContent = names.length ? (names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names.at(-1) : names[0]) + `, from this ${phone()}` : 'nowhere, as they\u2019re all turned off';
+  if (asking) { const good = on.filter(p => !p.Wrong && p.N), wide = good.some(p => ['searxng', 'brave', 'open', 'frog', 'own'].includes(p.ID)); $('tried').textContent = !good.length ? 'Nothing\u2019s answering just now.' : wide ? `It\u2019s working: ${good.length} of ${on.length} answered.` : 'Only the small ones are answering just now, so it won\u2019t find everything.'; }
   const all = r.inside || [];
   $('insideBox').hidden = !all.length;
   $('inside').replaceChildren(...all.map((p) => row(p.Name, p.On, true, p.On && p.Wrong ? p.Wrong : '', true, async (on) => { p.On = on; engines = all.filter((x) => x.On).map((x) => x.Name); await saveWeb(); looks(); })));
 };
-$('tryAll').onclick = async () => { const b = $('tryAll'); b.disabled = true; b.textContent = 'Trying them\u2026'; await looks(true); b.disabled = false; b.textContent = 'Try them all now'; };
+$('tryAll').onclick = async () => { const b = $('tryAll'); b.disabled = true; b.textContent = 'Asking them\u2026'; await looks(true); b.disabled = false; b.textContent = 'Check that it\u2019s working'; };
 
+const region = ((/-([A-Z]{2})\b/.exec(navigator.language) || [])[1]) || '';        // whose websites come first
 let webLoaded = false;                               // what's being typed isn't changed under anyone
 function loadWeb() {
   const w = state.web;
   webLoaded = true;
-  $('pictures').checked = w.pictures; $('downloads').checked = w.files; $('heavy').checked = w.heavy; $('homePages').checked = w.home; const own = (w.search || '').includes('%s') && !w.search.includes('frogfind.com'); $('search').value = own ? w.search : ''; $('searchWith').value = own ? 'own' : (w.search || '').includes('%s') ? '' : w.search || ''; $('ownSearch').hidden = !own; $('brave').value = w.brave || ''; $('marginalia').value = w.marginalia || ''; $('searxng').value = w.searxng || ''; $('keys').open = !!(w.brave || w.marginalia || w.searxng); $('blocked').value = w.blocked; $('keepFound').checked = !w.afresh; off = w.off || []; engines = w.engines || []; looks();
+  $('pictures').checked = w.pictures; $('downloads').checked = w.files; $('heavy').checked = w.heavy; $('homePages').checked = w.home; const own = (w.search || '').includes('%s') && !w.search.includes('frogfind.com'); $('search').value = own ? w.search : ''; $('searchWith').value = own ? 'own' : (w.search || '').includes('%s') ? '' : w.search || ''; $('ownSearch').hidden = !own; $('brave').value = w.brave || ''; $('marginalia').value = w.marginalia || ''; $('searxng').value = w.searxng || ''; $('blocked').value = w.blocked; $('keepFound').checked = !w.afresh; off = w.off || []; engines = w.engines || []; if (region && w.country !== region) saveWeb().then(() => looks()); else looks();
 }
-const saveWeb = trying(async () => { await api('web', { Web: { search: $('searchWith').value === 'own' ? $('search').value : $('searchWith').value, brave: $('brave').value, marginalia: $('marginalia').value, searxng: $('searxng').value, off, engines, afresh: !$('keepFound').checked, pictures: $('pictures').checked, files: $('downloads').checked, heavy: $('heavy').checked, home: $('homePages').checked, blocked: $('blocked').value } }); return true; });
-$('searchWith').onchange = () => { const v = $('searchWith').value; $('ownSearch').hidden = v !== 'own'; if ((v === 'searxng' || v === 'brave' || v === 'marginalia') && !$(v).value) { $('keys').open = true; $(v).focus(); } };
+const saveWeb = trying(async () => { await api('web', { Web: { country: region, search: $('searchWith').value === 'own' ? $('search').value : $('searchWith').value, brave: $('brave').value, marginalia: $('marginalia').value, searxng: $('searxng').value, off, engines, afresh: !$('keepFound').checked, pictures: $('pictures').checked, files: $('downloads').checked, heavy: $('heavy').checked, home: $('homePages').checked, blocked: $('blocked').value } }); return true; });
+$('searchWith').onchange = () => { const v = $('searchWith').value; $('ownSearch').hidden = v !== 'own'; if ((v === 'searxng' || v === 'brave' || v === 'marginalia') && !$(v).value) { $(v).focus(); say('That one needs what goes in this box first'); } else if (v !== 'own') saveWeb().then(ok => ok && looks()); };
+$('useOwn').onclick = async () => { $('searchWith').value = ''; $('ownSearch').hidden = true; if (await saveWeb()) { say('Psiren\u2019s search is back'); looks(); } };
 $('webSave').onclick = async () => { if (await saveWeb()) { say('Saved'); looks(); } };
 for (const n of ['pictures', 'downloads', 'heavy', 'homePages', 'keepFound']) $(n).onchange = saveWeb;
 
-function tab(n) {
+// ---- going round. Each page has its place after the #, so that Back works
+
+const TITLES = { filesTab: 'Files', webTab: 'Web', mailTab: 'Accounts', backTab: 'Back up', options: 'Settings', connect: 'Connect a Psion', guide: 'Setting up' };
+let at = 'homeTab', opened = false;
+function shows(n) {
+  if (n !== 'homeTab' && !TITLES[n]) n = 'homeTab';
   if (n === 'webTab' && webLoaded) looks();
-  for (const b of $('tabs').children) { const on = b.dataset.tab === n; $(b.dataset.tab).hidden = !on; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  at = n;
+  for (const m of ['homeTab', ...Object.keys(TITLES)]) $(m).hidden = m !== n;
+  $('bar').hidden = n === 'homeTab'; $('title').textContent = TITLES[n] || '';
+  for (const b of $('tabs').children) if (b.dataset.tab === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  $('main').scrollTop = 0;
+  if (n === 'connect') { const none = !(state.psions || []).length; $('byCable').open = $('byAir').open = none; $('stuck').open = false; }
+  if (state.psions) { guiding(state); plugged(state); }
 }
-for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.tab);
+function go(n, part) {
+  if (at !== n) { shows(n); history.pushState(null, '', '#' + n); }
+  if (part) $(part).scrollIntoView();
+}
+addEventListener('popstate', () => { const n = location.hash.slice(1) || 'homeTab'; shows(n === 'guide' ? 'homeTab' : n); });
+for (const b of $('tabs').children) b.onclick = () => go(b.dataset.tab);
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => go(b.dataset.go, b.dataset.at);
+$('join').onclick = () => go('connect');
+$('myself').onclick = () => go('connect');
 
 // ---- the diary and contacts
 
@@ -186,13 +355,13 @@ function dates(s) {
   if (now === shownDates) return;
   shownDates = now;
   const mine = s.psions.filter(p => d.accounts.some(a => a.psion === p.ID));
-  $('datesAutoLabel').hidden = !mine.length;
+  $('datesAutoLabel').hidden = $('noDates').hidden = false; if (mine.length) $('noDates').hidden = true; else $('datesAutoLabel').hidden = true;
   $('dates').replaceChildren(...mine.map(p => {
     const l = d.accounts.filter(a => a.psion === p.ID), how = d.psions[p.ID] || {}, here = p.ID === s.here;
     const b = el('div', 'group', el('h3', '', p.Name));
     const go = button(s.tidying && here ? 'Working\u2026' : 'Sync now', sync, p.Name);
     go.disabled = !here || s.tidying;
-    const last = !how.last || how.last.startsWith('0001') ? 'Not done yet' : 'Last done ' + new Date(how.last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const last = !how.last || how.last.startsWith('0001') ? 'Not done yet' : 'Last done ' + ago(how.last);
     b.append(el('div', 'thing', el('div', 'about', el('span', 'note', last + (here ? '' : '. Choose Link on the Psion to start'))), go));
     if (how.trouble) b.append(el('p', 'warn', how.trouble + '.'));
     if (how.ask) b.append(el('p', 'warn', how.ask, ' ', button('Yes, delete them', () => sync(true), p.Name)));
@@ -216,32 +385,11 @@ function dates(s) {
     }
     return b;
   }));
-  $('noPsion2').hidden = !!s.psions.length; $('datesForm').hidden = !s.psions.length;
-  const f = $('datesForm').elements, was = f.Psion.value, who = f.ID.value;
-  f.Psion.replaceChildren(...s.psions.map(p => new Option(p.Name, p.ID)));
-  f.Psion.value = s.psions.some(p => p.ID === was) ? was : (s.here || (s.psions[0] || {}).ID || '');
-  f.Psion.parentElement.hidden = s.psions.length < 2;
-  const seen = new Set(), again = s.accounts.filter(a => !seen.has(a.Address) && seen.add(a.Address) && !d.accounts.some(x => x.name === a.Address));
-  f.ID.replaceChildren(...again.map(a => new Option(`The same as email for ${a.Address}`, a.ID)), new Option('With something else', ''));
-  if (again.some(a => a.ID === who)) f.ID.value = who;
-  f.ID.parentElement.hidden = !again.length;
-  signIn();
 }
 const sync = trying(async sure => {
   const r = await api('datesnow', { Sure: sure === true });
   const n = (k, w) => `${k} ${k === 1 ? 'change' : 'changes'} ${w}`;
   if (!r.Ask) say(r.Here + r.There ? `Done: ${n(r.Here, 'on the Psion')} and ${n(r.There, 'online')}` : 'Done: they were the same already');
-});
-function signIn() { $('datesOwn').hidden = !!$('datesForm').elements.ID.value; }
-$('datesForm').elements.ID.onchange = signIn;
-$('datesForm').elements.Address.oninput = e => { const a = e.target.value.trim(), s = /@(icloud|me|mac)\.com$/i.test(a) ? 'Apple needs an app-specific password here, not your usual one. Make one at account.apple.com.' : /@(outlook|hotmail|live|msn)\./i.test(a) ? 'Microsoft has nothing that this can use, so this won\u2019t work.' : appPassword(a); $('hintDates').textContent = s; $('hintDates').hidden = !s; };
-$('datesForm').onsubmit = trying(async e => {
-  e.preventDefault();
-  const f = $('datesForm'), v = {}, b = f.querySelector('p button');
-  for (const x of f.elements) if (x.name) v[x.name] = x.type === 'checkbox' ? x.checked : x.type === 'password' ? x.value : x.value.trim();
-  b.disabled = true; $('finding').textContent = 'Looking\u2026';
-  try { say('Added ' + await api('datesadd', v)); f.reset(); $('hintDates').hidden = true; shownDates = ''; dates(state); }
-  finally { b.disabled = false; $('finding').textContent = ''; }
 });
 $('datesAuto').onchange = trying(() => api('datesauto', { on: $('datesAuto').checked }));
 trying(() => api('zone', { Zone: Intl.DateTimeFormat().resolvedOptions().timeZone }))();       // for the times in calendars
@@ -365,7 +513,7 @@ addEventListener('dragleave', e => { if (!e.relatedTarget) $('list').classList.r
 addEventListener('drop', trying(async e => {
   e.preventDefault(); $('list').classList.remove('over');
   if (!state.connected) return;
-  tab('filesTab');
+  go('filesTab');
   const l = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry()).filter(Boolean), out = [];
   for (const x of l) await walk(x, '', out);
   await send(out);
@@ -382,4 +530,6 @@ $('wifi').onchange = trying(() => api('wifi', { on: $('wifi').checked }));
 $('stay').onchange = trying(() => api('stay', { on: $('stay').checked }));
 $('reveal').onclick = trying(() => api('saves'));
 $('quit').onclick = trying(async () => { await api('quit'); window.close(); });
+shows('homeTab');
+if (location.hash) history.replaceState(null, '', location.pathname);
 watch();
