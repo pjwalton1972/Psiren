@@ -15,3 +15,5 @@ local.properties
 !system/beeb/roms/*.rom
 jniLibs/
 build-world
+link/studio/*
+!link/studio/note.txt

@@ -56,6 +56,46 @@ def care(p):                                 # backing it up, putting it back, a
     api('delete', {'path': 'KEEP', 'folder': True}); api('delete', {'path': 'KEEPER'})
     print('looking after it works', flush=True)
 
+PROGRAM = '''program Try;
+uses Forms;
+{$R Try.frm}
+var F: Text;
+procedure Work;
+begin
+  Assign(F, 'TRIED.TXT'); Rewrite(F); Writeln(F, 'yes'); Close(F);
+  Main.Close
+end;
+begin
+  Main.Run
+end.
+'''
+def program(way):                            # what Psiren Studio does: sends one, puts it in Programs and starts it
+    put = lambda name, d: api('put?' + urllib.parse.urlencode({'path': name, 'when': 1700000000000}), d.encode(), 'PUT')
+    for f in ('PASCAL', 'TRY'):
+        if f not in [e['name'] for e in api('list?path=', method='GET')]: api('folder', {'path': f})
+    put('TRY/Try.pas', PROGRAM); put('TRY/Try.frm', 'Form Main\n  OnShow=Work\n')
+    x = {'kind': 'PASCAL', 'name': 'Try it', 'path': 'TRY/Try.pas'}
+    api('shortcut', x); api('shortcut', x)
+    for bad in ({'path': 'TRY/None.pas'}, {'kind': 'ODD'}, {'path': 'PSIREN.EXE'}):
+        for what in ('shortcut', 'start'):
+            try: api(what, x | bad); assert False, bad
+            except urllib.error.HTTPError as e: assert e.code == 409
+    api('start', x)
+    t = time.time()
+    while api('state?seen=-1', method='GET')['connected']: assert time.time() - t < 20, 'it went to start it'
+    while not api('state?seen=-1', method='GET')['connected']: assert time.time() - t < 90, 'it came back'; time.sleep(.2)
+    assert ('TRIED.TXT', 5) in [(e['name'], e['size']) for e in api('list?path=TRY', method='GET')]
+    api('delete', {'path': 'TRY', 'folder': True})
+    # Where Studio's projects are kept.
+    api('project?name=Hello', b'{"files":{"Hello.pas":"x"},"when":1}', 'PUT')
+    for name, d in (('../x', b'{}'), ('Hello', b'{')):
+        try: api('project?' + urllib.parse.urlencode({'name': name}), d, 'PUT'); assert False, name
+        except urllib.error.HTTPError as e: assert e.code == 409
+    assert api('projects', method='GET') == {'Hello': {'files': {'Hello.pas': 'x'}, 'when': 1}}
+    api('projectdel', {'name': 'Hello'}); assert api('projects', method='GET') == {}
+    assert api('keepfile?name=a%2Fb.zip', b'zip', 'PUT') == 'b.zip' and open('saves/b.zip', 'rb').read() == b'zip'; os.remove('saves/b.zip')
+    print('sending a program and starting it works by', way, flush=True)
+
 def try_it(p, way):
     for _ in range(300):
         s = api('state?seen=-1', method='GET')
@@ -75,6 +115,7 @@ def try_it(p, way):
     assert abs(api('state?seen=-1', method='GET')['info']['behind']) < 5
     api('delete', {'path': 'A long name', 'folder': True})
     if way == 'cable': care(p)
+    program(way)
     try: api('list?path=A+long+name', method='GET'); assert False, 'it was deleted'
     except urllib.error.HTTPError as e: assert e.code == 409
     assert 'A long name' not in [f['name'] for f in api('list?path=', method='GET')]

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // What the computer can ask for, each with a letter: I, how things are. L, what's in a folder. G, a file. P, to put one there: D is some
-// of it and Z its check. M, a new folder. R, another name. X, to delete. T, the time. C, to stop. W, who it is. The answers are
+// of it and Z its check. M, a new folder. R, another name. X, to delete. T, the time. S, a shortcut to a program. J, to
+// run one, and come back here after it. C, to stop. W, who it is. The answers are
 // K for done, E for why not, and L, D and Z again.
 #include "share.h"
 #include "alarms.h"
@@ -19,6 +20,7 @@
 #include <cstring>
 
 void (*diaryChanged)() = nullptr;
+Shortcut toStart;
 extern const char BUILT[];                          // made by build.sh: KBBUILT, and when that was
 
 namespace {
@@ -54,7 +56,7 @@ public:
         if (!wifi || at.ready()) begin();
         for (;;) {
             const Event e = wait();
-            if (e.kind == Event::TICK || e.kind == Event::DATA) { show(); continue; }
+            if (e.kind == Event::TICK || e.kind == Event::DATA) { show(); if (!toStart.path.empty() && (stream.sent() || !stream.on())) return 0; continue; }
             if (e.kind == Event::PEN) {
                 if (e.y >= 34 && e.y < 62 && e.x >= 24 && e.x < 264) choose(e.x >= 144);
                 else if (e.y >= FOOT && e.x > W - 140 && !stream.on()) again();
@@ -298,6 +300,20 @@ private:
                 return;
             }
             case 'X': if (split(s) && (files.remove(folder, name) || files.removeFolder(s))) answer('K'); else no("That can't be deleted"); return;
+            case 'S': case 'J': {                    // what kind, what to call it, and where it is
+                const auto p = parts(s, '\t');
+                Shortcut x;
+                Fat::Whole w;
+                if (p.size() < 3 || p[1].empty() || !kindOf(p[0], x.kind) || !split(p[2]) || !files.open(folder, name, w)) { no("That program isn't there"); return; }
+                x.name = p[1]; x.path = p[2];
+                if (m[0] == 'S') { if (addShortcut(own, x)) answer('K'); else no("The list of programs is full, or the card is"); return; }
+                if (x.kind != Shortcut::PASCAL && x.kind != Shortcut::BASIC) { no("Only Pascal and BASIC programs can be started from there"); return; }
+                stop();
+                toStart = x;
+                answer('K');
+                say("Starting " + x.name);
+                return;
+            }
             case 'T': alarms::forget(); hw::setClock(number(s)); answer('K'); changed = true; return;
             case 'C': if (busy == SENDING || busy == PUTTING) { stop(); no("Stopped"); } else busy = NOTHING; return;
             default: no("This Psiren is too old for that");

@@ -69,7 +69,7 @@ try:
     subprocess.run([makecard, assets + '/freedos.img', 'PSIREN.EXE', 'PSIREN.EXE', '10+30', 'card.img'], check=True)
     scribble = [w for _ in range(60) for w in ('tap', str(60 + random.randrange(500)), str(95 + random.randrange(80)))]
     run = lambda *steps: subprocess.Popen([psion, '-', 'modem', 'image', 'card.img', 'run', '100', 'clock', str(int(time.time())), 'start', assets + '/psiren.img', '0x20000', 'run', '100', *steps, 'eject'])
-    p = run('tap', '132', '175', 'run', '40', *scribble, 'run', '30', 'tap', '200', '48', 'run', '60', 'type', '127.0.0.1\n', 'run', '60', 'type', re.sub('[- ]', '', code).lower() + '\n', 'run', '9000', 'ppm', 'a.ppm', 'key', '0x26', 'run', '200')
+    p = run('tap', '132', '175', 'run', '40', *scribble, 'run', '30', 'tap', '200', '48', 'run', '60', 'type', '127.0.0.1\n', 'run', '60', 'type', re.sub('[- ]', '', code).lower() + '\n', 'run', '16000', 'ppm', 'a.ppm', 'key', '0x26', 'run', '200')
     find('They.re joined', 60); shot('6-joined'); tap('^Next$'); tap('^Not now$'); find('Connected to'); shot('6-home'); tap('^Files$'); find('^Save'); shot('6-files')
     tap('^Save'); shot('7-saved')
     for _ in range(40):                                                      # (what it says about it is gone again in a few seconds)
@@ -79,6 +79,11 @@ try:
     time.sleep(5)
     print(adb('shell', 'ls', '-R', '/sdcard/Download').decode())
     assert adb('shell', 'ls', '/sdcard/Download/Psiren').strip(), 'nothing was saved'
+    # Psiren Studio: there, and run, and sent to the Psion.
+    tap('^Home$'); tap('^Studio'); find('^No mistakes|^Shopping'); time.sleep(3); shot('7-studio')
+    tap('^Run$'); time.sleep(20); shot('7-studio-run')
+    tap('Send it to the Psion'); find('^Ready to go'); shot('7-studio-send'); tap('^Just send it$'); find('in Programs on', 60); shot('7-studio-sent')
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); find('Connected to')
     assert p.wait(400) == 0
 
     at = f'10.0.2.2:{h.server_port}'

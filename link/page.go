@@ -58,6 +58,7 @@ func (p *Page) handler() http.Handler {
 	m.HandleFunc("GET /api/list", func(w http.ResponseWriter, r *http.Request) {
 		p.with(w, func(x *psion.Psion) (any, error) { return x.List(r.FormValue("path")) })
 	})
+	p.studio(m)
 	m.HandleFunc("GET /api/get", p.get)
 	m.HandleFunc("PUT /api/put", p.put)
 	for name, f := range map[string]func(x *psion.Psion, a ask) error{
@@ -67,8 +68,10 @@ func (p *Page) handler() http.Handler {
 		"rename": func(x *psion.Psion, a ask) error {
 			return x.Rename(a.Path, path.Join(path.Dir(a.Path), psion.Name(a.To)))
 		},
-		"clock":  func(x *psion.Psion, a ask) error { defer p.look(x); return x.SetClock() },
-		"delete": func(x *psion.Psion, a ask) error { defer p.look(x); return x.Delete(a.Path, a.Folder) },
+		"shortcut": func(x *psion.Psion, a ask) error { return x.Shortcut(oneLine(a.Kind, 10), oneLine(a.Name, 40), a.Path) },
+		"start":    func(x *psion.Psion, a ask) error { return x.Start(oneLine(a.Kind, 10), oneLine(a.Name, 40), a.Path) },
+		"clock":    func(x *psion.Psion, a ask) error { defer p.look(x); return x.SetClock() },
+		"delete":   func(x *psion.Psion, a ask) error { defer p.look(x); return x.Delete(a.Path, a.Folder) },
 	} {
 		m.HandleFunc("POST /api/"+name, func(w http.ResponseWriter, r *http.Request) {
 			a, ok := asked(w, r)
@@ -212,6 +215,9 @@ func (p *Page) handler() http.Handler {
 			return
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+		if strings.HasPrefix(r.URL.Path, "/studio/") {
+			w.Header().Set("Content-Security-Policy", studioPolicy)
+		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cache-Control", "no-store")
@@ -226,8 +232,8 @@ func (p *Page) file(w http.ResponseWriter, name string) {
 }
 
 type ask struct {
-	Path, To, Port string
-	Folder, On     bool
+	Path, To, Port, Kind string
+	Folder, On           bool
 
 	ID, Name, Sign, Psion               string
 	Address, Password, User, IMAP, SMTP string
@@ -430,7 +436,7 @@ func (p *Page) state(w http.ResponseWriter, r *http.Request) {
 	}
 	give(w, map[string]any{"seen": p.version, "connected": p.psion != nil, "way": p.way, "info": p.info, "job": p.job,
 		"port": p.set.Serial, "ports": p.ports(), "cable": p.cable, "wifi": p.set.WiFi, "air": p.air, "address": p.address(), "code": code,
-		"psions": psions, "here": here, "backedUp": last, "copying": p.copying, "turned": p.turned, "newer": p.newer(), "accounts": accounts, "dates": p.dates.State(), "tidying": p.tidying, "speaks": p.speaks, "web": p.set.Web, "internet": p.set.Internet, "modem": !p.set.NoModem, "online": p.online, "browser": program != "", "phone": p.phone != nil, "usb": usb, "stay": p.set.Stay, "saves": strings.TrimPrefix(p.saves, "/storage/emulated/0/"), "version": version}, nil)
+		"psions": psions, "here": here, "backedUp": last, "copying": p.copying, "turned": p.turned, "newer": p.newer(), "accounts": accounts, "dates": p.dates.State(), "tidying": p.tidying, "speaks": p.speaks, "web": p.set.Web, "internet": p.set.Internet, "modem": !p.set.NoModem, "online": p.online, "browser": program != "", "phone": p.phone != nil, "usb": usb, "stay": p.set.Stay, "saves": strings.TrimPrefix(p.saves, "/storage/emulated/0/"), "version": version, "studio": studioHere()}, nil)
 }
 
 func (p *Page) put(w http.ResponseWriter, r *http.Request) {

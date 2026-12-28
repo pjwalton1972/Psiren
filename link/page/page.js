@@ -76,6 +76,7 @@ function show() {
   $('welcome').hidden = !!s.psions.length || s.connected;
   $('newer').hidden = !s.newer;
   if (s.newer) $('newerHow').textContent = `It\u2019s from ${day(s.newer)}, and the one that\u2019s there is from ${day(s.info.pocket)}.`;
+  $('studio').hidden = !s.studio;
   $('tFiles').textContent = s.connected ? 'What\u2019s on its card' : 'When a Psion\u2019s connected';
   $('tWeb').textContent = s.browser ? 'Ready' : 'Needs Chrome, Edge or Chromium';
   $('tMail').textContent = s.accounts.length ? many(s.accounts.length, 'account', 'accounts') : 'Not set up';
@@ -126,6 +127,8 @@ function plugged(s) {
 }
 $('spottedYes').onclick = trying(async () => { await api('serial', { port: newPort }); newPort = ''; go('connect'); $('byCable').open = true; });
 $('spottedNo').onclick = () => { notThat.add(newPort); newPort = ''; $('spotted').hidden = true; };
+
+$('studio').onclick = () => { location.href = 'studio/studio.html'; };
 
 // ---- the guide, for anyone who'd like it
 

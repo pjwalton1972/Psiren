@@ -6,6 +6,7 @@
 const $ = id => document.getElementById(id), stage = $('stage'), lcd = $('lcd').getContext('2d');
 const say = t => { $('said').textContent = t; };
 const studio = document.documentElement.hasAttribute('data-studio');       // it's inside Psiren Studio, which says what to run
+const passing = document.documentElement.hasAttribute('data-link');       // in Psiren Link, which is somewhere new each time, so the browser can't keep the card
 const PIECE = 65536, one = window.PSIREN_ONE;           // everything, if this is the page that's all in one file
 
 // ---- what it's made of
@@ -46,6 +47,7 @@ const words = s => new TextEncoder().encode(s + '\0');
 let writtenAt = 0, saving = Promise.resolve();
 function keep() {
   writtenAt = 0;
+  if (passing) return;
   const l = [];
   if (!whole) { const n = M._cardSize(), c = M._card(); for (let a = 0; a < n; a += PIECE) l.push([a / PIECE, M.HEAPU8.slice(c + a, c + Math.min(n, a + PIECE))]); while (M._changed() >= 0) { /* it has it all */ } }
   else for (let i; (i = M._changed()) >= 0;) { const c = M._card() + i * PIECE; l.push([i, M.HEAPU8.slice(c, c + PIECE)]); }
@@ -240,13 +242,13 @@ function studioRun(m, image, r) {
 // ---- and off it goes
 try {
   if (!window.DecompressionStream || !window.WebAssembly) throw new Error('It needs a newer browser');
-  const had = await kept.load().catch(() => null);
+  const had = passing ? null : await kept.load().catch(() => null);
   const [image, card, m] = await Promise.all([piece('psiren.bin'), had || piece('card.bin'), makePsion(one ? { wasmBinary: Uint8Array.from(atob(one['psion.wasm']), c => c.charCodeAt(0)) } : {})]);
   whole = !!had;
   if (studio) {
     M = m; lend(card, p => m._lay(p, card.length)); M = undefined;        // (nothing's running yet)
     let going = false;
-    addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return; if (e.data.psiren === 'run') { studioRun(m, image, e.data); if (!going) { going = true; requestAnimationFrame(turn); } } else if (e.data.psiren === 'pause') { paused = e.data.on; if (M) { lift(); if (paused && (writtenAt || M._written())) keep(); last = performance.now(); } } });
+    addEventListener('message', e => { if (e.origin !== location.origin || !e.data) return; if (e.data.psiren === 'run') { studioRun(m, image, e.data); if (!going) { going = true; requestAnimationFrame(turn); } } else if (e.data.psiren === 'keys') $('keys').classList.toggle('on', e.data.on); else if (e.data.psiren === 'pause') { paused = e.data.on; if (M) { lift(); if (paused && (writtenAt || M._written())) keep(); last = performance.now(); } } });
     $('waiting').textContent = ''; tell({ what: 'ready' });
     return;
   }

@@ -22,13 +22,14 @@
   <div class="ends">
     <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
     <button id="redo" aria-label="Do it again" title="Do it again (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
+    <button id="send" title="Send it to the Psion" aria-label="Send it to the Psion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3M8 7l4-4 4 4M4 12v8h16v-8"/></svg><span>Send</span></button>
     <button id="run" title="Run it (F9)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Run</button>
   </div>
 </header>
 <main>
   <section id="parts" aria-label="Things to put on the form"></section>
   <section id="design" aria-label="The form">
-    <div id="formbar"><label for="which">Form</label> <select id="which"></select> <button id="addform">Add another form</button> <span id="hint"></span></div>
+    <div id="formbar"><label for="which">Form</label> <select id="which"></select> <button id="addform">Add another form</button></div>
     <div id="glass"><canvas id="look" width="640" height="240"></canvas><div id="board" tabindex="0" role="application" aria-label="The form, with what's on it. Arrow keys move what's chosen, and Tab chooses the next."></div></div>
     <div id="unseen"></div>
   </section>
@@ -44,6 +45,7 @@
   </section>
   <section id="settings" aria-label="Settings"></section>
 </main>
+<p id="hint" role="status"></p>
 <dialog id="ask"></dialog>
 <input id="pick" type="file" multiple accept=".pas,.frm,.inc,.zip,.txt" hidden>
 <noscript><p>Studio needs JavaScript.</p></noscript>

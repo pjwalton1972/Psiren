@@ -14,10 +14,13 @@ int chosen = 0;
 std::string big(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
 bool ends(const std::string& s, const char* e) { const std::string b = big(s), x = e; return b.size() > x.size() && !b.compare(b.size() - x.size(), x.size(), x); }
 
-bool keep(Fat& own, const std::vector<Shortcut>& l) {
+bool put(Fat& own, const std::vector<Shortcut>& l) {
     std::string s;
     for (const Shortcut& x : l) s += (x.kind == Shortcut::BASIC ? "BASIC\t" : x.kind == Shortcut::PASCAL ? "PASCAL\t" : x.kind == Shortcut::MICRO ? "MICRO\t" : x.kind == Shortcut::STORY ? "STORY\t" : "DOS\t") + x.name + "\t" + x.path + "\n";
-    if (own.write("", LISTED, s, now().dos)) return true;
+    return own.write("", LISTED, s, now().dos);
+}
+bool keep(Fat& own, const std::vector<Shortcut>& l) {
+    if (put(own, l)) return true;
     ask("That didn't work", "The card may be full, or have come out.", "OK");
     return false;
 }
@@ -70,6 +73,19 @@ std::vector<Shortcut> shortcuts(Fat& own) {
         at = e + 1;
     }
     return l;
+}
+
+bool kindOf(const std::string& word, Shortcut::Kind& kind) {
+    static const char* const KINDS[] = {"DOS", "BASIC", "PASCAL", "MICRO", "STORY"};
+    for (int i = 0; i < 5; i++) if (word == KINDS[i]) { kind = Shortcut::Kind(i); return true; }
+    return false;
+}
+bool addShortcut(Fat& own, const Shortcut& s) {
+    std::vector<Shortcut> l = shortcuts(own);
+    for (const Shortcut& x : l) if (x.kind == s.kind && big(x.path) == big(s.path)) return true;
+    if (l.size() >= MOST) return false;
+    l.push_back(s);
+    return put(own, l);
 }
 
 bool chooseProgram(Fat& own, Fat& files, Shortcut& s, int& go) {

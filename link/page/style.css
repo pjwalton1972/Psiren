@@ -94,6 +94,8 @@ progress { flex: 1; appearance: none; height: 14px; border: 2px solid var(--lcd)
 #said { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); width: max-content; max-width: 92vw; background: var(--ink); color: var(--lcd); border: 2px solid var(--lcd); padding: .6rem 1.1rem; font-weight: 600; z-index: 9; }
 dialog { border: 3px solid var(--ink); background: var(--lcd); color: var(--ink); padding: 1.2rem; width: min(28rem, 92vw); box-shadow: 8px 8px 0 #1014107a; } dialog::backdrop { background: #10141080; } #boxIn { margin-top: .8rem; }
 
+/* Settings are in the strip too, and an odd one out would need a row of its own. */
+#studio:not([hidden]) ~ [data-go=options] { display: none; }
 @media (max-width: 720px) {
   .home { grid-template-columns: minmax(0, 1fr); align-content: start; } .clock { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: calc(1rem + env(safe-area-inset-top, 0px)) 1.1rem 1rem; gap: .2rem 1.1rem; text-align: left; justify-items: start; align-items: center; } .clock time { font-size: 3.3rem; grid-row: span 2; } .clock p { font-size: 1.08rem; margin: 0; align-self: end; } .clock small { align-self: start; } .clock .go { grid-column: 1 / -1; grid-row: 3; justify-self: stretch; margin: .7rem 0 0; }
   .tiles { margin-inline: -.4rem; } .tiles button { grid-template-columns: 34px minmax(0, 1fr); padding: .55rem .5rem; gap: .65rem; min-height: 5.4rem; } .tiles b { font-size: 1.1rem; } .tiles i { font-size: .93rem; } .strip button { font-size: .78rem; }

@@ -5,7 +5,7 @@ name: Link
 on:
   push:
     branches: [main]
-    paths: ['link/**', 'tests/link.py', 'tests/link-android.py', 'tests/modem.cpp', 'tests/organiser*', 'system/calendar.*', 'system/vcard.*', 'system/stream.*', 'system/share.*', 'system/link.*', 'system/linked.*', '.github/workflows/link.yml']
+    paths: ['link/**', 'tests/link.py', 'tests/link-android.py', 'tests/modem.cpp', 'tests/organiser*', 'system/calendar.*', 'system/vcard.*', 'system/stream.*', 'system/share.*', 'system/link.*', 'system/linked.*', 'system/kit.*', 'system/pascal/**', 'web/studio*', 'web/run.html', 'web/page.js', 'web/psiren.cpp', '.github/workflows/link.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,10 +16,28 @@ env:
   POCKET_BROWSER: must         # these machines all have one
   VERSION: 0.2.${{ github.run_number }}
 jobs:
-  build:
+  # Psiren Studio, which goes inside each of them.
+  studio:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with: { path: debs, key: debs-link-1 }
+      - run: |
+          mkdir -p debs/partial
+          sudo apt-get update -q
+          for i in 1 2 3; do timeout 600 sudo apt-get -o Dir::Cache::archives="$PWD/debs" -o Acquire::http::Timeout=20 -o Acquire::Retries=5 install -y -q --no-install-recommends emscripten && break; done
+          em++ --version && sudo chown -R "$USER" debs
+          cmake -B build && sh link/packaging/studio.sh build/_deps/kilobytepocket-src
+      - uses: actions/upload-artifact@v4
+        with: { name: studio, path: link/studio }
+  build:
+    needs: studio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: studio, path: link/studio }
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - name: Tests
@@ -33,9 +51,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: most, path: out }
   android:
+    needs: studio
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: studio, path: link/studio }
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - uses: actions/setup-java@v4
@@ -80,9 +101,12 @@ jobs:
       - run: go test ./...
         working-directory: link
   mac:
+    needs: studio
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: studio, path: link/studio }
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - run: go test ./...
@@ -99,9 +123,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
-        with: { path: out, merge-multiple: true }
+        with: { path: all }
+      - run: mkdir out && mv all/most/* all/android/* out/
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release view link >/dev/null 2>&1 || gh release create link --prerelease --latest=false --target "$GITHUB_SHA" --title "Psiren Link" --notes "."
           gh release upload link out/* --clobber
-          gh release edit link --title "Psiren Link $VERSION" --notes "For a Psion Series 5mx that's running Psiren, by its cable or by WiFi: moves files to and from it, and gets it web pages and email, and keeps its diary and contacts the same as online ones. Choose the one for your computer: Windows (or Windows-ARM), Mac, Android (a phone or tablet), or Linux for a PC, a 64-bit Raspberry Pi (ARM64) or a 32-bit one (ARM32). The README says how to open it the first time."
+          gh release edit link --title "Psiren Link $VERSION" --notes "For a Psion Series 5mx that's running Psiren, by its cable or by WiFi: moves files to and from it, and gets it web pages and email, has Psiren Studio for making apps, and keeps its diary and contacts the same as online ones. Choose the one for your computer: Windows (or Windows-ARM), Mac, Android (a phone or tablet), or Linux for a PC, a 64-bit Raspberry Pi (ARM64) or a 32-bit one (ARM32). The README says how to open it the first time."

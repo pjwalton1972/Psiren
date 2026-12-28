@@ -100,15 +100,37 @@ function back(from, to) {
   changed();
 }
 let keepIn = 0;
-const all = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+// They're kept in this browser: or by Psiren Link, if it's Link that this has come from.
+const link = document.documentElement.hasAttribute('data-link');
+async function api(what, body, method = 'POST') {
+  const r = await fetch('/api/' + what, method === 'GET' ? {} : { method, body: method === 'PUT' ? body : JSON.stringify(body || {}) }).catch(() => null);
+  if (!r) throw new Error('Psiren Link has stopped. Start it again.');
+  const v = await r.json().catch(() => ({ error: `Psiren Link said ${r.status}` }));
+  if (!r.ok) throw new Error(v.error);
+  return v;
+}
+let shelf = {}, putting = Promise.resolve();
+const queued = f => { putting = putting.then(f).catch(e => hint(`It isn't being kept: ${e.message}`)); };
+const all = () => { if (link) return shelf; try { return (JSON.parse(localStorage.getItem(STORE)) || {}).projects || {}; } catch { return {}; } };
+const lastOne = () => { if (link) return Object.keys(shelf).sort((a, b) => shelf[b].when - shelf[a].when)[0]; try { return JSON.parse(localStorage.getItem(STORE)).last; } catch { return undefined; } };
+function keepProject(name, p) {
+  if (!link) { const a = all(); a[name] = p; localStorage.setItem(STORE, JSON.stringify({ projects: a, last: name })); return; }
+  const was = shelf[name], fresh = !was || JSON.stringify({ ...was, when: 0 }) !== JSON.stringify({ ...p, when: 0 });
+  shelf[name] = p;
+  if (fresh) queued(() => api(`project?name=${encodeURIComponent(name)}`, JSON.stringify(p), 'PUT'));
+}
+function dropProject(name) {
+  if (link) { delete shelf[name]; queued(() => api('projectdel', { name })); return; }
+  const a = all(); delete a[name]; try { localStorage.setItem(STORE, JSON.stringify({ projects: a, last: project.name })); } catch { /* it'll say so when something's kept */ }
+}
 function keep(now) {
   clearTimeout(keepIn);
-  const go = () => { try { const a = all(); a.projects = a.projects || {}; a.projects[project.name] = { files: project.files, when: Date.now(), form: formName, file: fileName }; a.last = project.name; localStorage.setItem(STORE, JSON.stringify(a)); } catch { hint("This browser won't keep your work: save it to this computer"); } };
+  const go = () => { try { keepProject(project.name, { files: { ...project.files }, when: Date.now(), form: formName, file: fileName, sent: { ...project.sent } }); } catch { hint("This browser won't keep your work: save it from Projects"); } };
   if (now) go(); else keepIn = setTimeout(go, 500);
 }
 addEventListener('pagehide', () => keep(true));
 function load(name, files, o = {}) {
-  project = { name, files: { ...files } }; past.length = ahead.length = 0; lastKind = '';
+  project = { name, files: { ...files }, sent: { ...o.sent } }; past.length = ahead.length = 0; lastKind = '';
   formName = o.form in files ? o.form : forms().find(f => same(base(f), name)) || forms()[0] || '';
   fileName = o.file in files ? o.file : mainFile() || Object.keys(files)[0] || '';
   chosen = formName ? [0] : [];
@@ -570,18 +592,18 @@ async function askName(title, about, was) {
 
 // ---- projects
 const START = n => ({ [`${n}.pas`]: `program ${n};\nuses Forms;\n{$R ${n}.frm}\n\nbegin\n  Main.Run\nend.\n`, [`${n}.frm`]: `Form Main\n  Text=${n}\n` });
-const free = n => { const p = all().projects || {}; let k = n, i = 2; while (Object.keys(p).some(x => same(x, k))) k = n + i++; return k; };
+const free = n => { const p = all(); let k = n, i = 2; while (Object.keys(p).some(x => same(x, k))) k = n + i++; return k; };
 const inExample = n => { const l = EXAMPLES.filter(([f]) => same(base(f), n)); return Object.fromEntries(l); };
 async function menu() {
   keep(true);
   let then = null;                                       // once this has gone
-  const p = all().projects || {}, item = (t, small, f) => make('button', { onclick: () => { then = f; shut(''); } }, t, small ? make('small', { text: small }) : null);
+  const p = all(), item = (t, small, f) => make('button', { onclick: () => { then = f; shut(''); } }, t, small ? make('small', { text: small }) : null);
   const mine = Object.entries(p).sort((a, b) => b[1].when - a[1].when);
   await box('Projects',
-    make('h3', { text: 'This one' }), make('div', { class: 'list' }, item('Change its name', '', renameProject), item('Save it to this computer', 'A zip of ordinary Pascal files, to keep or to give to someone', save), item('Get the finished program', `${kpp()}: it goes in PASCAL on the Psion's card`, finished)),
-    make('h3', { text: 'Start' }), make('div', { class: 'list' }, item('New app', 'With a form to put things on', () => begin(true)), item('New program without a form', 'For text, or your own drawing', () => begin(false)), item('Open from this computer\u2026', '.zip, or .pas and .frm files together', () => $('pick').click())),
+    make('h3', { text: 'This one' }), make('div', { class: 'list' }, item('Send it to the Psion', link ? 'By its cable or WiFi' : 'With Psiren Link', send), item('Change its name', '', renameProject), item(`Save it to this ${here()}`, 'A zip of ordinary Pascal files, to keep or to give to someone', save), item('Get the finished program', `${kpp()}: it goes in PASCAL on the Psion's card`, finished)),
+    make('h3', { text: 'Start' }), make('div', { class: 'list' }, item('New app', 'With a form to put things on', () => begin(true)), item('New program without a form', 'For text, or your own drawing', () => begin(false)), item(`Open from this ${here()}\u2026`, '.zip, or .pas and .frm files together', () => $('pick').click()), link ? item('Open from the Psion\u2026', psion.connected ? `What's in ${ON} on its card` : 'When it\'s connected', bring) : null),
     make('h3', { text: 'Examples' }), make('div', { class: 'list' }, ...[...new Set(EXAMPLES.map(([f]) => base(f)))].map(n => item(n, { Shopping: 'A list that\'s kept on the card', Bill: 'Buttons, choices and drawing', Taps: 'Follows the pen', Curves: 'Drawing on the whole screen' }[n], () => { const f = p[n]; load(n, f ? f.files : inExample(n), f); keep(true); }))),
-    mine.length > 1 ? make('h3', { text: 'Yours' }) : null, mine.length > 1 ? make('div', { class: 'list' }, ...mine.filter(([n]) => n !== project.name).map(([n, v]) => make('div', { class: 'two' }, item(n, new Date(v.when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), () => { load(n, v.files, v); keep(true); }), make('button', { text: 'Remove', 'aria-label': `Remove ${n}`, onclick: () => { then = async () => { if (await ask(`Remove ${n}?`, 'It goes from this browser, and can\'t be brought back.', 'Remove it')) { const a = all(); delete a.projects[n]; localStorage.setItem(STORE, JSON.stringify(a)); } menu(); }; shut(''); } })))) : null,
+    mine.length > 1 ? make('h3', { text: 'Yours' }) : null, mine.length > 1 ? make('div', { class: 'list' }, ...mine.filter(([n]) => n !== project.name).map(([n, v]) => make('div', { class: 'two' }, item(n, new Date(v.when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), () => { load(n, v.files, v); keep(true); }), make('button', { text: 'Remove', 'aria-label': `Remove ${n}`, onclick: () => { then = async () => { if (await ask(`Remove ${n}?`, `It goes from ${link ? 'Psiren Link' : 'this browser'}, and can't be brought back.`, 'Remove it')) dropProject(n); menu(); }; shut(''); } })))) : null,
     make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
   if (then) await then();
 }
@@ -595,12 +617,15 @@ async function renameProject() {
   if (!same(n, was) && free(n) !== n) { tell("That name's taken", `You already have a project called ${n}.`); return; }
   keep(true);
   const f = {}; for (const [k, t] of Object.entries(project.files)) f[same(base(k), was) ? n + k.slice(was.length) : k] = isForm(k) ? t : t.replace(new RegExp(`(\\{\\$R\\s+)${was}(\\.frm)`, 'gi'), `$1${n}$2`).replace(new RegExp(`^(\\s*program\\s+)${was}\\b`, 'i'), `$1${n}`);
-  const a = all(); delete a.projects[was]; try { localStorage.setItem(STORE, JSON.stringify(a)); } catch { /* it'll say so when it's kept */ }
+  dropProject(was);
   load(n, f); keep(true);
 }
 
 // ---- files. They're saved as they go on the Psion's card, in a zip with nothing squashed
-const down = (data, name) => { const u = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })); make('a', { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+const here = () => psion.phone ? 'phone' : !link && touch.matches && !matchMedia('(any-pointer: fine)').matches ? 'device' : 'computer';
+const down = async (data, name) => {
+  if (link) { try { const n = await api(`keepfile?name=${encodeURIComponent(name)}`, new Blob([data]), 'PUT'); tell('Saved', `It's in ${psion.saves || 'Downloads'}, as ${n}.`); } catch (e) { tell("It couldn't be saved", e.message); } return; }
+  const u = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })); make('a', { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n; });
 const crc = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; };
 const onCard = t => { const p = lend([t], q => core._narrow(q)), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
@@ -630,17 +655,107 @@ function widened(b) { b = b.filter(x => x); const p = core._room(b.length + 1); 
 async function open(list) {
   const f = {};
   try { for (const x of list) { const b = new Uint8Array(await x.arrayBuffer()); for (const [n, d] of /\.zip$/i.test(x.name) ? await unzip(b) : [[x.name, b]]) if (/\.(pas|frm|inc)$/i.test(n)) f[n] = widened(d); } } catch (e) { tell("It can't be opened", `${e.message || e}.`); return; }
-  const c = Object.keys(f).filter(n => !isForm(n)), main = c.find(n => /\bprogram\b/i.test(quiet(f[n]).slice(0, 2000))) || c[0];
+  await took(f);
+}
+// Files that have come from somewhere, as a project. sent: what they're like on the Psion, if that's where.
+async function took(f, main, sent) {
+  const c = Object.keys(f).filter(n => !isForm(n)); main = main || c.find(n => /\bprogram\b/i.test(quiet(f[n]).slice(0, 2000))) || c[0];
   if (!main) { tell('There\'s no program there', 'Choose a .zip from here, or a .pas file with any .frm files that go with it.'); return; }
   const lacks = [...f[main].matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)].map(m => m[1] === '*' ? base(main) : m[1]).filter(n => !Object.keys(f).some(k => same(k, `${n}.frm`)));
-  const old = all().projects || {}, n = base(main).replace(/\W/g, ''), k = Object.keys(old).find(x => same(x, n));
+  const old = all(), n = base(main).replace(/\W/g, ''), k = Object.keys(old).find(x => same(x, n));
   const name = k && JSON.stringify(old[k].files) !== JSON.stringify(f) ? (await ask(`You already have ${k}`, 'Put this in place of it? If not, it opens beside it.', 'In place of it') ? k : free(n)) : k || n || 'Opened';
-  load(name, f); keep(true); view(formName ? 'form' : 'code');
+  load(name, f, { sent }); keep(true); view(formName ? 'form' : 'code');
   if (lacks.length) tell('Its form is missing', `Open it again, and choose ${lacks.map(x => `${x}.frm`).join(' and ')} as well as the .pas.`);
 }
 $('pick').onchange = async () => { const l = [...$('pick').files]; $('pick').value = ''; if (l.length) await open(l); };
 addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
 addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); open([...e.dataTransfer.files]); } });
+
+// ---- to the Psion and back, by way of Psiren Link
+let psion = { connected: false };
+async function watchLink() {
+  for (let seen = -1; ;) {
+    try {
+      const s = await api(`state?seen=${seen}`, null, 'GET'); seen = s.seen;
+      psion = { connected: s.connected, name: ((s.psions || []).find(p => p.ID === s.here) || {}).Name || 'the Psion', phone: s.phone, saves: s.saves, job: s.job };
+    } catch { psion = { ...psion, connected: false }; await new Promise(ok => setTimeout(ok, 2000)); }
+    $('send').title = psion.connected ? `Send it to ${psion.name}` : 'Send it to the Psion';
+    dispatchEvent(new Event('psion'));
+  }
+}
+const ON = 'PASCAL';
+async function onPsion() {                                 // what's in its folder, which is made if it isn't there
+  if (!(await api('list?path=', null, 'GET')).some(e => e.folder && same(e.name, ON))) { await api('folder', { path: ON }); return []; }
+  return (await api(`list?path=${ON}`, null, 'GET')).filter(e => !e.folder);
+}
+const mark = e => `${e.size} ${e.when}`, named = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0];
+let withFiles = true;
+async function send() {
+  if (!check()) { await tell("There's a mistake in it", $('state').textContent); return; }
+  if (!link) {
+    await box('Send it to the Psion', make('p', { text: 'Psiren Link has Studio in it too. From there, an app goes straight to the Psion by its cable or WiFi, and starts.' }),
+      make('p', { text: 'To take this one there, save it from Projects here, and open it from Projects in Link. Or get the finished program, and put it in PASCAL on the Psion\'s card.' }),
+      make('div', { class: 'yes' }, make('button', { text: 'About Psiren Link', onclick: () => { keep(true); location.href = 'link.html'; } }), make('button', { text: 'Close', onclick: () => shut('') })));
+    return;
+  }
+  keep(true);
+  const how = make('p', { role: 'status' }), files = make('input', { type: 'checkbox', checked: withFiles, onchange: () => { withFiles = files.checked; } });
+  const start = make('button', { text: 'Send and start it' }), only = make('button', { text: 'Just send it' });
+  let going = false, sure = false, wrong = '';
+  const show = () => {
+    start.disabled = only.disabled = going || !psion.connected;
+    how.textContent = going ? psion.job && psion.job.size ? `Sending ${psion.job.name}: ${Math.round(psion.job.done / psion.job.size * 100)}%` : 'Sending it\u2026' : wrong || (psion.connected ? `Ready to go to ${psion.name}.` : 'No Psion\'s connected. Tap Link on its home screen. If it\'s new to this, go back to Link\'s own window to join them first.');
+  };
+  const go = async starts => {
+    going = true; wrong = ''; show();
+    try { const end = await sending(starts, sure); shut(''); setTimeout(() => hint(end)); return; }
+    catch (e) { wrong = e.message; if (e.sure) { sure = true; start.textContent = 'Replace and start'; only.textContent = 'Just replace'; } }
+    going = false; show();
+  };
+  start.onclick = () => go(true); only.onclick = () => go(false);
+  addEventListener('psion', show); show();
+  await box('Send it to the Psion', how, make('label', { class: 'tick' }, files, 'The Pascal files too, to change on the Psion or bring back here'), make('div', { class: 'yes' }, start, only, make('button', { text: 'Close', onclick: () => shut('') })));
+  removeEventListener('psion', show);
+}
+async function sending(starts, sure) {
+  const there = await onPsion(), l = [...withFiles ? Object.entries(project.files).map(([n, t]) => [n, onCard(t)]) : [], [kpp(), made()]];
+  // Something of that name that isn't as it was left: it may have been changed on the Psion, or be something else altogether.
+  const strange = l.map(([n]) => there.find(e => same(e.name, n))).filter(e => e && project.sent[e.name.toLowerCase()] !== mark(e)).map(e => e.name);
+  if (strange.length && !sure) throw Object.assign(new Error(`${named(strange)} ${strange.length > 1 ? 'are' : 'is'} on the Psion already, and may have been changed there. Put ${strange.length > 1 ? 'these in their' : 'this in its'} place?`), { sure: true });
+  const when = Date.now();
+  for (const [n, b] of l) await api(`put?path=${encodeURIComponent(`${ON}/${n}`)}&when=${when}${n === kpp() ? '&last=1' : ''}`, new Blob([b]), 'PUT');
+  for (const e of await onPsion()) if (l.some(([n]) => same(n, e.name))) project.sent[e.name.toLowerCase()] = mark(e);
+  keep(true);
+  const x = { kind: 'PASCAL', name: project.name, path: `${ON}/${kpp()}` };
+  try { await api('shortcut', x); } catch (e) { if (!/too old/i.test(e.message)) throw e; return `It's in ${ON} on the Psion. A newer Psiren there would put it in Programs too`; }
+  if (starts) await api('start', x);
+  return starts ? `It's started on ${psion.name}, and it's in Programs there` : `It's in Programs on ${psion.name}`;
+}
+async function bring() {
+  if (!psion.connected) { await tell("No Psion's connected", 'Tap Link on its home screen, and try again.'); return; }
+  let there; try { there = await onPsion(); } catch (e) { await tell("Its card can't be read", e.message); return; }
+  const l = there.filter(e => /\.pas$/i.test(e.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!l.length) { await tell("There's nothing there", `There are no Pascal programs in ${ON} on the Psion.`); return; }
+  let pick = null;
+  await box('Open from the Psion', make('div', { class: 'list' }, ...l.map(e => make('button', { onclick: () => { pick = e; shut(''); } }, base(e.name), there.some(x => same(x.name, `${base(e.name)}.frm`)) ? make('small', { text: 'With a form' }) : null))), make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
+  if (!pick) return;
+  try {                                                  // it, and whatever it asks for
+    const f = {}, sent = {}, want = [pick.name];
+    while (want.length) {
+      const n = want.shift(), e = there.find(x => same(x.name, n)); if (!e || e.name in f) continue;
+      const r = await fetch(`/api/get?path=${encodeURIComponent(`${ON}/${e.name}`)}`); if (!r.ok) throw new Error((await r.json()).error);
+      const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== e.size) throw new Error(`${e.name} didn't all come`);
+      const s = f[e.name] = widened(b); sent[e.name.toLowerCase()] = mark(e);
+      if (isForm(e.name)) continue;
+      for (const m of s.matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)) want.push(`${m[1] === '*' ? base(e.name) : m[1]}.frm`);
+      for (const m of s.matchAll(/\{\$I\s+([\w.]+)\s*\}/gi)) want.push(m[1].includes('.') ? m[1] : `${m[1]}.pas`);
+      for (const m of quiet(s).matchAll(/\buses\b([^;]*);/gi)) want.push(...m[1].split(',').map(u => `${u.trim()}.pas`));
+    }
+    const k = there.find(e => same(e.name, `${base(pick.name)}.KPP`)); if (k) sent[k.name.toLowerCase()] = mark(k);
+    await took(f, pick.name, sent);
+  } catch (e) { await tell("It didn't come", e.message); }
+}
+$('send').onclick = send;
 
 // ---- keys for all of it
 $('undo').onclick = () => back(past, ahead); $('redo').onclick = () => back(ahead, past);
@@ -648,11 +763,17 @@ addEventListener('keydown', e => {
   if ($('ask').open) return;
   const c = e.ctrlKey || e.metaKey;
   if (e.key === 'F9') run(); else if (c && /^z$/i.test(e.key)) e.shiftKey ? back(ahead, past) : back(past, ahead); else if (c && /^y$/i.test(e.key)) back(ahead, past);
-  else if (c && /^s$/i.test(e.key)) { keep(true); hint('It\'s kept in this browser as you go. Projects has \u201cSave it to this computer\u201d'); } else return;
+  else if (c && /^s$/i.test(e.key)) { keep(true); hint('It\'s kept as you go. Projects, at the top, can save a copy'); } else return;
   e.preventDefault();
 });
 
 // ---- and off it goes
 view('form');
-{ const a = all(), p = a.projects && a.projects[a.last]; if (p) load(a.last, p.files, p); else { load('Shopping', inExample('Shopping')); hint('This is an example. Projects, at the top, starts your own'); } }
+if (link) {
+  // (Link's own page needs the key that was in its address, so it's gone back to.)
+  const home = document.querySelector('.home'); home.href = '#'; home.setAttribute('aria-label', 'Back to Psiren Link'); home.onclick = e => { e.preventDefault(); keep(true); history.back(); };
+  try { shelf = await api('projects', null, 'GET'); } catch (e) { hint(e.message); }
+  watchLink();
+}
+{ const l = lastOne(), p = all()[l]; if (p) load(l, p.files, p); else { load('Shopping', inExample('Shopping')); hint('This is an example. Projects, at the top, starts your own'); } }
 })();

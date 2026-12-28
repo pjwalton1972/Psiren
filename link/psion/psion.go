@@ -362,6 +362,16 @@ func (p *Psion) one(kind byte, s string) error {
 func (p *Psion) MakeFolder(f string) error    { return p.one('M', f) }
 func (p *Psion) Rename(from, to string) error { return p.one('R', from+"\n"+to) }
 
+// Shortcut puts a program on the Psion's Programs page, unless it's there already. kind is PASCAL, BASIC, DOS, MICRO or STORY.
+func (p *Psion) Shortcut(kind, name, file string) error {
+	return p.one('S', kind+"\t"+name+"\t"+file)
+}
+
+// Start runs one there. The Psion goes, and comes back once it's finished with it.
+func (p *Psion) Start(kind, name, file string) error {
+	return p.one('J', kind+"\t"+name+"\t"+file)
+}
+
 // Delete takes everything in a folder with it.
 func (p *Psion) Delete(f string, folder bool) error {
 	if folder {

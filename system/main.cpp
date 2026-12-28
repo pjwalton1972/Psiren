@@ -436,7 +436,17 @@ void open(int n) {
             }
             case CLOCK_PAGE: setTheClock(); break;
             case PEN_PAGE: setUpPen(); break;
-            case LINK: diaryChanged = [] { dates.load(); alarms::plan(dates.diary); }; then = share(own(), card); break;
+            case LINK: diaryChanged = [] { dates.load(); alarms::plan(dates.diary); }; 
+                // A program can be sent and started from there, and it's back to this when it's done.
+                while (then = share(own(), card), !toStart.path.empty()) {
+                    const Shortcut s = toStart;
+                    toStart = {};
+                    settle();
+                    then = s.kind == Shortcut::BASIC ? basic(s.path.c_str()) : pascalHere(card, s.path.c_str());
+                    settle();
+                    if (then && then != GO_HOME) break;
+                }
+                break;
             case SPACE_PAGE: useSpace(true); break;
             default: then = connections(Linked::ALL); if (!then) then = GO_HOME;
         }
