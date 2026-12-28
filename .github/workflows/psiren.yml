@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - name: Tests
@@ -24,15 +25,20 @@ jobs:
           sudo apt-get install -y -q python3-cryptography gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib zip
           cmake -B build -DPython3_EXECUTABLE=/usr/bin/python3 -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4
           ctest --test-dir build --output-on-failure
+      - name: Make the web page
+        run: |
+          sudo apt-get install -y -q --no-install-recommends emscripten
+          sh web/build.sh build/_deps/kilobytepocket-src site && rm site/one.html
+          (cd site && zip -q -r ../Psiren-for-websites.zip .)
       - name: Publish latest release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           sh system/package.sh out
           title="Psiren 0.2.${{ github.run_number }} ($(git rev-parse --short HEAD))"
-          notes="Psiren-for-5mx.zip is for a real Psion Series 5mx, and says how in its READ ME. Without one, it's in Kilobyte Pocket for Android: https://github.com/pjwalton1972/KilobytePocket (which is what Psiren-for-emulators.zip is for, and the .txt is for Psiren Link, which brings a 5mx up to date from here)."
+          notes="Psiren-for-5mx.zip is for a real Psion Series 5mx, and says how in its READ ME. Without one, it's in Kilobyte Pocket for Android: https://github.com/pjwalton1972/KilobytePocket (which is what Psiren-for-emulators.zip is for; Psiren-for-websites.zip is a page that runs it, and the .txt is for Psiren Link, which brings a 5mx up to date from here)."
           # What's there stays until each new file takes its place, so that there's always something to download. The note goes last, as it says what the zip is.
           gh release view latest >/dev/null 2>&1 || gh release create latest --prerelease --target "$GITHUB_SHA" --title "$title" --notes "$notes"
-          gh release upload latest out/Psiren-for-5mx.zip out/Psiren-for-emulators.zip --clobber
+          gh release upload latest out/Psiren-for-5mx.zip out/Psiren-for-emulators.zip Psiren-for-websites.zip --clobber
           gh release upload latest out/Psiren-for-5mx.txt --clobber
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
           gh release edit latest --prerelease --title "$title" --notes "$notes"

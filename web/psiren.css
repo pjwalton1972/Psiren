@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Pete Walton */
+:root { --ground: #e9e7dc; --ink: #1e211f; --soft: #5a5f58; --case: #2a2e31; --key: #3b4044; --silk: #dedccf; --orange: #e86a2c; --line: #c6c3b3; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+header, main { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
+header { padding-top: 1.5rem; }
+h1 { font-size: 2.4rem; line-height: 1.1; margin: 0; letter-spacing: -.02em; }
+h1::after { content: ""; display: inline-block; width: .42em; height: .8em; margin-left: .14em; background: var(--orange); vertical-align: -.04em; }
+header p { margin: .5rem 0 1rem; max-width: 42rem; color: var(--soft); }
+h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+.case { background: var(--case); border-radius: 14px; padding: 12px 12px 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#stage { position: relative; aspect-ratio: 688 / 282; background: var(--silk); border-radius: 5px; overflow: hidden; outline-offset: 3px; }
+#stage:focus-visible { outline: 2px solid var(--orange); }
+#lcd { position: absolute; left: 6.686%; top: .709%; width: 93.023%; height: 85.106%; background: #99aa88; }
+#silk { position: absolute; inset: 0; width: 100%; height: 100%; }
+#silk g { stroke: var(--ink); fill: none; stroke-width: 1.4; }
+#silk text { fill: var(--ink); stroke: none; font: 600 11px "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif; text-anchor: middle; }
+#wait { position: absolute; left: 6.686%; top: .709%; width: 93.023%; height: 85.106%; display: grid; place-items: center; background: #99aa88; color: #101410; font-weight: 600; text-align: center; padding: 1rem; }
+#wait[hidden] { display: none; }
+#wait p { margin: 0; }
+#keys { margin-top: 10px; display: grid; gap: 3px; }
+#keys div { display: flex; gap: 3px; height: clamp(30px, 8.4vw, 50px); }
+#keys button { min-width: 0; padding: 0; border: 0; border-radius: 4px; background: var(--key); color: #e4e6df; font: 500 clamp(.72rem, 2.3vw, 1rem)/1 inherit; font-family: inherit; position: relative; touch-action: none; }
+#keys button small { position: absolute; right: 9%; top: 9%; font-size: .68em; color: #b9c4b4; font-weight: 400; }
+#keys button small.fn { top: auto; bottom: 9%; color: #f0a27c; }
+#keys button.down { background: #e8ecee; color: #15181a; }
+#keys button.down small { color: #15181a; }
+.tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.tools button { font: inherit; padding: .55rem .9rem; border: 1px solid var(--ink); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.tools button:hover { background: var(--silk); }
+.tools button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+#said { min-height: 1.5rem; margin: .6rem 0 0; color: var(--soft); }
+section { border-top: 1px solid var(--line); margin-top: 1rem; padding-bottom: 2rem; max-width: 44rem; }
+ul { padding-left: 1.2rem; } li { margin: .3rem 0; }
+a { color: inherit; text-decoration-color: var(--orange); text-underline-offset: 3px; }
+.small { font-size: .875rem; color: var(--soft); }
+#psion:fullscreen { border-radius: 0; padding: 8px; display: flex; flex-direction: column; justify-content: center; }
+#psion:fullscreen #stage { width: min(100%, calc((100vh - 16px) * 688 / 282)); margin: 0 auto; }
+#psion:fullscreen.touch #stage { width: min(100%, calc((100vh - 200px) * 688 / 282)); }
+#psion:fullscreen.touch #keys div { height: clamp(26px, 8vh, 50px); }
+#psion:fullscreen:not(.touch) #keys { display: none; }

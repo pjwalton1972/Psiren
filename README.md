@@ -320,6 +320,7 @@ The first makes Psiren (with `arm-none-eabi-g++`), and the second tries it, on t
 
 - `system/` Psiren itself, and `pc/` the PC that DOS runs on, which began as Kilobyte Pocket's 200LX (`bios/`, `dos/` and `tools/makebios.sh` make its BIOS and its terminal)
 - `link/` Psiren Link, and `server/` the web server for Debian
+- `web/` a page that runs it in a browser, on Kilobyte Pocket's 5mx made into WebAssembly: `sh web/build.sh KILOBYTE_POCKET OUT`
 - `tests/`, and `assets/` with FreeDOS, the games and the latest `psiren.img`
 
 Two names from before are still inside, where changing them would stop older cards, pairings and phones from working: the messages between a Psion and Link or the server begin with `POCKET`, and the Android app's ID is `uk.kilobyte.pocket.link`. The server is in `/opt/pocketweb`.
