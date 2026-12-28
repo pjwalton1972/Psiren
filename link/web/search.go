@@ -28,7 +28,7 @@ const (
 	keeps    = 24 * time.Hour     // what's been found is given again for this long
 	atAPush  = 7 * 24 * time.Hour // and this long if nothing's answering
 	mostKept = 300
-	asker    = "KilobytePocketLink/1.0 (https://github.com/pjwalton1972/KilobytePocket)"
+	asker    = "PsirenLink/1.0 (https://github.com/pjwalton1972/Psiren)"
 )
 
 var (

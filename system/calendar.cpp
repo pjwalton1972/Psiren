@@ -370,7 +370,7 @@ bool Diary::parse(std::string_view f) {
 std::string Diary::freshId(uint32_t now) const {
     char s[48];
     for (unsigned n = unsigned(entries.size());; n++) {
-        snprintf(s, sizeof s, "%08lx-%x@kilobyte-pocket", static_cast<unsigned long>(now), n);
+        snprintf(s, sizeof s, "%08lx-%x@psiren", static_cast<unsigned long>(now), n);
         if (std::none_of(entries.begin(), entries.end(), [&](const Entry& e) { return e.uid == s; })) return s;
     }
 }
@@ -381,7 +381,7 @@ std::string Diary::format(uint32_t now) const {
     auto lines = [&](std::string_view s) {
         while (!s.empty()) { const size_t n = std::min(s.find('\n'), s.size()); fold(out, s.substr(0, n)); s.remove_prefix(std::min(n + 1, s.size())); }
     };
-    if (outside.empty()) lines("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Kilobyte Pocket//Diary//EN\n"); else lines(outside);
+    if (outside.empty()) lines("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Psiren//Diary//EN\n"); else lines(outside);
     const std::string made = stamp(int(now / 86400), int(now % 86400 / 60)) + "Z";
     for (const Entry& e : entries) {
         lines("BEGIN:VEVENT");

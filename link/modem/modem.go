@@ -258,7 +258,7 @@ func (m *Modem) command(s string) {
 			m.reply(noCarrier)
 			return
 		case 'I':
-			m.say("\r\nKilobyte Pocket Link\r\n")
+			m.say("\r\nPsiren Link\r\n")
 		case 'Z':
 			m.HangUp()
 			m.echo, m.words, m.quiet, m.escape, m.plain = true, true, false, '+', false

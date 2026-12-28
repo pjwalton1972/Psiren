@@ -1,17 +1,17 @@
-Pocket for the 5mx - notes, a diary, contacts, a calculator, a word
+Psiren - notes, a diary, contacts, a calculator, a word
 processor, a spreadsheet, email, the web, a terminal, BBC BASIC, Pascal,
 a BBC Micro (RetroBeeb Mini), adventures and DOS, for a Psion Series 5mx
 A test version: it hasn't been tried on a real one yet.
 
 1. Copy anything you want to keep from the Psion's C: to a different card.
    Starting this wipes everything in the Psion's own memory.
-2. Write "Pocket card.img" to a CompactFlash card of 64 MB to 8 GB, with
+2. Write "Psiren card.img" to a CompactFlash card of 64 MB to 8 GB, with
    balenaEtcher or Raspberry Pi Imager. This wipes the card.
 3. Put the card in the Psion. On the System screen, tap the C at the bottom
    left and choose D.
-4. Tap POCKET.EXE, then tap it again.
+4. Tap PSIREN.EXE, then tap it again.
 5. The first time, it asks about the free space on the card. Say yes: that's
-   where your files go. Pocket keeps the first 10 MB to itself.
+   where your files go. Psiren keeps the first 10 MB to itself.
 6. If taps land in the wrong place, choose Set up, then Pen, on the home screen.
 
 Anywhere    Fn and Esc: off (any key: on again)
@@ -31,7 +31,7 @@ Diary       Type to add something: 10:30 Dentist works, too
             It's one calendar file, DIARY\DIARY.ICS, on the card
 Contacts    Type to find someone, Enter changes them, Ctrl+N adds someone
             One file, CONTACTS\CONTACTS.VCF: a .vcf from a phone can go there
-            Kilobyte Pocket Link can keep both the same as your online ones
+            Psiren Link can keep both the same as your online ones
 Calculator  12.50*3+20% then Enter. Up brings a sum back
 Words       A word processor. Its files are Word's (.docx), OpenOffice's (.odt)
             or plain text, in the card's WORDS folder. It saves by itself
@@ -56,7 +56,7 @@ Sheet       A spreadsheet. Its files are Excel's (.xlsx), OpenOffice's (.ods) or
 tap More at the bottom, or press Page Down.)
 RetroBeeb   A BBC Micro Model B. Put discs (.ssd, .dsd) in the card's BEEB
 Mini        folder. The menu has Break, which keys the arrows press, and new
-            empty discs. Its ROMs are Acorn's, not under Pocket's licence
+            empty discs. Its ROMs are Acorn's, not under Psiren's licence
 Adventures  Zork I to III and Level 9's games, and any others that you put in
             the card's STORIES folder: Infocom's (.z3, .z5, .dat), Scott
             Adams's (.dat), and Magnetic Scrolls's (.mag, with its .gfx for the
@@ -71,7 +71,7 @@ BBC BASIC   Acorn's BASIC V, with an ARM assembler. Type at the > as ever
 Pascal      Turbo Pascal's language, made into ARM code. Ctrl+R runs it, and
             Ctrl+C or Menu stops it. The menus along the top have the rest.
             Programs are plain text in the card's PASCAL folder
-Web         Gets its pages from Kilobyte Pocket Link, once Link below has joined
+Web         Gets its pages from Psiren Link, once Link below has joined
             them, by cable or WiFi. Or from the web server: see the address below
             and its pairing code. Ctrl+U chooses which computer pages come through
             Tab finds links, Enter opens, Space reads on, Esc goes back
@@ -99,24 +99,24 @@ DOS         Its C: is your files. FORMAT and FDISK are stopped from wiping them
             Fn and Shift with \ is | (everywhere, not only here)
             TERM is a terminal for the WiFi modem (Menu and X leaves)
             NET gets mTCP online, if it's in C:\MTCP or was downloaded with Web
-Link        Joins this to Kilobyte Pocket Link on a Windows, Mac or Linux
+Link        Joins this to Psiren Link on a Windows, Mac or Linux
             computer, by the serial cable or by WiFi, to look after the files
-            Get it from https://github.com/pjwalton1972/KilobytePocket/releases/tag/link
+            Get it from https://github.com/pjwalton1972/Psiren/releases/tag/link
             It remembers every computer you join. Connections, there or under Set up,
             has the list: Enter uses one, for Web and Email too unless they have
             one of their own (Ctrl+U in either)
-            It can also back the card up, and bring Pocket up to date
+            It can also back the card up, and bring Psiren up to date
 Programs    Your own shortcuts to DOS, BASIC and Pascal programs. Menu adds
             one from the card, then a tap or Enter starts it
 To go back to EPOC: press the reset button.
 
-To update Pocket: join it to Kilobyte Pocket Link, which says when there's a
-newer one and puts it on. Or by hand: POCKET.EXE and POCKET.LDD are the same two files as on the card. To update a
+To update Psiren: join it to Psiren Link, which says when there's a
+newer one and puts it on. Or by hand: PSIREN.EXE and PSIREN.LDD are the same two files as on the card. To update a
 card and keep what's on it, copy these two over the old ones, and say yes if
-you're asked about replacing a read-only file. POCKET.LDD is hidden on the card.
+you're asked about replacing a read-only file. PSIREN.LDD is hidden on the card.
 
-Kilobyte Pocket (C) 2026 Pete Walton, GPL-3.0:
-https://github.com/pjwalton1972/KilobytePocket
+Psiren (C) 2026 Pete Walton, GPL-3.0:
+https://github.com/pjwalton1972/Psiren
 FreeDOS kernel and FreeCOM: GPL, https://www.freedos.org
 Letters drawn from IBM Plex Sans and Mono, (C) 2017 IBM Corp., SIL Open Font License
 Fonts in documents: Carlito, (C) tyPoland Lukasz Dziedzic, and Liberation, (C) Google

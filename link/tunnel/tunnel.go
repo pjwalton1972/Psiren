@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 
-// Package tunnel is the end that answers of what pocket5mx/tunnel.cpp starts: Noise_NNpsk0_25519_ChaChaPoly_SHA256.
+// Package tunnel is the end that answers of what system/tunnel.cpp starts: Noise_NNpsk0_25519_ChaChaPoly_SHA256.
 package tunnel
 
 import (

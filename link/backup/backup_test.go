@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"kilobyte.uk/pocketlink/psion"
+	"kilobyte.uk/psirenlink/psion"
 )
 
 type thing struct {

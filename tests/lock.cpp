@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pete Walton
 // Passwords: what's locked opens with the right one and no other, and damaged files do no harm.
 // lock open IN OUT PASSWORD, lock shut IN OUT PASSWORD.
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/lock.h"
+#include "../system/hardware.h"
+#include "../system/lock.h"
 #include <cstdio>
 #include <cstring>
 #include <fstream>

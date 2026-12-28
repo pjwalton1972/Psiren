@@ -11,7 +11,7 @@ import (
 	"io"
 	"os"
 
-	"kilobyte.uk/pocketlink/modem"
+	"kilobyte.uk/psirenlink/modem"
 )
 
 func main() {

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pete Walton
 // The terminal's screen. screen: some things that it must get right, and rubbish. screen SIZE MS OUT.ppm KEYS COMMAND: runs
 // one here, presses the keys, and draws what's there; and with OUT "-", prints its text.
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/screen.h"
+#include "../system/hardware.h"
+#include "../system/screen.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

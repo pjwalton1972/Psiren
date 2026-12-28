@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
-// Messages to and from a computer that's running Kilobyte Pocket Link (link/), of any size, in order and none missing. It's the
+// Messages to and from a computer that's running Psiren Link (link/), of any size, in order and none missing. It's the
 // same on the cable and by way of a WiFi modem. They go in pieces, each sealed in the tunnel: 'm' is some of a message, 'M' the
 // end of one, and 'a' says how far it's got.
 #pragma once

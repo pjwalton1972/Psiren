@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pete Walton
 // Adventures: story ZORK1.Z3 v4.z4 v5.z5 JEWELS1.DAT. Plays a little of each, leaves and comes back in the middle, and then has a lot of damaged ones,
 // which may do anything but come to harm. Best with -fsanitize=address,undefined.
-#include "../pocket5mx/story/level9art.h"
-#include "../pocket5mx/story/story.h"
+#include "../system/story/level9art.h"
+#include "../system/story/story.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

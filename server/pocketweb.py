@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pete Walton
-"""Kilobyte Pocket's web server: opens pages in Chromium, and boils them down for a Psion Series 5mx. It gets and sends its
+"""Psiren's web server: opens pages in Chromium, and boils them down for a Psion Series 5mx. It gets and sends its
 email too (mail.py).
 
 It listens for the Psion, which calls through a WiFi modem or the emulator's, and answers only those that have been paired
@@ -15,7 +15,7 @@ try:
     from settings import Page
     import mail, search
 except ImportError as e:
-    sys.exit(f'Something is missing ({e}). Run the installer again:\n  wget -qO- https://raw.githubusercontent.com/pjwalton1972/KilobytePocket/main/server/install.sh | sh')
+    sys.exit(f'Something is missing ({e}). Run the installer again:\n  wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/install.sh | sh')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PART = 36000            # letters in one part of a long page
@@ -25,12 +25,12 @@ TABS = 6                # how many have pages open at once
 SETTINGS_PORT = 7756
 # Most websites are told it's Chromium, which it is, and what they send depends on that. These are for old machines alone,
 # and are told what's really asking.
-FILE_MOST = 1 << 20      # the biggest that Pocket can put on a card
+FILE_MOST = 1 << 20      # the biggest that Psiren can put on a card
 FETCH_MOST = 20 << 20    # and the biggest that's worth fetching, as a zip may have small things in it
 ALL_MOST = 3 << 20       # out of one zip at once
 BLOCK = 16384
 OLD_ONLY = ('frogfind.com',)
-OLD_NAME = 'KilobytePocket/1.0 (Psion Series 5mx)'
+OLD_NAME = 'Psiren/1.0 (Psion Series 5mx)'
 PIC_W, PIC_H, PIC_MOST, PIC_BYTES = 420, 260, 12, 120000
 
 
@@ -140,7 +140,7 @@ class Chromium:
             f = self.fetching[p['guid']] = {'guid': p['guid'], 'frame': p['frameId'], 'url': p['url'], 'name': p['suggestedFilename'], 'state': 'inProgress', 'size': 0}
             for listen in list(self.listeners.values()):
                 if getattr(listen, '__self__', None).__class__ is Tab:
-                    listen('Pocket.download', f)
+                    listen('Psiren.download', f)
         elif method == 'Browser.downloadProgress' and p['guid'] in self.fetching:
             f = self.fetching[p['guid']]
             f['state'], f['size'] = p['state'], max(p['receivedBytes'], p['totalBytes'])
@@ -256,7 +256,7 @@ class Tab:
         await self.do('Page.addScriptToEvaluateOnNewDocument', source="window.open = u => { if (u) location.href = u; return window; }; addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target],form[target]'); if (a) a.target = '_self'; }, true); addEventListener('submit', e => { e.target.target = '_self'; }, true);")
 
     def event(self, method, p):
-        if method == 'Pocket.download':
+        if method == 'Psiren.download':
             if p['frame'] == self.target or p['frame'] in self.frames:
                 self.coming = p
         elif method == 'Page.frameAttached':
@@ -785,7 +785,7 @@ class Psion:
                             return
                         continue
                     if kind == ord('Q') and not self.tunnel and at_home(self.who):
-                        self.writer.write(frame(ord('E'), request, 0, b'This needs the newer version of Pocket, and then pairing with the web server'))
+                        self.writer.write(frame(ord('E'), request, 0, b'This needs the newer version of Psiren, and then pairing with the web server'))
                         await self.writer.drain()
                         return
                     if kind != ord('C') or not self.tunnel:
@@ -925,7 +925,7 @@ class Psion:
                     if not settings['files']:
                         raise Trouble("The web server isn't set to send files")
                     if 'd' not in wants:
-                        raise Trouble("This version of Pocket can't save files: there's a newer one")
+                        raise Trouble("This version of Psiren can't save files: there's a newer one")
                     for n, (count, folder, name, data) in enumerate(tab.file.wanted(m.group(2))):
                         self.add(ord('F'), struct.pack('<IIHH', len(data), zlib.crc32(data), n, count) + name.encode() + b'\0' + folder.encode() + b'\0')
                         for at in range(0, len(data), BLOCK):

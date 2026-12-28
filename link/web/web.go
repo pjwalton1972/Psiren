@@ -303,9 +303,9 @@ func (s *Server) Answer(ctx context.Context, id, wants, what string, more []stri
 		case t.file == nil || strconv.FormatUint(uint64(t.file.number), 10) != m[1]:
 			return gone
 		case !set.Files:
-			return Trouble("Kilobyte Pocket Link isn't set to send files")
+			return Trouble("Psiren Link isn't set to send files")
 		case !strings.Contains(wants, "d"):
-			return Trouble("This version of Pocket can't save files: there's a newer one")
+			return Trouble("This version of Psiren can't save files: there's a newer one")
 		}
 		if err := t.file.send(m[2], add); err != nil {
 			return err

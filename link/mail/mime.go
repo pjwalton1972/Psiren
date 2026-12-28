@@ -18,7 +18,7 @@ import (
 	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/encoding/htmlindex"
 
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/web"
 )
 
 type Trouble = web.Trouble

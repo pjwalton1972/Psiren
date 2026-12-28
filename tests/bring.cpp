@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Puts a folder on copies of some cards: bring CARD.img...
-#include "../pocket5mx/bring.h"
-#include "../pocket5mx/disks.h"
+#include "../system/bring.h"
+#include "../system/disks.h"
 #include <cstdio>
 #include <filesystem>
 #include <fstream>

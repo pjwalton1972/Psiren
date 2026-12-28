@@ -783,7 +783,7 @@ private:
         if (w == "quit") { leaving = 1; return; }
         if (w == "armbe") { haveEdited = false; tries = 0; type("TEXTSAVEO 8,\"@E\"\r*EDITOR\r"); mute(true); return; }
         if (w == "editor") { edit(); return; }
-        if (w == "help") { line(""); line("BBC BASIC on Kilobyte Pocket"); line("  CAT DELETE RENAME COPY TYPE SPOOL EXEC LOAD SAVE CDIR KEY FX TIME QUIT"); line("  HELP on its own is about BASIC's words"); return; }
+        if (w == "help") { line(""); line("BBC BASIC on Psiren"); line("  CAT DELETE RENAME COPY TYPE SPOOL EXEC LOAD SAVE CDIR KEY FX TIME QUIT"); line("  HELP on its own is about BASIC's words"); return; }
         for (const char* n : {"tv", "motor", "opt", "rmensure", "basic", "disc", "adfs", "disk", "tape", "card", "configure", "pointer", "shadow"}) if (w == n) return;
         fail(0xFE, "Bad command");
     }
@@ -938,7 +938,7 @@ private:
     void osByte(uint32_t a, uint32_t& x, uint32_t& y) {
         static uint8_t bytes[256];
         switch (a & 255) {
-            case 0: if (x == 0) fail(0xF7, "BBC BASIC on Kilobyte Pocket"); else x = 6; return;
+            case 0: if (x == 0) fail(0xF7, "BBC BASIC on Psiren"); else x = 6; return;
             case 4: { const uint32_t was = uint32_t(cursorKeys); cursorKeys = int(x); x = was; return; }
             case 15: case 21: keys.clear(); return;
             case 19: {

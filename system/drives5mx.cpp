@@ -53,15 +53,15 @@ bool floppySize(uint32_t n) { for (uint32_t s : {160, 180, 320, 360, 720, 1200, 
 void Drives::load(Fat& own) {
     std::string s, *to[2] = {&hard, &floppy};
     hard.clear(); floppy.clear(); fromFloppy = false;
-    if (!own.read("", "POCKET.DOS", s, 1024)) return;
+    if (!own.read("", "PSIREN.DOS", s, 1024)) return;
     int n = 0;
     for (char c : s) if (c == '\n') n++; else if (n < 2) *to[n] += c; else if (n == 2) fromFloppy = c == 'A';
 }
-bool Drives::keep(Fat& own) const { return own.write("", "POCKET.DOS", hard + "\n" + floppy + "\n" + (fromFloppy ? "A" : "C") + "\n", now().dos); }
+bool Drives::keep(Fat& own) const { return own.write("", "PSIREN.DOS", hard + "\n" + floppy + "\n" + (fromFloppy ? "A" : "C") + "\n", now().dos); }
 
 After drivesMenu(Fat& files, Drives& d) {
     enum { SWAP = 1, WHICH, NEW, AGAIN, HOME };
-    static const Item I[] = {{"Change the floppy\u2026", SWAP}, {"Which DOS\u2026", WHICH}, {"New hard disk\u2026", NEW}, {"Start DOS again", AGAIN}, {"Back to Pocket", HOME}};
+    static const Item I[] = {{"Change the floppy\u2026", SWAP}, {"Which DOS\u2026", WHICH}, {"New hard disk\u2026", NEW}, {"Start DOS again", AGAIN}, {"Back to Psiren", HOME}};
     const int k = menu(I, 5).key;
     const char* const how = "Put disk images (.img) in the DISKS folder on the card, with a computer or with Web.";
     switch (k) {

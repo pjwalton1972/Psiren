@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pete Walton
-"""Joins an emulated Psion to Kilobyte Pocket Link by the cable and then by WiFi, moves files both ways and opens a web page:
+"""Joins an emulated Psion to Psiren Link by the cable and then by WiFi, moves files both ways and opens a web page:
 link.py PSION MAKECARD LINK (the three programs)."""
 import hashlib, http.server, ipaddress, json, os, random, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, zipfile
 psion, makecard, link = (os.path.abspath(a) for a in sys.argv[1:4])
 assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
 os.chdir(tempfile.mkdtemp())
 random.seed(5)
-open('POCKET.EXE', 'wb').write(b'x')
-subprocess.run([makecard, assets + '/freedos.img', 'POCKET.EXE', 'POCKET.EXE', '10+30', 'card.img'], check=True)
+open('PSIREN.EXE', 'wb').write(b'x')
+subprocess.run([makecard, assets + '/freedos.img', 'PSIREN.EXE', 'PSIREN.EXE', '10+30', 'card.img'], check=True)
 scribble = [w for _ in range(60) for w in ('tap', str(60 + random.randrange(500)), str(95 + random.randrange(80)))]
 
-# A newer Pocket than any, from here. (It's never started, so it needn't be one.)
+# A newer Psiren than any, from here. (It's never started, so it needn't be one.)
 MADE = '2099-01-02 03:04'
 exe, ldd = (b'0' * 16 + b'EPOC' + random.randbytes(k) for k in (400, 300000))
 ldd += b'KBBUILT ' + MADE.encode() + b'\0'
 os.mkdir('newest')
-with zipfile.ZipFile('newest/Pocket-for-5mx.zip', 'w', zipfile.ZIP_DEFLATED) as z: z.writestr('POCKET.EXE', exe); z.writestr('POCKET.LDD', ldd)
-open('newest/Pocket-for-5mx.txt', 'w').write(MADE + ' ' + hashlib.sha256(open('newest/Pocket-for-5mx.zip', 'rb').read()).hexdigest() + '\n')
+with zipfile.ZipFile('newest/Psiren-for-5mx.zip', 'w', zipfile.ZIP_DEFLATED) as z: z.writestr('PSIREN.EXE', exe); z.writestr('PSIREN.LDD', ldd)
+open('newest/Psiren-for-5mx.txt', 'w').write(MADE + ' ' + hashlib.sha256(open('newest/Psiren-for-5mx.zip', 'rb').read()).hexdigest() + '\n')
 class Newest(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a): super().__init__(*a, directory='newest')
     def log_message(self, *a): pass
@@ -26,7 +26,7 @@ there = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Newest)
 threading.Thread(target=there.serve_forever, daemon=True).start()
 
 def emulated(way, *steps):
-    return subprocess.Popen([psion, '-', *way, 'image', 'card.img', 'run', '100', 'clock', '1798222000', 'start', assets + '/pocket5mx.img', '0x20000', 'run', '60',
+    return subprocess.Popen([psion, '-', *way, 'image', 'card.img', 'run', '100', 'clock', '1798222000', 'start', assets + '/psiren.img', '0x20000', 'run', '60',
         'tap', '132', '175', 'run', '40', *steps, 'run', '6000', 'key', '0x26', 'run', '200', 'eject'], stdout=subprocess.DEVNULL)
 
 def api(what, body=None, method='POST'):
@@ -34,7 +34,7 @@ def api(what, body=None, method='POST'):
         data=None if method == 'GET' else body if isinstance(body, bytes) else json.dumps(body or {}).encode())
     return json.load(urllib.request.urlopen(r, timeout=120))
 
-def care(p):                                 # backing it up, putting it back, and a newer Pocket
+def care(p):                                 # backing it up, putting it back, and a newer Psiren
     put = lambda name, d: api('put?' + urllib.parse.urlencode({'path': name, 'when': 1700000000000}), d, 'PUT')
     text = b'Some words, over and over. ' * 3000
     api('folder', {'path': 'KEEP'}); put('KEEP/words.txt', text); put('KEEP/con.dat', b'x' * 600)
@@ -101,7 +101,7 @@ def web(way):
     threading.Thread(target=h.serve_forever, daemon=True).start()
     api('web', {'Web': api('state?seen=-1', method='GET')['web'] | {'home': True}})
     was = Page.seen
-    p = subprocess.Popen([psion, '-', *way, 'image', 'card.img', 'run', '100', 'clock', '1798222000', 'start', assets + '/pocket5mx.img', '0x20000', 'run', '100',
+    p = subprocess.Popen([psion, '-', *way, 'image', 'card.img', 'run', '100', 'clock', '1798222000', 'start', assets + '/psiren.img', '0x20000', 'run', '100',
         'tap', '200', '150', 'run', '60', 'ppm', 'before.ppm', 'type', f'{at}:{h.server_port}/\n', 'run', '2000', 'ppm', 'after.ppm', 'key', '0x26', 'run', '60', 'eject'], stdout=subprocess.DEVNULL)
     if way[0] == 'cable':
         time.sleep(.5); api('serial', {'port': ''}); api('serial', {'port': os.path.abspath('port')})
@@ -118,7 +118,7 @@ try:
     api('serial', {'port': os.path.abspath('port')})
     try_it(p, 'cable')
     assert p.wait(300) == 0                  # it keeps its card as it goes, and it knows how to call by now
-    b = open('card.img', 'rb').read(); assert ldd[-512:].rstrip(b'\0') in b and exe in b, 'the new Pocket is on the card'
+    b = open('card.img', 'rb').read(); assert ldd[-512:].rstrip(b'\0') in b and exe in b, 'the new Psiren is on the card'
     web(['cable', os.path.abspath('port')])
     p = emulated(['modem'], 'tap', '200', '48')
     try_it(p, 'WiFi')

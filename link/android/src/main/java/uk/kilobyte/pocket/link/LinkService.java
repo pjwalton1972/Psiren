@@ -49,7 +49,7 @@ import org.json.JSONObject;
 
 /** Runs Link itself, which is the same program as a computer's, and gives it what Android won't: the USB adapter and a browser. */
 public final class LinkService extends Service {
-    private static final String TAG = "PocketLink", ALLOW = "uk.kilobyte.pocket.link.ALLOW", QUIT = "uk.kilobyte.pocket.link.QUIT";
+    private static final String TAG = "PsirenLink", ALLOW = "uk.kilobyte.pocket.link.ALLOW", QUIT = "uk.kilobyte.pocket.link.QUIT";
     static String url;                               // the window's, once it's running
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -70,7 +70,7 @@ public final class LinkService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         usb = (UsbManager) getSystemService(USB_SERVICE);
-        awake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PocketLink:cable");
+        awake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PsirenLink:cable");
         awake.setReferenceCounted(false);
         NotificationManager n = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationChannel c = new NotificationChannel("running", "While it's running", NotificationManager.IMPORTANCE_LOW);
@@ -78,7 +78,7 @@ public final class LinkService extends Service {
         n.createNotificationChannel(c);
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, LinkActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent quit = PendingIntent.getService(this, 1, new Intent(this, LinkService.class).setAction(QUIT), PendingIntent.FLAG_IMMUTABLE);
-        Notification b = new Notification.Builder(this, "running").setSmallIcon(R.drawable.ic_running).setContentTitle("Kilobyte Pocket Link is running").setContentText("Psions can connect to this phone")
+        Notification b = new Notification.Builder(this, "running").setSmallIcon(R.drawable.ic_running).setContentTitle("Psiren Link is running").setContentText("Psions can connect to this phone")
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Quit", quit).build()).build();
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, b, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE); else startForeground(1, b);
         IntentFilter f = new IntentFilter(ALLOW);
@@ -100,11 +100,12 @@ public final class LinkService extends Service {
 
     private void start() {
         socket = new File(getCacheDir(), "s");
-        File saves = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Kilobyte Pocket");
+        File saves = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Psiren"), was = new File(saves.getParentFile(), "Kilobyte Pocket");
+        if (was.isDirectory() && !saves.exists() && !was.renameTo(saves)) Log.w(TAG, "The older folder stays where it was");
         if (!saves.isDirectory() && !saves.mkdirs()) { File d = getExternalFilesDir(null); saves = new File(d != null ? d : getFilesDir(), "From the Psion"); }
         String name = android.provider.Settings.Global.getString(getContentResolver(), "device_name");
         if (name == null || name.isEmpty()) name = Build.MODEL;
-        ProcessBuilder b = new ProcessBuilder(getApplicationInfo().nativeLibraryDir + "/libpocketlink.so", "-phone", socket.getPath(), "-data", new File(getFilesDir(), "link").getPath(), "-saves", saves.getPath(), "-name", name);
+        ProcessBuilder b = new ProcessBuilder(getApplicationInfo().nativeLibraryDir + "/libpsirenlink.so", "-phone", socket.getPath(), "-data", new File(getFilesDir(), "link").getPath(), "-saves", saves.getPath(), "-name", name);
         b.environment().put("HOME", getFilesDir().getPath());
         b.environment().put("TMPDIR", getCacheDir().getPath());
         try { link = b.start(); } catch (IOException e) { Log.e(TAG, "It won't start", e); stopSelf(); return; }

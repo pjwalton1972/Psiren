@@ -372,7 +372,7 @@ private:
             {"SEEKEOF", bSeekEof}, {"SEEKEOLN", bSeekEoln}, {"BLOCKREAD", bBlockRead}, {"BLOCKWRITE", bBlockWrite}, {"GETMEM", bGetMem}, {"FREEMEM", bFreeMem}, {"RANDOM", bRandom}, {"INSERT", bInsert}, {"PI", bPi}, {"FAIL", bFail}, {"TYPEOF", bTypeOf}, {"SETTEXTBUF", bSetTextBuf}, {"ASSIGNED", bAssigned}, {"BREAK", bBreak},
             {"CONTINUE", bContinue}, {"HIGH", bHigh}, {"LOW", bLow}, {"INCLUDE", bInclude}, {"EXCLUDE", bExclude}, {"SEG", bSeg}, {"OFS", bOfs}, {"MEM", bPcOnly}, {"MEMW", bPcOnly}, {"MEML", bPcOnly}, {"PORT", bPcOnly}, {"PORTW", bPcOnly}, {"PTR", bPcOnly}, {"INTR", bPcOnly}, {"MSDOS", bPcOnly}, {"CSEG", bPcOnly}, {"DSEG", bPcOnly}, {"SSEG", bPcOnly}, {"SPTR", bPcOnly}};
         for (auto& x : B) declare(x.n, BUILTIN, tVoid)->v = x.b;
-        defines = {"POCKET", "VER55", "CPUARM", "CPU32"};
+        defines = {"PSIREN", "POCKET", "VER55", "CPUARM", "CPU32"};
         stubs();
         // The system's own unit, and then anything else that's declared is on top of it.
         systemUnit(SYSTEM_UNIT, 0);
@@ -652,7 +652,7 @@ bool compile(const std::string& name, const std::string& source, Program& p, Mis
 std::vector<Seen> look(const Program& p, const Place& at, std::string& where) { return p.notes ? static_cast<Compiler*>(p.notes.get())->look(at, where) : std::vector<Seen>(); }
 uint32_t version() {
     uint32_t h = 2166136261u;
-    for (const char* t : {SYSTEM_UNIT, CRT_UNIT, DOS_UNIT, GRAPH_UNIT, POCKET_UNIT,
+    for (const char* t : {SYSTEM_UNIT, CRT_UNIT, DOS_UNIT, GRAPH_UNIT, PSIREN_UNIT,
 #define R(x) #x,
 #include "calls.inc"
 #undef R

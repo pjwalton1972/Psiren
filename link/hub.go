@@ -21,14 +21,14 @@ import (
 
 	"go.bug.st/serial"
 
-	"kilobyte.uk/pocketlink/mail"
-	"kilobyte.uk/pocketlink/modem"
-	"kilobyte.uk/pocketlink/organiser"
-	"kilobyte.uk/pocketlink/phone"
-	"kilobyte.uk/pocketlink/psion"
-	"kilobyte.uk/pocketlink/tunnel"
-	"kilobyte.uk/pocketlink/web"
-	"kilobyte.uk/pocketlink/wire"
+	"kilobyte.uk/psirenlink/mail"
+	"kilobyte.uk/psirenlink/modem"
+	"kilobyte.uk/psirenlink/organiser"
+	"kilobyte.uk/psirenlink/phone"
+	"kilobyte.uk/psirenlink/psion"
+	"kilobyte.uk/psirenlink/tunnel"
+	"kilobyte.uk/psirenlink/web"
+	"kilobyte.uk/psirenlink/wire"
 )
 
 const (
@@ -650,7 +650,7 @@ func (h *Hub) found(s *wire.Stream, way string) {
 	h.psion, h.way, h.info, h.speaks = p, way, info, speaks
 	h.changed()
 	h.mu.Unlock()
-	if info.Pocket != "" {
+	if info.Psiren != "" {
 		go h.lookForNewest()
 	}
 	if auto, _ := h.dates.Wanted(s.Who); auto {
@@ -726,7 +726,7 @@ func (h *Hub) organise(ctx context.Context, p *psion.Psion, sure bool) (*organis
 	}
 	defer func() { h.mu.Lock(); h.tidying = false; h.changed(); h.mu.Unlock() }()
 	if speaks < 2 {
-		return nil, errors.New("The Psion needs the newest Kilobyte Pocket for that")
+		return nil, errors.New("The Psion needs the newest Psiren for that")
 	}
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()

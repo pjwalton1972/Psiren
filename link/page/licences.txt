@@ -1,5 +1,5 @@
-Kilobyte Pocket Link, copyright 2026 Pete Walton, is free software under the GNU General Public License, version 3 or later:
-https://github.com/pjwalton1972/KilobytePocket
+Psiren Link, copyright 2026 Pete Walton, is free software under the GNU General Public License, version 3 or later:
+https://github.com/pjwalton1972/Psiren
 
 It has these in it as well.
 

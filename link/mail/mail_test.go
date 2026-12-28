@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/web"
 )
 
 func is(t *testing.T, what string, got, want any) {

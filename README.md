@@ -1,102 +1,27 @@
-# Kilobyte Pocket
+# Psiren
 
-An emulator for pocket-sized computers, from the maker of [Kilobyte](https://github.com/pjwalton1972/Kilobyte).
-So far: the **HP 200LX** (1994), the **Psion Series 5mx** (1999) and the **HP Jornada 720** (2000).
+A new system for the **Psion Series 5mx**, the pocket computer from 1999. It runs on the bare machine, with no EPOC under it: notes, a diary, contacts,
+a word processor, a spreadsheet, email, the web, SSH, BBC BASIC, Pascal, a BBC Micro, text adventures and DOS.
 
-Download `KilobytePocket.apk` from the [latest build](https://github.com/pjwalton1972/KilobytePocket/releases/tag/latest).
+**It hasn't been tried on a real 5mx yet.** You can use it without one, in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
 
-## The HP 200LX
-
-It works now as a pocket DOS PC: the 80186 at 7.91 MHz, 640K, the CGA-style LCD in four greys, the timer, the
-speaker and the drives. It starts with our own BIOS and FreeDOS, so nothing else is needed. HP's own programs (the
-Filer, 1-2-3, the calculator and so on) are in the 200LX's ROM, which can't be used yet. HP's graphics calls (INT 5Fh)
-are there, so programs written for the 200LX itself can run.
-
-- **C:** is a 10 MB internal drive with FreeDOS on it.
-- **A:** is the card. Open a DOS program, a zip, a whole folder or a floppy image, and it becomes a card. Anything
-  too big for a floppy goes in **D:** instead.
-
-Drives are kept in `KilobytePocket/HP 200LX` on the device. Your original files are never changed.
-
-On a dual-screen handheld the LCD is on one screen and the keyboard on the other. On a phone, the keyboard is below.
-Tap Shift, Ctrl, Alt or Fn to use it with the next key, or hold it.
-
-| Key | Does |
+| Download | |
 |---|---|
-| ON, or Android's Back | The menu |
-| Fn + space | Zoom: 80, 53 or 40 columns, following the cursor. Drag the screen to look around |
-| Fn + `+` | Pastes text from Android |
-| Fn + `,` or `.` | Types the date or time |
-| MENU | Alt |
-| Shift + 0 | Caps Lock |
+| [Psiren](https://github.com/pjwalton1972/Psiren/releases/tag/latest) | `Psiren-for-5mx.zip`, for a real Series 5mx |
+| [Psiren Link](https://github.com/pjwalton1972/Psiren/releases/tag/link) | For your computer or Android phone: files, web pages, email and calendars for the Psion |
 
-A real keyboard works too. On a gamepad: D-pad for the arrows, A Enter, B Esc, X space, Y Tab, L1 and R1 Page Up
-and Page Down, Select zoom, Start the menu.
+It was called *Pocket for the 5mx* until December 2026, when it was part of Kilobyte Pocket. Cards, programs, pairings and Link's settings from then go on working. Psiren isn't connected with Psion.
 
-## The HP Jornada 720
+## What's in it
 
-The whole handheld PC: the 206 MHz StrongARM, 32 MB of memory, the 640x240 colour touchscreen, the keyboard and the
-sound. It runs Windows CE (Handheld PC 2000) and the programs in its ROM: Pocket Office, Internet Explorer, Media
-Player and HP's own.
-
-The ROM is HP's and Microsoft's, so it isn't included, and **you need to supply the 32 MB one from a Jornada 720**, as a
-`.bin` or in a zip. If the 256-byte settings chip (EEPROM) is with it, that's used too. Choose *Computer* in the menu,
-then *HP Jornada 720*. It looks in Downloads and `KilobytePocket`, or you can browse for it.
-
-- Your finger is the pen. Tap an icon twice to open it.
-- The row of pictures on the keyboard opens the main programs. The **on/off** key or Android's Back opens our menu.
-- Its memory is kept when you leave, in `KilobytePocket/HP Jornada 720`, so it carries on where it was.
-- On a gamepad, Select is the Windows key; the rest is as above.
-
-- **Cards:** open any file, zip, folder or card image and it goes in the CompactFlash slot; Windows calls it *Storage
-  Card*. To install a program, open its `.cab` or its Windows CE (StrongARM) `.exe`, then run it from there.
-- *New blank card* gives you 32 MB to save on, and *Copy the card's files to this device* gets them back.
-
-Not done yet: the PC Card slot, the network, and the serial and infrared ports.
-
-## The Psion Series 5mx
-
-All of it: the 36 MHz ARM710T, 16 MB of memory, the 640x240 touchscreen in sixteen greys, the icons printed round it,
-the keyboard, the sound and the CompactFlash slot. It runs EPOC Release 5 and everything in its ROM: Word, Sheet,
-Contacts, Agenda, Email, Calc, Jotter, Sketch, Data, Record, Time, Program (OPL) and Bombs.
-
-The ROM is Psion's, so it isn't included, and **you need to supply one from a Series 5mx** (10 or 16 MB), as a `.bin` or
-in a zip. An Ericsson MC218's works too. Choose *Computer* in the menu, then *Psion Series 5mx*. The first start takes
-about half a minute.
-
-- Your finger is the pen, on the screen and on the icons at the left and along the bottom.
-- The small orange key beside Q, or Android's Back, opens our menu. Tap Shift, Ctrl or Fn to use it with the next key.
-- A card is drive **D**. They work as they do on the Jornada.
-- It switches itself off when it's left alone, as the real one does. Esc or a tap wakes it.
-- On a gamepad, Select is the Menu key.
-
-Not done yet: the microphone and the infrared port.
-
-### The internet
-
-There's a pretend WiFi modem in the 5mx's serial port, which uses this device's own connection (*WiFi modem* in the menu
-turns it off). EPOC's own programs can dial with it:
-
-1. In *System*, press Ctrl+L and set *Remote link* to *Off*. It starts as *Cable*, which keeps the port to itself.
-2. In the *Control panel*, open *Modems* and *Dialling* in turn and choose *OK* in each: the usual settings will do.
-3. Open *Internet* there, choose *New* and then *OK*. Turn off *Use "smart" dialling*, and type `777` as the number. In *Account*,
-   turn off *Manual login* and put anything as the name and the password. Then *Done*, and *OK*.
-
-The *Email* program has fetched mail like this. It's from 1999, though, and can't do the secure connections that nearly every
-mail service and website needs now. The *Comms* program can call a server directly: *Set up* and *OK*, then
-`ATDTexample.com:23`. For real 5mxs there are WiFi modems which do the same.
-
-## Pocket for the 5mx: our own system for a real one
-
-`pocket5mx` is the other way round: a small system that runs on a bare Series 5mx, with no EPOC under it. It has a home screen of two pages (tap the arrow, or go off the edge with the arrow keys),
-**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, **email**, **BBC BASIC**, **Pascal**, a **BBC Micro**, **adventures**, the **web**, a **terminal** for SSH, telnet and serial, and **DOS**, which is the 200LX's hardware and BIOS
-from here with a PC processor written in ARM code, and FreeDOS. **It hasn't been tried on a real 5mx yet.** You can use it without one: choose
-*Pocket for the 5mx* in the app's computers. It needs no ROM.
+There's a home screen of two pages (tap the arrow, or go off the edge with the arrow keys),
+**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, **email**, **BBC BASIC**, **Pascal**, a **BBC Micro**,
+**text adventures**, the **web**, a **terminal** for SSH, telnet and serial, and **DOS**: a 200LX of its own, with a PC processor written in ARM code, and FreeDOS.
 
 The diary is one iCalendar file, `DIARY\DIARY.ICS`, so other calendars can import it, and an `.ics` exported from one can be put there instead. Whatever
 it doesn't understand in one is kept. Entries with a time zone or more complicated repeats are shown but can't be changed, only deleted, and times in UTC are
 shown as the time in Britain. Contacts are one vCard file in the same way, `CONTACTS\CONTACTS.VCF`, of up to 512 KB, and files from Android phones and iPhones can be read. An entry can have an alarm, which rings in Notes, in DOS and when the 5mx is switched off: for a minute, and again
-every five minutes for half an hour if nobody answers. (In the app, it only rings while the app is open.)
+every five minutes for half an hour if nobody answers. (In Kilobyte Pocket, it only rings while that's open.)
 
 ### Words
 
@@ -171,15 +96,15 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
   none of the text in it. *Programs* on the home screen can have shortcuts to either.
 * **Units**: `Crt`, on a screen of 80 by 25 with its colours as greys, `Dos`, and your own, which are looked for beside the program and then in `PASCAL`.
 * **`Graph`** draws on 640 by 240 with all of Turbo Pascal's lines, shapes, fills and letters, though every font but the first is a bigger version of it. It needs no `.BGI` file. Ask it for `GetMaxX` and `GetMaxY`, as nothing's 480 dots high here.
-* **`Pocket`** is for programs that look like Pocket's own: its letters, boxes, menus, questions and the pen. `WaitEvent` stops the processor until there's something to do, which is kind to the battery. It has `WaitEvent`, `GetEvent`, `FillBox`,
+* **`Psiren`** (which was `Pocket`, and still answers to that) is for programs that look like Psiren's own: its letters, boxes, menus, questions and the pen. `WaitEvent` stops the processor until there's something to do, which is kind to the battery. It has `WaitEvent`, `GetEvent`, `FillBox`,
   `FrameBox`, `InvertBox`, `Dot`, `DrawText`, `TextWide`, `TitleBar`, `FootNote`, `Ask`, `Menu`, `AskWords`, `SetClip`, `GetClip` and `Mains`: `Taps`, which is there to begin with, uses most of them, and
-  [prelude.inc](pocket5mx/pascal/prelude.inc) has what each is given.
+  [prelude.inc](system/pascal/prelude.inc) has what each is given.
 * **What's different**: a `Real` is 8 bytes and so is a `Double`, so files of records from a PC may not match. Sums are done in 32 bits, though an `Integer` is still 16. Pointers are 4 bytes and there's no 64 KB limit on
-  anything. Arrays are checked unless there's a `{$R-}`. What's only for a PC (`asm`, `inline`, `Mem`, `Port`, `Intr`) isn't there. `POCKET` is defined, for `{$IFDEF POCKET}`.
+  anything. Arrays are checked unless there's a `{$R-}`. What's only for a PC (`asm`, `inline`, `Mem`, `Port`, `Intr`) isn't there. `PSIREN` is defined, for `{$IFDEF PSIREN}`.
 
 ### RetroBeeb Mini
 
-*RetroBeeb Mini* is a BBC Micro: a Model B with 32 KB, BASIC II and Acorn's 1770 disc system, and its ROMs come with Pocket. Its 6502 is written in ARM code. In the emulator, which counts the
+*RetroBeeb Mini* is a BBC Micro: a Model B with 32 KB, BASIC II and Acorn's 1770 disc system, and its ROMs come with Psiren. Its 6502 is written in ARM code. In the emulator, which counts the
 5mx's own clocks, Elite runs at full speed with some to spare, split screen and all. **How it does on a real one isn't known yet.**
 
 Put discs (`.ssd` and `.dsd`) in `BEEB` on the card. Choosing one starts it as Shift and Break would, and leaving keeps everything as it was for next time. The Menu key has the rest:
@@ -220,12 +145,12 @@ There's no cassette, joystick, printer, second processor or sideways RAM, and a 
 It opens the page in Chromium and sends the Psion only what it can use, usually a few KB, down the serial cable by way of a WiFi modem. In the
 app the modem is a pretend one, so there's nothing to buy.
 
-**The easy way** is [Kilobyte Pocket Link](#kilobyte-pocket-link), on a computer that you use anyway. Join the Psion to it once, with *Link* on the home screen, and Web and Email
+**The easy way** is [Psiren Link](#psiren-link), on a computer that you use anyway. Join the Psion to it once, with *Link* on the home screen, and Web and Email
 work whenever it's running, by the cable or by WiFi. It needs Chrome, Edge or Chromium.
 
 **The server** does the same without a computer being left on for it, and is for Debian 12 or later: a small virtual machine will do, with 2 GB of memory or more. As root:
 
-    wget -qO- https://raw.githubusercontent.com/pjwalton1972/KilobytePocket/main/server/install.sh | sh
+    wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/install.sh | sh
 
 It installs Debian's Chromium and starts by itself from then on. It ends by saying where its settings page is and the password for that, and gives you a
 **pairing code**. On the Psion, choose *Link*, *Connections*, *Add another*, and put the server's address and the code. That's only needed once. Run it again to bring
@@ -251,9 +176,9 @@ the list. Enter on one uses it for everything. Web and Email go along with that 
 
 **Searching** tries one place after another until one answers, and says where the results came from. In order, unless you choose another to go first in the *Web* tab of Link or on the server's settings page:
 
-* **[SearXNG](https://github.com/searxng/searxng)**, if you have your own. It asks many search engines at once. This puts it on a Debian machine, set up for Pocket (as root, and the server above is told about it if it's there):
+* **[SearXNG](https://github.com/searxng/searxng)**, if you have your own. It asks many search engines at once. This puts it on a Debian machine, set up for Psiren (as root, and the server above is told about it if it's there):
 
-      wget -qO- https://raw.githubusercontent.com/pjwalton1972/KilobytePocket/main/server/searxng.sh | sh
+      wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/searxng.sh | sh
 
 * **Brave Search**, if you give it a key of yours. Some searches each month are covered by its credit, and more cost money.
 * **[FrogFind](http://frogfind.com)**, which is made for old computers and gets its results from DuckDuckGo, when that lets it.
@@ -267,7 +192,7 @@ One that doesn't answer is left alone for ten minutes. What's found is remembere
 Files of up to 1 MB can be downloaded, to `DOWNLOAD` on the card, where DOS can run them and EPOC can find them. The server looks inside a zip, so that you can have
 what's in it, in a folder, or just one of its files. Names are cut to fit DOS, and nothing that's there already is written over. A megabyte takes about a minute and a half.
 
-**A real WiFi modem** (a WiRSa, say) needs to be on your WiFi, at 115200 baud, and a null modem adapter between it and Psion's own cable. If it's at another speed, Pocket tries
+**A real WiFi modem** (a WiRSa, say) needs to be on your WiFi, at 115200 baud, and a null modem adapter between it and Psion's own cable. If it's at another speed, Psiren tries
 to set it. None of this has been tried with a real one yet.
 
 ### Email
@@ -325,7 +250,7 @@ The SSH here is our own, and new: it's been tested against OpenSSH and Dropbear,
 
 ### DOS online
 
-DOS has a serial port, COM1, on the 5mx and on the 200LX in the app. Two things use it, and it's only on while they do:
+DOS has a serial port, COM1. Two things use it, and it's only on while they do:
 
 - **`TERM`** is a small terminal for bulletin boards and the like: `ATDTexample.com:23` calls one, and Alt+X leaves. (Alt is *Menu* on a 5mx.) It knows ANSI's
   colours and positions. `TERM 9600` is for something slower.
@@ -336,18 +261,18 @@ DOS has a serial port, COM1, on the 5mx and on the 200LX in the app. Two things 
 It's made for the batteries. In the emulator the 5mx's processor is stopped for 99.9% of the time while you read, about 99% while you type and about 90%
 at DOS's prompt, and it switches itself off after three minutes alone. DOS runs a small test program about one and a half times as fast as a 200LX.
 
-Pocket has the first 10 MB of the card to itself, and your files have the rest. The first time it starts from a new card it offers to get the rest ready: FAT16, or
-FAT32 on cards over 2 GB, up to 8 GB. Cards from before there were two parts go on working as they were, and Pocket offers them the same if there's space left on them; *Set up* has it too.
-EPOC shows both, as D: and E:, or just Pocket's if the other is FAT32. DOS only sees the part with your files. That's guarded as well: FORMAT, FDISK and anything else that tries to write over how the card is laid out is refused, and can't write anything more until DOS is started again.
+Psiren has the first 10 MB of the card to itself, and your files have the rest. The first time it starts from a new card it offers to get the rest ready: FAT16, or
+FAT32 on cards over 2 GB, up to 8 GB. Cards from before there were two parts go on working as they were, and Psiren offers them the same if there's space left on them; *Set up* has it too.
+EPOC shows both, as D: and E:, or just Psiren's if the other is FAT32. DOS only sees the part with your files. That's guarded as well: FORMAT, FDISK and anything else that tries to write over how the card is laid out is refused, and can't write anything more until DOS is started again.
 
 **Your own DOS:** FreeDOS is what's there to begin with, with your files as C:. Menu and Enter, in DOS, has the rest. *New hard disk* makes a disk that's really a file in the card's DISKS folder, which can be
 formatted, divided and generally mistreated without harm to anything else. Put images of your DOS's floppies in the DISKS folder, start from the first, and change them from the
 same menu while it sets itself up. Then C: is that disk and D: is your files. *Which DOS* changes between them. Images made elsewhere work too. It should suit DOS up to 6.22, but it has only been tried with
 FreeDOS's own; Windows 95's needs a 386. MS-DOS and PC DOS can't see FAT32, so choose *Only 2 GB* when the card is made ready if you want D: in those.
 
-To put it on a real 5mx, write `Pocket card.img` to a CompactFlash card (this wipes the card), open the card on the Psion's
-System screen and tap `POCKET.EXE`. **It takes over the whole machine, so everything on the Psion's C: is lost**; copy what you
-want to keep to another card first. The reset button brings EPOC back. `POCKET.LDD` is a device driver as far as EPOC knows, and takes over
+To put it on a real 5mx, write `Psiren card.img` to a CompactFlash card (this wipes the card), open the card on the Psion's
+System screen and tap `PSIREN.EXE`. **It takes over the whole machine, so everything on the Psion's C: is lost**; copy what you
+want to keep to another card first. The reset button brings EPOC back. `PSIREN.LDD` is a device driver as far as EPOC knows, and takes over
 when EPOC sets it up. In the emulator that works with every Series 5mx, 5mx PRO and MC218 ROM tried that starts here at all (14 versions).
 
 | | |
@@ -357,70 +282,51 @@ when EPOC sets it up. In the emulator that works with every Series 5mx, 5mx PRO 
 | Contacts | Type to find someone, by name, company or number. Enter changes them, Ctrl+N adds someone |
 | Calculator | Type a sum and press Enter: `12.50*3+20%`, `sqrt(2)`, `2 pi`, `sin 30`. Up brings one back, and `ans` is the last answer |
 | Diary | *Agenda*, printed under the screen, opens it. Type to add something: `10:30 Dentist` and `10:30-11:15 Dentist` both work. Enter opens a day or changes an entry, Ctrl+D deletes, Ctrl+T is today, and Fn with up and down is a week or a month |
-| Link | Beside *Set up*. Joins it to [Kilobyte Pocket Link](#kilobyte-pocket-link) on a computer, by the cable or by WiFi. Tab changes which |
+| Link | Beside *Set up*. Joins it to [Psiren Link](#psiren-link) on a computer, by the cable or by WiFi. Tab changes which |
 | Programs | Shortcuts to DOS programs, BBC discs, adventures, and programs that you've written in BASIC or Pascal. Menu adds one, and a tap or Enter runs it |
 | DOS | Menu and a number: F1 to F10. Menu and Enter: disks, floppies and other kinds of DOS. Menu and Esc: home |
 
-`pocket5mx/build.sh OUT` makes it all (with `arm-none-eabi-g++`), in `OUT.files`; add `app` to put it in the app as well. `build/psion - image CARD.img run 100
+`system/build.sh OUT` makes it all (with `arm-none-eabi-g++`), in `OUT.files`, and with `app` after that, it goes in `assets` to be released. `build/psion - image CARD.img run 100
 start OUT 0x20000 run 60 ppm OUT.ppm` runs it with no window. `build/core86` compares its processor with the one the 200LX uses, a random instruction at a time.
 
-## Kilobyte Pocket Link
+## Psiren Link
 
-For Windows, Mac, Linux (and Raspberry Pi) and Android phones: it joins a Psion that's running Pocket to your computer or phone, by the serial cable or by WiFi. It looks after the files on it, gets it web pages and email, and keeps its diary and contacts the same as online ones.
-[Download it here](https://github.com/pjwalton1972/KilobytePocket/releases/tag/link). Drag files and folders in, save what's on the Psion to *Downloads*, rename, delete, and set its clock.
+For Windows, Mac, Linux (and Raspberry Pi) and Android phones: it joins a Psion that's running Psiren to your computer or phone, by the serial cable or by WiFi. It looks after the files on it, gets it web pages and email, and keeps its diary and contacts the same as online ones.
+[Download it here](https://github.com/pjwalton1972/Psiren/releases/tag/link). Drag files and folders in, save what's on the Psion to *Downloads*, rename, delete, and set its clock.
 
 - **By cable:** choose the port in Link, then *Link* and *Cable* on the Psion. There's nothing to set up, and it pairs them for WiFi too.
 - **By WiFi:** with a WiFi modem on the Psion, choose *Link* and *WiFi* there, and type the address that Link shows. The first time it needs a code, unless they've been joined by cable.
 - **Web and Email** on the Psion need nothing more while Link's running: *Keep running when this window's closed* in its settings helps. Each has a page in Link for its settings, and email accounts are added there. The passwords stay on the computer, in a file that isn't encrypted but is only for you, and the Psion never has them.
 - **Diary and contacts** can be kept the same as calendars and address books online, by CalDAV and CardDAV: your own server's, iCloud's, Google's or Yahoo's (which has no contacts). Add them on Link's *Diary* page. It's done whenever the Psion connects with *Link*, or with *Sync now*. What's changed in either place is changed in the other, and if both have changed the same thing you get both. Entries that were over 60 days ago aren't put on the Psion, photos stay online, and invitations with other people in them can only be changed online. If a lot would be deleted, it asks first. Those with a repeat that the Psion can't change are shown there, but can only be deleted.
-- **Back up** copies the card to *Backups*, in the same folder as what you save from it. *Latest* there is the card as it is, in ordinary files, and only what's changed is copied the next time. What a file was before, or one that's been deleted, goes in *Earlier*, which has the last 20 times. *Put it back* fills in what's missing, or puts everything back over what's there, on the same card or a new one. It leaves out Pocket itself and its settings, which have the pairings in them, and the private SSH key.
-- **A newer Pocket** is offered when there is one, and *Update it* puts it on the card in a few minutes, without touching your files. The one that's there stays in use until all of the new one has arrived and been read back. Then press the Psion's reset button, and start it as usual. If the new one won't start, the old one's there as `POCKET.OLD`: in EPOC or on a computer, delete `POCKET.LDD` and give that its name.
+- **Back up** copies the card to *Backups*, in the same folder as what you save from it. *Latest* there is the card as it is, in ordinary files, and only what's changed is copied the next time. What a file was before, or one that's been deleted, goes in *Earlier*, which has the last 20 times. *Put it back* fills in what's missing, or puts everything back over what's there, on the same card or a new one. It leaves out Psiren itself and its settings, which have the pairings in them, and the private SSH key.
+- **A newer Psiren** is offered when there is one, and *Update it* puts it on the card in a few minutes, without touching your files. The one that's there stays in use until all of the new one has arrived and been read back. Then press the Psion's reset button, and start it as usual. If the new one won't start, the old one's there as `PSIREN.OLD`: in EPOC or on a computer, delete `PSIREN.LDD` and give that its name.
 - **Terminal and DOS** can get to the internet by the cable too, as Link is a modem for whatever's on it: choose SSH or Telnet in Terminal, or type `NET` in DOS, and it's as if there were a WiFi modem. It can be turned off in Link's settings.
 - **From outside your home**, turn that on in its settings and have your router forward port 7755 to the computer. On the Psion, put your home's address in Link's menu.
 - What passes between them is encrypted, and only Psions that are paired can connect. A file on the card is only replaced once all of the new one has arrived and been checked.
 - It uses Chrome, Edge or Chromium for its window, or a page in whatever browser there is. Web pages for the Psion do need one of those three.
 - On a Mac, the first time, it has to be allowed in *System Settings, Privacy & Security*, as it isn't signed yet. Windows may ask too: *More info*, then *Run anyway*.
-- **On an Android phone** (9 or later) it's an app, which carries on in the background, with a notification, until you choose *Quit*. For the cable it needs a USB serial adapter: FTDI, CP210x, PL2303, CH340 and most others will do. *Web* and *Email* then go by the phone's WiFi or mobile network, so there's no need for a WiFi modem. A WiFi modem can join the phone's hotspot instead. Web pages use the phone's own browser parts (Android System WebView), which keep one Psion's cookies at a time. Files from the Psion go in *Download/Kilobyte Pocket*.
+- **On an Android phone** (9 or later) it's an app, which carries on in the background, with a notification, until you choose *Quit*. For the cable it needs a USB serial adapter: FTDI, CP210x, PL2303, CH340 and most others will do. *Web* and *Email* then go by the phone's WiFi or mobile network, so there's no need for a WiFi modem. A WiFi modem can join the phone's hotspot instead. Web pages use the phone's own browser parts (Android System WebView), which keep one Psion's cookies at a time. Files from the Psion go in *Download/Psiren*.
 - On Linux, if the port isn't allowed: `sudo usermod -aG dialout $USER`, then log out and in.
 
 It's in `link/`, in Go, with nothing to fetch: `cd link && go build`. The Android app is made with `sh link/packaging/android.sh VERSION NDK` and then `./gradlew :link:assembleRelease`. It has all been tried with the emulated 5mx, by an emulated cable and modem, and **not with real ones yet**. The Android app has only been tried in Android's emulator, by WiFi: there's nowhere to plug an adapter in there.
 
-## Computers to come
-
-- Other Psions: the Series 3 family, Siena, Series 5, Revo, Series 7 and netBook
-
-- HP Jornada 690
-- Poqet PC
-- NEC PC-8201A and its relatives
-- NEC MobilePro (Windows CE)
-- OpenPandora
-- Others being considered: Psion Organiser II, Cambridge Z88, Amstrad NC100 and NC200
-
-## Not done yet
-
-For the 200LX: HP's ROM and its built-in programs, HP's zoom modes for DOS programs, expanded memory, the infrared port,
-printing, save states, and versions for other systems.
-
 ## Building
 
+    sh system/build.sh /tmp/psiren.img app
     cmake -B build && cmake --build build && ctest --test-dir build
 
-`build/headless` runs a 200LX with no window, and `build/jornada` a Jornada 720 and `build/psion` a Series 5mx; their options are at the top of
-`tests/headless.cpp` and `tests/jornada.cpp`. The tests use stand-ins for
-the ROMs. The Android app
-builds with `./gradlew :android:assembleRelease`.
+The first makes Psiren (with `arm-none-eabi-g++`), and the second tries it, on this computer and on an emulated 5mx. That's Kilobyte Pocket's, which is fetched for it;
+`cmake -DKILOBYTE_POCKET=FOLDER` uses a copy of your own instead.
 
-- `core/lx200.*` the hardware, `core/lx200_bios.cpp` and `bios/bios.asm` the BIOS (`tools/makebios.sh`, needs nasm)
-- `core/i8088.*`, `core/pcdisk.*` from Kilobyte: the CPU, and making FAT disks
-- `core/jornada.*` the Jornada 720, `core/arm.*` its CPU (from GPem) and `core/s1d13506.*` its display chip
-- `core/psion5mx.*` the Psion Series 5mx, `core/cfcard.*` CompactFlash cards, and `core/modem.*`, `core/ppp.*` and `core/internet.*` its WiFi modem
-- `android/` the app
+- `system/` Psiren itself, and `pc/` the PC that DOS runs on, which began as Kilobyte Pocket's 200LX (`bios/`, `dos/` and `tools/makebios.sh` make its BIOS and its terminal)
+- `link/` Psiren Link, and `server/` the web server for Debian
+- `tests/`, and `assets/` with FreeDOS, the games and the latest `psiren.img`
 
-HP's own calls were written from their descriptions in Ralf Brown's Interrupt List.
+Two names from before are still inside, where changing them would stop older cards, pairings and phones from working: the messages between a Psion and Link or the server begin with `POCKET`, and the Android app's ID is `uk.kilobyte.pocket.link`. The server is in `/opt/pocketweb`.
 
 ## Licence
 
 Copyright (C) 2026 Pete Walton. GNU General Public License, version 3 or later: see `LICENSE`. What's included from
-elsewhere is listed in `assets/NOTICES.txt`. There is no HP, Microsoft, Lotus or Psion software in this repository.
+elsewhere is listed in `assets/NOTICES.txt`. There is no Psion software in this repository.
 
-The BBC Micro's ROMs, in `pocket5mx/beeb/roms`, aren't covered by that. OS 1.20, BASIC II and DFS 2.26 are (C) Acorn Computers, and the teletext letters are (C) Mullard / Philips. They're here so that it works, as they are with other BBC emulators.
+The BBC Micro's ROMs, in `system/beeb/roms`, aren't covered by that. OS 1.20, BASIC II and DFS 2.26 are (C) Acorn Computers, and the teletext letters are (C) Mullard / Philips. They're here so that it works, as they are with other BBC emulators.

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Sheet's sums and files. book: tries them. book IN OUT: turns one file into another. book show IN: what's in one. book make OUT: a sample.
-#include "../pocket5mx/book.h"
-#include "../pocket5mx/zip.h"
+#include "../system/book.h"
+#include "../system/zip.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

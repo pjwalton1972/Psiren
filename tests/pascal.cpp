@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 // Runs Pascal programs in a pretend ARM, and checks what they say: pascal IMAGE FOLDER, for each NAME.pas and NAME.out there (and
 // NAME.in, which is typed). Or pascal IMAGE FILE.pas, for only that, showing what it says.
-#include "../core/arm.h"
+#include "arm.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

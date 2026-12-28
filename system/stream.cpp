@@ -142,7 +142,7 @@ Stream::Step Stream::poll() {
     const uint32_t t = hw::ticks();
     if (state == KNOCKING) {
         if (t - at < SECOND * 3 / 2) return NOTHING;
-        if (!wired && ++tries > 6) return lost("That isn't Kilobyte Pocket Link, or it doesn't know this Psion");
+        if (!wired && ++tries > 6) return lost("That isn't Psiren Link, or it doesn't know this Psion");
         at = t;
         raw(std::string("N\0\0\0", 4) + knock);
         return NOTHING;

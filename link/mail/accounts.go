@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/web"
 )
 
 const patience = 25 * time.Second

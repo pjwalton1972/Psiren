@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	FileMost = 1 << 20 // the biggest that Pocket puts on a card this way
+	FileMost = 1 << 20 // the biggest that Psiren puts on a card this way
 	allMost  = 3 << 20 // out of one zip at once
 	block    = 16384
 )
@@ -163,7 +163,7 @@ func (f *File) page() *Got {
 		if n <= FileMost {
 			say("\x01p%s, as %s (%s)", link("it", "Put "+whole+" on the card"), f.dos, howLong(n))
 		} else {
-			say("\x01pIt\u2019s too big to put on the card whole: the most is 1 MB. Kilobyte Pocket Link can send it from its window.")
+			say("\x01pIt\u2019s too big to put on the card whole: the most is 1 MB. Psiren Link can send it from its window.")
 		}
 		if len(f.inside) > 0 {
 			say("\x012What\u2019s in it")

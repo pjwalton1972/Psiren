@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // The 5mx's web pages: fetching them down a line that spoils some of what it carries, unpacking them, and setting them out.
-#include "../pocket5mx/call.h"
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/link.h"
-#include "../pocket5mx/page.h"
+#include "../system/call.h"
+#include "../system/hardware.h"
+#include "../system/link.h"
+#include "../system/page.h"
 #include "webserver.h"
 #include <cstdio>
 #include <cstring>

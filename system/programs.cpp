@@ -7,7 +7,7 @@ using namespace ui;
 
 namespace {
 constexpr int TOP = 24, FOOT = 220, COLUMNS = 2, ROWS = 7, ROW = 28, ACROSS = (W - 12) / COLUMNS, PAGE = COLUMNS * ROWS;
-constexpr const char* LISTED = "POCKET.RUN";
+constexpr const char* LISTED = "PSIREN.RUN";
 constexpr size_t MOST = 200;
 int chosen = 0;
 

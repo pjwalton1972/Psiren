@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Graphs: what's guessed for some tables, and that nothing drawn goes where it shouldn't, whatever's in it.
-#include "../pocket5mx/graph.h"
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/ui.h"
+#include "../system/graph.h"
+#include "../system/hardware.h"
+#include "../system/ui.h"
 #include <cstdio>
 #include <cstring>
 

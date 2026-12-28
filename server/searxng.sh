@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pete Walton
 # Puts SearXNG (https://github.com/searxng/searxng) on a Debian machine (12 or later), or brings it up to date. It asks many
-# search engines at once, for Kilobyte Pocket's web server or Kilobyte Pocket Link. As root:
-#   wget -qO- https://raw.githubusercontent.com/pjwalton1972/KilobytePocket/main/server/searxng.sh | sh
+# search engines at once, for Psiren's web server or Psiren Link. As root:
+#   wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/searxng.sh | sh
 # To take it off again, download this and run it with remove after it.
 # It's for your own network: it has no password, so don't forward its port from the internet.
 set -e
@@ -44,7 +44,7 @@ use_default_settings: true
 general:
   instance_name: "Search"
 search:
-  formats: [html, json]     # json is for Pocket
+  formats: [html, json]     # json is for Psiren
   autocomplete: ""
 server:
   secret_key: "$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')"
@@ -61,7 +61,7 @@ EOF
     fi
     cat > "$UNIT" <<EOF
 [Unit]
-Description=SearXNG, for Kilobyte Pocket
+Description=SearXNG, for Psiren
 After=network-online.target
 Wants=network-online.target
 
@@ -91,7 +91,7 @@ EOF
             echo
             echo "SearXNG is at            http://$where:$PORT"
             tell "http://$where:$PORT"
-            [ "$where" = 127.0.0.1 ] || echo "For Kilobyte Pocket Link: put that address in its Web tab, under Your own, and keys."
+            [ "$where" = 127.0.0.1 ] || echo "For Psiren Link: put that address in its Web tab, under Your own, and keys."
             exit 0
         fi
     done

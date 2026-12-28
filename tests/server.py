@@ -157,10 +157,10 @@ async def main(tunnel):
             pass
         need(s.settings.psion(p.id.hex())['seen'] == opened, 'taking a recording for the real one')
         w.close()
-        # The older Pocket is told, and rubbish does no harm.
+        # The older Psiren is told, and rubbish does no harm.
         r, w = await asyncio.open_connection('127.0.0.1', PORT)
         w.write(pocketweb.frame(ord('Q'), 1, 0, b'POCKET1\nme\n\nO x'))
-        need(b'newer version' in await piece(r), 'the older Pocket')
+        need(b'newer version' in await piece(r), 'the older Psiren')
         w.close()
         for i in range(60):
             r, w = await asyncio.open_connection('127.0.0.1', PORT)

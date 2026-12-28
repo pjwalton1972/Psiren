@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 
-// Package psion asks a Psion to do things with the files on its card. pocket5mx/share.cpp is what answers.
+// Package psion asks a Psion to do things with the files on its card. system/share.cpp is what answers.
 package psion
 
 import (
@@ -20,7 +20,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"kilobyte.uk/pocketlink/wire"
+	"kilobyte.uk/psirenlink/wire"
 )
 
 type Psion struct {
@@ -34,7 +34,7 @@ type Info struct {
 	Free   int64     `json:"free"`
 	Clock  time.Time `json:"clock"`
 	Mains  bool      `json:"mains"`
-	Pocket string    `json:"pocket"` // when the Pocket on its card was made, or "" if it can't be changed from here
+	Psiren string    `json:"pocket"` // when the Psiren on its card was made, or "" if it can't be changed from here
 	Behind int64     `json:"behind"` // seconds that its clock is slow by
 }
 
@@ -164,7 +164,7 @@ func (p *Psion) Info() (i Info, err error) {
 		case "power":
 			i.Mains = v == "mains"
 		case "pocket":
-			i.Pocket = v
+			i.Psiren = v
 		}
 	}
 	return i, nil
@@ -331,18 +331,18 @@ func (p *Psion) squashed(b []byte) []byte {
 	return append([]byte{'D'}, b...)
 }
 
-// Update puts a new Pocket on the card. made is what it says about when it was made. Both files wait beside the old ones until they've all come, and been read back.
+// Update puts a new Psiren on the card. made is what it says about when it was made. Both files wait beside the old ones until they've all come, and been read back.
 func (p *Psion) Update(ctx context.Context, exe, ldd []byte, made string, when time.Time, progress func(done, size int64)) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.Speaks < 3 {
-		return Refused("The Pocket on the Psion is too old for that")
+		return Refused("The Psiren on the Psion is too old for that")
 	}
 	size, before := int64(len(exe)+len(ldd)), int64(0)
 	for _, f := range []struct {
 		name string
 		b    []byte
-	}{{"POCKET.EXE", exe}, {"POCKET.LDD", ldd}} {
+	}{{"PSIREN.EXE", exe}, {"PSIREN.LDD", ldd}} {
 		if err := p.put(ctx, 'U', f.name, bytes.NewReader(f.b), int64(len(f.b)), when, func(done, _ int64) { progress(before+done, size) }); err != nil {
 			return err
 		}

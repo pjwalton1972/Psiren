@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
-// Checks the ARM processor code that pocket5mx/makecore.py makes against the I8088 it stands in for:
+// Checks the ARM processor code that system/makecore.py makes against the I8088 it stands in for:
 // core86 CODE.bin [TESTS]. Each test is one instruction with everything about it picked at random.
 #define I8088_FLAT
 #define private public
-#include "../core/i8088.cpp"
+#include "../pc/i8088.cpp"
 #undef private
-#include "../core/arm.h"
+#include "arm.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

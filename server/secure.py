@@ -26,7 +26,7 @@ def nonce(n):
 
 
 class Tunnel:
-    """Noise_NNpsk0_25519_ChaChaPoly_SHA256: the end that answers. pocket5mx/tunnel.cpp has the other."""
+    """Noise_NNpsk0_25519_ChaChaPoly_SHA256: the end that answers. system/tunnel.cpp has the other."""
     def __init__(self, start, key, fresh=None):
         """start is what the Psion sent. InvalidTag if it doesn't have the same key."""
         self.h = self.ck = hashlib.sha256(b'Noise_NNpsk0_25519_ChaChaPoly_SHA256').digest()

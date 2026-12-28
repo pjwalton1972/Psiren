@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/net/html"
 
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/web"
 )
 
 const lettersMost = 45000 // of one message

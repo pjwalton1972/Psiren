@@ -602,7 +602,7 @@ def compose(a, text, blob):
     m['Message-ID'] = email.utils.make_msgid(domain=a['address'].rpartition('@')[2])
     if r := re.fullmatch(r'<[^<>\s]+>', f.get('Reply', '')):
         m['In-Reply-To'] = m['References'] = r.group(0)
-    m['X-Mailer'] = 'Kilobyte Pocket (Psion Series 5mx)'
+    m['X-Mailer'] = 'Psiren (Psion Series 5mx)'
     m.set_content(body if body.endswith('\n') else body + '\n')
     import mimetypes
     for b, n in files:

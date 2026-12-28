@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Pictures: what's written comes back, and damaged ones do no harm. picture IN OUT.pgm W H: tries one.
-#include "../pocket5mx/picture.h"
+#include "../system/picture.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>

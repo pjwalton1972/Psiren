@@ -8,7 +8,7 @@
 #include <new>
 #include <vector>
 #include "letters.h"
-#include "../../core/font8x8.inc"
+#include "../../pc/font8x8.inc"
 
 namespace pascal {
 const uint8_t* const LETTERS = FONT8;

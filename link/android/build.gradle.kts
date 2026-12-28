@@ -10,11 +10,11 @@ android {
         applicationId = "uk.kilobyte.pocket.link"
         minSdk = 28
         targetSdk = 36
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()       // it had less than that when it was Kilobyte Pocket Link
         versionName = System.getenv("VERSION") ?: "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
-    // The same development key as Kilobyte Pocket's: not for the stores.
+    // The same development key as Kilobyte Pocket's, and the ID is from when this was called Kilobyte Pocket Link, so that it installs over that: not for the stores.
     signingConfigs {
         create("dev") {
             storeFile = rootProject.file("keystore/pocket-dev.jks")
@@ -31,7 +31,7 @@ android {
     }
     sourceSets.getByName("main").java.srcDir("usbserial/java")
     // It's a program and not a library, so it has to be a file of its own.
-    packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/libpocketlink.so" } }
+    packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/libpsirenlink.so" } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

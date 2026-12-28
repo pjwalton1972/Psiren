@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 // The home screen on a bare Psion Series 5mx: the time, and what there is to use.
 #include "alarms.h"
-#include "../core/extras.h"
+#include "../pc/extras.h"
 #include "bbc.h"
 #include "buttons.h"
 #include "contacts.h"
@@ -52,7 +52,7 @@ int _isatty(int) { return 1; }
 
 namespace {
 using namespace ui;
-Fat card, pocketPart;                            // the part for files, and Pocket's own if it has one
+Fat card, pocketPart;                            // the part for files, and Psiren's own if it has one
 Fat& own() { return pocketPart.ready() ? pocketPart : card; }
 DiaryFile dates(card);
 enum { NOTES, DIARY, PEOPLE, MAIL, WORDS, SHEET, WEB, TERM, SUMS, BASIC, PASCAL, PC, MINE, MICRO, STORY, ITEMS, SET_UP = ITEMS, LINK, ALL, CLOCK_PAGE = ALL, PEN_PAGE, SERVER_PAGE, BUTTONS, SPACE_PAGE, PLACES };
@@ -86,6 +86,9 @@ void findCard() {
     const unsigned long k = card.freeKB();
     if (k >= 10240) snprintf(freeText, sizeof freeText, "%lu MB free on the card", k / 1024);
     else snprintf(freeText, sizeof freeText, "%lu KB free on the card", k);
+    // A card from when this was called Pocket: its settings and the rest go by the new name.
+    if (std::string s; card.ready() && own().read("", "POCKET.EXE", s, 1))
+        for (const char* e : {"SET", "PEN", "DOS", "RUN", "LNK"}) own().move("", std::string("POCKET.") + e, "", std::string("PSIREN.") + e);
     Linked::own = card.ready() ? &own() : nullptr;
     Linked::files = &card;
     dates.load();
@@ -94,14 +97,14 @@ void findCard() {
     d.load(own());
     itsDos = d.hard.substr(0, d.hard.rfind('.'));
     std::string s;
-    if (!settingsChanged && own().read("", "POCKET.SET", s, 64) && s.size() > sizeof MARK + ICONS && s.size() <= sizeof MARK + ICONS + 4 && !memcmp(s.data(), MARK, 3)) {
+    if (!settingsChanged && own().read("", "PSIREN.SET", s, 64) && s.size() > sizeof MARK + ICONS && s.size() <= sizeof MARK + ICONS + 4 && !memcmp(s.data(), MARK, 3)) {
         const bool older = s[3] == '1';              // from before there was the web, which had nothing on Infrared
         for (int i = 0; i < ICONS; i++) { uint8_t v = uint8_t(s[sizeof MARK + size_t(i)]); if (older && v != 255 && v >= GO_WEB - GO_HOME) v++; if (older && v == 255 && i == 2) v = GO_WEB - GO_HOME; if (s[3] < '3' && v != 255 && v >= GO_TERM - GO_HOME) v++; if (s[3] < '4' && v != 255 && v >= GO_WORDS - GO_HOME) v += 2; if (s[3] < '4' && i == 6 && v == GO_NOTES - GO_HOME) v = GO_WORDS - GO_HOME; if (s[3] < '5' && i == 7 && v == 255) v = GO_SHEET - GO_HOME; if (s[3] < '6' && v != 255 && v >= GO_MAIL - GO_HOME) v++; if (s[3] < '6' && i == 10 && v == 255) v = GO_MAIL - GO_HOME; if (s[3] < '7' && v != 255 && v >= GO_BASIC - GO_HOME) v++; if (s[3] < '8' && v != 255 && v >= GO_PROGRAMS - GO_HOME) v++; if (s[3] < '9' && v != 255 && v >= GO_LINK - GO_HOME) v++; if (s[3] < 'A' && v != 255 && v >= GO_PASCAL - GO_HOME) v++; if (s[3] < 'B' && v != 255 && v >= GO_MICRO - GO_HOME) v++; if (s[3] < 'C' && v != 255 && v >= GO_STORY - GO_HOME) v++; settings.icon[i] = v < DO_END - GO_HOME ? v : 255; }
         settings.size = std::min<uint8_t>(uint8_t(s[sizeof MARK + ICONS]), 3);
         auto more = [&](size_t n, uint8_t usual) { return s.size() > sizeof MARK + ICONS + n ? uint8_t(s[sizeof MARK + ICONS + n]) : usual; };
         settings.spelling = more(1, 1); settings.basicCaps = more(2, 0); settings.asked = more(3, 0);
     }
-    if (own().read("", "POCKET.PEN", s, 16) && s.size() == 16) pen = {get32(s, 0), get32(s, 4), get32(s, 8), get32(s, 12)};
+    if (own().read("", "PSIREN.PEN", s, 16) && s.size() == 16) pen = {get32(s, 0), get32(s, 4), get32(s, 8), get32(s, 12)};
 }
 
 void keepSettings() {
@@ -109,7 +112,7 @@ void keepSettings() {
     std::string s(MARK, sizeof MARK);
     for (uint8_t i : settings.icon) s += char(i);
     s += char(settings.size); s += char(settings.spelling); s += char(settings.basicCaps); s += char(settings.asked);
-    if (own().write("", "POCKET.SET", s, now().dos)) settingsChanged = false;
+    if (own().write("", "PSIREN.SET", s, now().dos)) settingsChanged = false;
 }
 
 int noteCount() {
@@ -287,7 +290,7 @@ void setUpPen() {
     pen = p;
     std::string s;
     for (int32_t v : {p.x0, p.y0, p.xs, p.ys}) put32(s, v);
-    if (card.ready()) own().write("", "POCKET.PEN", s, now().dos);
+    if (card.ready()) own().write("", "PSIREN.PEN", s, now().dos);
 }
 
 void setTheClock() {
@@ -362,21 +365,21 @@ void extras() {
     add("MTCP.CFG", MTCP_CFG, sizeof MTCP_CFG - 1);
 }
 
-// A card that's just been written has Pocket in a small part at the start, and nothing in the rest of it.
+// A card that's just been written has Psiren in a small part at the start, and nothing in the rest of it.
 void useSpace(bool asked) {
     const Fat::Part p = !card.ready() || pocketPart.ready() ? Fat::Part{} : disks::spare(sector, hw::cardSectors());
     std::string s;
-    if (!p.count || !card.read("", "POCKET.EXE", s, 1)) { if (asked) ask("There's no space to add", "All of the card is in use, or it isn't one that Pocket was put on.", "OK"); return; }
+    if (!p.count || !(card.read("", "PSIREN.EXE", s, 1) || card.read("", "POCKET.EXE", s, 1))) { if (asked) ask("There's no space to add", "All of the card is in use, or it isn't one that Psiren was put on.", "OK"); return; }
     if (!asked && settings.asked) return;
     const uint32_t mb = p.count >> 11;
     const std::string size = mb < 1024 ? std::to_string(mb) + " MB" : std::to_string(mb / 1024) + "." + std::to_string(mb % 1024 * 10 / 1024) + " GB";
     settings.asked = 1; settingsChanged = true;
     uint32_t most = disks::MOST;
     if (p.count > disks::SIXTEEN) {
-        const int k = ask("There's " + size + " free on this card", "Get it ready for your files? Pocket, FreeDOS and Windows can use all of it. MS-DOS can only see it if it's 2 GB or less.", "All of it", "Only 2 GB", 0);
+        const int k = ask("There's " + size + " free on this card", "Get it ready for your files? Psiren, FreeDOS and Windows can use all of it. MS-DOS can only see it if it's 2 GB or less.", "All of it", "Only 2 GB", 0);
         if (k < 0) return;
         if (k == 1) most = disks::SIXTEEN;
-    } else if (ask("There's " + size + " free on this card", "Get it ready for your files? What you have already moves there, and Pocket keeps a small part to itself.", "Yes", "Not now", 0) != 0) return;
+    } else if (ask("There's " + size + " free on this card", "Get it ready for your files? What you have already moves there, and Psiren keeps a small part to itself.", "Yes", "Not now", 0) != 0) return;
     fill(0, 0, W, H, 0);
     for (int i = 0; i < 2; i++) { const char* t = i ? "It may take a few minutes. Leave the card in." : "Getting the card ready\u2026"; ui::text((W - width(t, i ? SMALL : BOLD)) / 2, 96 + i * 30, t, i ? SMALL : BOLD); }
     keepSettings();

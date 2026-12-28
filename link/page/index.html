@@ -2,12 +2,12 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kilobyte Pocket Link</title>
+<title>Psiren Link</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <header>
   <img src="icon.svg" alt="">
-  <div class="who"><h1>Kilobyte Pocket Link</h1><p id="status" role="status">Looking…</p></div>
+  <div class="who"><h1>Psiren Link</h1><p id="status" role="status">Looking…</p></div>
   <button id="clock" hidden>Set its clock</button>
 </header>
 <nav id="tabs" aria-label="Pages">
@@ -39,7 +39,7 @@
     </article>
   </section>
   <section id="files" hidden>
-    <article id="newer" hidden><p><b>There's a newer Pocket for this Psion.</b> <span id="newerHow"></span></p><button id="update">Update it</button></article>
+    <article id="newer" hidden><p><b>There's a newer Psiren for this Psion.</b> <span id="newerHow"></span></p><button id="update">Update it</button></article>
     <nav><ol id="where"></ol>
       <button id="up">Send files…</button>
       <button id="fresh" class="plain">New folder</button>
@@ -81,7 +81,7 @@
     <details id="keys"><summary>Your own, and keys</summary>
       <label for="searxng">SearXNG, which asks many search engines at once: its address, such as http://192.168.1.50:8888</label>
       <input id="searxng" autocomplete="off" spellcheck="false">
-      <p class="note">There's a one-line way to put it on a Debian machine, in <a href="https://github.com/pjwalton1972/KilobytePocket/blob/main/server/searxng.sh" target="_blank" rel="noopener">server/searxng.sh</a>. Anywhere else, json has to be among the formats in its settings.yml.</p>
+      <p class="note">There's a one-line way to put it on a Debian machine, in <a href="https://github.com/pjwalton1972/Psiren/blob/main/server/searxng.sh" target="_blank" rel="noopener">server/searxng.sh</a>. Anywhere else, json has to be among the formats in its settings.yml.</p>
       <label for="brave">Brave Search: from <a href="https://brave.com/search/api/" target="_blank" rel="noopener">brave.com/search/api</a>. Choose the Search plan, and set a limit there, so that it can't cost you anything you don't expect</label>
       <input id="brave" autocomplete="off" spellcheck="false">
       <label for="marginalia">Marginalia: ask for one, as <a href="https://about.marginalia-search.com/article/api" target="_blank" rel="noopener">its own page</a> says</label>
@@ -116,7 +116,7 @@
   <section id="datesTab" class="sheet" hidden>
     <h2>Diary and contacts</h2>
     <p>These keep the Psion's Diary and Contacts the same as your calendars and address books online. What you change in either place is changed in the other.</p>
-    <p id="datesOld" class="warn" hidden>This Psion needs the newest Kilobyte Pocket first.</p>
+    <p id="datesOld" class="warn" hidden>This Psion needs the newest Psiren first.</p>
     <div id="dates"></div>
     <label id="datesAutoLabel"><input type="checkbox" id="datesAuto"> Do it whenever a Psion connects</label>
     <p id="noPsion2" class="note">Connect a Psion first, as each account belongs to one.</p>

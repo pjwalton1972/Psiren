@@ -15,7 +15,7 @@
 
     <!-- Pages for the Psion may not be encrypted, and the window is this phone's own. -->
     <application
-        android:label="Pocket Link"
+        android:label="Psiren Link"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:usesCleartextTraffic="true"

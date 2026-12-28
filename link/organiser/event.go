@@ -600,7 +600,7 @@ func stamp(e *part) {
 
 // fromPsion makes a calendar for a set that's new on the Psion.
 func (h home) fromPsion(set []*part, psions *part) *part {
-	all := &part{name: "VCALENDAR", lines: []line{newLine("VERSION", "", "2.0"), newLine("PRODID", "", "-//Kilobyte Pocket//Link//EN")}}
+	all := &part{name: "VCALENDAR", lines: []line{newLine("VERSION", "", "2.0"), newLine("PRODID", "", "-//Psiren//Link//EN")}}
 	repeats := set[0].find("RRULE") != nil
 	f := h.usual(repeats)
 	for _, o := range set {

@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/web"
 )
 
 type add = func(kind byte, b []byte)

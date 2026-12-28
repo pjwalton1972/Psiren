@@ -563,8 +563,8 @@ static uint64_t graph(uint32_t n, uint32_t* a) {
         case 211: return 15;
         case 267: words(1, {10000}); words(0, {10000}); return 0;
         case 268: return 0;
-        case 269: Machine::give(p(0), "POCKET"); return 0;
-        case 270: Machine::give(p(1), "640 x 240 POCKET"); return 0;
+        case 269: Machine::give(p(0), "PSIREN"); return 0;
+        case 270: Machine::give(p(1), "640 x 240 PSIREN"); return 0;
         case 271: return 2;
         case 272: words(1, {0}); words(0, {2}); return 0;
         case 273: case 274: return 9;

@@ -33,7 +33,7 @@ struct Host {
     virtual uint32_t freeKB() { return 0; }
     // It's at that line, and was compiled carefully: for looking at. False if it's to stop altogether.
     virtual bool line(const Place& at) { (void)at; return true; }
-    // Anything in the Pocket unit. a: what it was given, with the last first.
+    // Anything in the Psiren unit. a: what it was given, with the last first.
     virtual uint64_t pocket(uint32_t n, uint32_t* a) { (void)n; (void)a; return 0; }
 };
 struct Ending { bool left = false; int code = 0; std::string why, file; int line = 0; uint32_t at = 0; };        // left: it was stopped. why: what went wrong, if something did

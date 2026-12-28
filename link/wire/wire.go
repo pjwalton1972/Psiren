@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 
-// Package wire has messages to and from a Psion, in order and none missing, over a cable or a network. pocket5mx/stream.cpp is
+// Package wire has messages to and from a Psion, in order and none missing, over a cable or a network. system/stream.cpp is
 // the other end.
 package wire
 
@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"kilobyte.uk/pocketlink/tunnel"
+	"kilobyte.uk/psirenlink/tunnel"
 )
 
 const (

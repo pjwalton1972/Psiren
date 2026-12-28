@@ -12,4 +12,4 @@ static const char NET_BAT[] =
     "IF EXIST C:\\DHCP.EXE SET PATH=C:\\\r\n"
     "DHCP\r\n"
     "IF ERRORLEVEL 1 ECHO Is the modem on? And is mTCP in C:\\MTCP?\r\n";
-static const char MTCP_CFG[] = "PACKETINT 0x60\r\nHOSTNAME POCKET\r\n";
+static const char MTCP_CFG[] = "PACKETINT 0x60\r\nHOSTNAME PSIREN\r\n";

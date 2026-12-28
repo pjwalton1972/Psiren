@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")"
 F="-march=armv4t -mtune=arm7tdmi -fno-exceptions -fno-rtti -fno-threadsafe-statics -ffunction-sections -fdata-sections -std=c++20 -Wall -Wextra"
-P=../../pocket5mx/pascal
+P=../../system/pascal
 arm-none-eabi-g++ $F -mthumb -mthumb-interwork -Os -c $P/compiler.cpp -o "$1.1.o" &
 arm-none-eabi-g++ $F -marm -O2 -c $P/runtime.cpp -o "$1.2.o"
 arm-none-eabi-g++ $F -marm -O2 -c machine.cpp -o "$1.3.o"

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Notes for the bare 5mx: after any change, its lines have to fall where they would if they were all done again.
-#include "../pocket5mx/fat.h"
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/ui.h"
+#include "../system/fat.h"
+#include "../system/hardware.h"
+#include "../system/ui.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
 #define private public
-#include "../pocket5mx/notes.cpp"
+#include "../system/notes.cpp"
 #undef private
 
 namespace hw {

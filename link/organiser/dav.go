@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"kilobyte.uk/pocketlink/mail"
+	"kilobyte.uk/psirenlink/mail"
 )
 
 // Trouble is what went wrong, in words for a person.
@@ -113,7 +113,7 @@ func (d *dav) do(ctx context.Context, method, at string, header map[string]strin
 		for k, v := range header {
 			q.Header.Set(k, v)
 		}
-		q.Header.Set("User-Agent", "Kilobyte Pocket Link")
+		q.Header.Set("User-Agent", "Psiren Link")
 		d.sign(q)
 		a, err := d.c.Do(q)
 		if err != nil {

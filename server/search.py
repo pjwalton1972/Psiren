@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pete Walton
 """Looking for words. There are several places to look, tried one after another until one of them answers. Some are asked in
-the way that's meant for programs, which is quicker than opening a page. Kilobyte Pocket Link has the same (web/search.go)."""
+the way that's meant for programs, which is quicker than opening a page. Psiren Link has the same (web/search.go)."""
 import asyncio, html, json, re, time, urllib.error, urllib.parse, urllib.request
 
 FINDING = 'pocketfind:'     # an address of ours: pocketfind:WITH:WORDS, and WITH is empty for whichever answers
@@ -9,7 +9,7 @@ KEEPS, AT_A_PUSH, MOST_KEPT = 86400, 7 * 86400, 300        # seconds that what's
 # Those of SearXNG's that are for looking all over the web. It has many more, for other things.
 WORTH = ('bing', 'brave', 'crowdview', 'duckduckgo', 'google', 'google cse', 'marginalia', 'mojeek', 'mwmbl', 'qwant', 'searchmysite', 'startpage', 'wiby', 'wikipedia', 'yahoo', 'yandex', 'yep')
 RESTS = 600                 # seconds that one that didn't answer is left alone
-ASKER = 'KilobytePocketLink/1.0 (https://github.com/pjwalton1972/KilobytePocket)'
+ASKER = 'PsirenLink/1.0 (https://github.com/pjwalton1972/Psiren)'
 FROG = 'https://frogfind.com/?q=%s'
 ENGINES = {'searxng': 'SearXNG', 'brave': 'Brave Search', 'frog': 'FrogFind', 'marginalia': 'Marginalia', 'wikipedia': 'Wikipedia', 'wiby': 'Wiby'}
 KEYS = ('searxng', 'brave', 'marginalia')         # what the person has to give first: where it is, or a key

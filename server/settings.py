@@ -45,7 +45,7 @@ class Page:
                 + (f'<meta http-equiv="refresh" content="{fresh}">' if fresh else '') + f'<title>{e(title)}</title><style>{LOOK}</style></head><body><main>{body}</main></body></html>')
 
     def login(self, wrong=''):
-        return self.whole('Pocket web server', f'''<h1>Pocket web server</h1>{f'<section class="wrong" role="alert">{e(wrong)}</section>' if wrong else ''}
+        return self.whole('Psiren web server', f'''<h1>Psiren web server</h1>{f'<section class="wrong" role="alert">{e(wrong)}</section>' if wrong else ''}
 <section><form method="post" action="/login"><label>Password<input type="password" name="password" autocomplete="current-password" autofocus required></label><button class="do">Log in</button></form></section>
 <p class="soft">Forgotten it? On the server, as root: <code>sh /opt/pocketweb/install.sh password</code></p>''')
 
@@ -93,7 +93,7 @@ class Page:
         if self.showed:
             places += '<p>SearXNG asks these for you:</p>' + ''.join(some(f'in_{x}', on, x, f.inside.get(x, '') if on else '', f'<input type="hidden" name="inside" value="{e(x)}">') for x, on in self.showed)
         places += f'<p><button formaction="/try">Try them all now</button> <small>Save first, if you\'ve changed anything.</small></p>'
-        return self.whole('Pocket web server', f'''<h1>Pocket web server</h1>
+        return self.whole('Psiren web server', f'''<h1>Psiren web server</h1>
 {f'<section class="said" role="status">{e(said)}</section>' if said else ''}{f'<section class="wrong" role="alert">{e(wrong)}</section>' if wrong else ''}{pairing}
 <section><h2>Psions that may use it</h2>{psions}</section>
 <section><h2>Email</h2><p class="soft">This signs in to it, and the Psion never has the passwords. They're kept on this machine, where only root and this can read them, but not locked away: it needs them itself.</p>{email}</section>

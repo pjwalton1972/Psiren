@@ -20,7 +20,7 @@ class There(http.server.BaseHTTPRequestHandler):
         u = urllib.parse.urlsplit(self.path)
         what = u.path.strip('/')
         asked.append(what)
-        need(urllib.parse.parse_qs(u.query)['q'][0] in (WORDS, 'psion') and self.headers['User-Agent'].startswith('KilobytePocketLink'), 'how it asks')
+        need(urllib.parse.parse_qs(u.query)['q'][0] in (WORDS, 'psion') and self.headers['User-Agent'].startswith('PsirenLink'), 'how it asks')
         self.send_response(wrong.get(what, 200))
         self.end_headers()
         self.wfile.write(json.dumps(SAYS[what]).encode())

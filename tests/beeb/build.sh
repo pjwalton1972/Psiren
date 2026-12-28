@@ -4,7 +4,7 @@
 # Makes only the BBC Micro's processor, for tests/core6502: build.sh OUT
 set -e
 cd "$(dirname "$0")"
-python3 ../../pocket5mx/beeb/make6502.py > "$1.S"
+python3 ../../system/beeb/make6502.py > "$1.S"
 cat > "$1.first.S" <<'S'
         .arm
         .global _start, beebRead, beebWrite

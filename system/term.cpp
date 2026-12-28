@@ -298,7 +298,7 @@ private:
         ui::text(36, FIRST + 42, "Once you're in: the Menu button has the letters' size, pasting and hanging up.", SMALL, 2);
         ui::text(36, FIRST + 60, "Shift with up and down looks back. Ctrl with 1 to 0 is F1 to F10.", SMALL, 2);
         ui::text(36, FIRST + 78, "A new WiFi modem? The Menu button has setting it up.", SMALL, 2);
-        ui::text(36, FIRST + 96, "On a cable to a computer or a phone, Kilobyte Pocket Link does without one.", SMALL, 2);
+        ui::text(36, FIRST + 96, "On a cable to a computer or a phone, Psiren Link does without one.", SMALL, 2);
     }
 
     void startKey(const Event& e) {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
-// How a card is laid out. Pocket has a small part of its own at the start, which DOS never sees, and everything else is
+// How a card is laid out. Psiren has a small part of its own at the start, which DOS never sees, and everything else is
 // in the part after it: FAT16, or FAT32 if it's bigger than that can be. Also blank disks for DOS.
 #pragma once
 #include "fat.h"
@@ -19,7 +19,7 @@ bool blank(Put put, uint32_t sectors);
 
 // The free space at the end of the card, or none if there isn't enough to be worth having.
 Fat::Part spare(Fat::Sector io, uint32_t sectors);
-// Makes a part of it (biggest: or only that much), moves everything but Pocket itself to there from own, and says so in the table last of all.
+// Makes a part of it (biggest: or only that much), moves everything but Psiren itself to there from own, and says so in the table last of all.
 bool divide(Fat& own, Fat& files, Fat::Sector io, uint32_t sectors, uint32_t biggest, uint32_t when);
 // Finds both, or just the one. True if there are two.
 bool find(Fat& own, Fat& files, Fat::Sector io);

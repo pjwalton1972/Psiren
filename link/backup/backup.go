@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"kilobyte.uk/pocketlink/psion"
+	"kilobyte.uk/psirenlink/psion"
 )
 
 // Card is the Psion's.

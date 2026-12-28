@@ -194,8 +194,8 @@ procedure GetModeRange(d:integer;var a,b:integer);external;
 function RegisterBGIdriver(p:pointer):integer;external;
 function RegisterBGIfont(p:pointer):integer;external;
 )";
-// Pocket's own: how its programs look, with its letters, menus and pen.
-static const char POCKET_UNIT[] = R"(
+// Psiren's own: how its programs look, with its letters, menus and pen.
+static const char PSIREN_UNIT[] = R"(
 const NoEvent=0;KeyEvent=1;PenDown=2;PenMove=3;PenUp=4;SecondEvent=5;
 KeyEnter=10;KeyTab=9;KeyEsc=27;KeyBack=8;KeyUp=1114112;KeyDown=1114113;KeyLeft=1114114;KeyRight=1114115;KeyHome=1114116;KeyEnd=1114117;KeyPageUp=1114118;KeyPageDown=1114119;KeyDelete=1114120;KeyMenu=1114368;
 NormalText=0;SmallText=1;BoldText=2;BigText=3;HugeText=4;ClockText=5;

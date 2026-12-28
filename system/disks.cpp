@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 #include "disks.h"
-#include "../core/pc_boot.h"
+#include "../pc/pc_boot.h"
 #include <algorithm>
 #include <cstring>
 
@@ -9,8 +9,8 @@ namespace {
 void put16(uint8_t* p, uint32_t v) { p[0] = uint8_t(v); p[1] = uint8_t(v >> 8); }
 void put32(uint8_t* p, uint32_t v) { put16(p, v); put16(p + 2, v >> 16); }
 constexpr uint32_t ALIGN = 2048, WORTH = 32 * 2048;
-bool ours(const std::string& n) { for (const char* o : {"POCKET.EXE", "POCKET.LDD", "POCKET.SET", "POCKET.PEN", "POCKET.DOS", "POCKET.RUN", "POCKET.LNK", "POCKET.NEW", "POCKET.NEX", "POCKET.OLD", "KERNEL.SYS"}) if (n == o) return true; return false; }
-// What DOS starts with, which stays in Pocket's part too, in case the other's emptied.
+bool ours(const std::string& n) { return n == "KERNEL.SYS" || !n.compare(0, 7, "PSIREN.") || !n.compare(0, 7, "POCKET."); }     // it was called Pocket until it was Psiren
+// What DOS starts with, which stays in Psiren's part too, in case the other's emptied.
 bool starts(const std::string& n) { for (const char* o : {"COMMAND.COM", "CONFIG.SYS", "AUTOEXEC.BAT"}) if (n == o) return true; return false; }
 
 bool copy(Fat& a, Fat& b, Fat::Sector io, const std::string& folder, const Fat::Entry& f) {
@@ -146,7 +146,7 @@ bool find(Fat& own, Fat& files, Fat::Sector io) {
     Fat::Part p[4];
     std::string s;
     if (Fat::parts(io, p)) for (int i = 0; i < 4; i++) for (int j = 0; p[i].fat() && j < 4; j++)
-        if (j != i && p[j].fat() && own.mountAt(io, p[i].start) && own.read("", "POCKET.EXE", s, 1) && files.mountAt(io, p[j].start)) return true;
+        if (j != i && p[j].fat() && own.mountAt(io, p[i].start) && (own.read("", "PSIREN.EXE", s, 1) || own.read("", "POCKET.EXE", s, 1)) && files.mountAt(io, p[j].start)) return true;
     own.mountAt(io, 0xFFFFFFFF);                     // none
     files.mount(io);
     return false;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // The bare 5mx's calculator.
-#include "../pocket5mx/sums.h"
+#include "../system/sums.h"
 #include <cstdio>
 
 int main() {

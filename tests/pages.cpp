@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pete Walton
 // Pages: every letter of a document is on one of them, inside the paper, and each page starts where the last one stopped.
 // pages IN OUT.pdf: makes one.
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/pages.h"
+#include "../system/hardware.h"
+#include "../system/pages.h"
 #include <cstdio>
 #include <cstring>
 #include <fstream>

@@ -19,10 +19,10 @@ import (
 	"strings"
 	"time"
 
-	"kilobyte.uk/pocketlink/mail"
-	"kilobyte.uk/pocketlink/organiser"
-	"kilobyte.uk/pocketlink/psion"
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/mail"
+	"kilobyte.uk/psirenlink/organiser"
+	"kilobyte.uk/psirenlink/psion"
+	"kilobyte.uk/psirenlink/web"
 )
 
 //go:embed page
@@ -207,7 +207,7 @@ func (p *Page) handler() http.Handler {
 			k = c.Value
 		}
 		if r.Host != p.host || subtle.ConstantTimeCompare([]byte(k), []byte(p.key)) != 1 {
-			http.Error(w, "Start Kilobyte Pocket Link again to open its window.", http.StatusForbidden)
+			http.Error(w, "Start Psiren Link again to open its window.", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")

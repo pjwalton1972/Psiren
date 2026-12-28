@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Pete Walton
 // Does to a diary or an address book what the Psion does when something's changed: reads all of it, and writes it again.
 // organiser diary|contacts < FILE > FILE, or with things to do: add TEXT DAY FROM TO, text OLD NEW, delete TEXT, skip TEXT DAY,
-// set NAME SLOT VALUE. For Kilobyte Pocket Link's own tests, which want to know what that does to what it gives a Psion.
-#include "../pocket5mx/calendar.h"
-#include "../pocket5mx/vcard.h"
+// set NAME SLOT VALUE. For Psiren Link's own tests, which want to know what that does to what it gives a Psion.
+#include "../system/calendar.h"
+#include "../system/vcard.h"
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
-// Checks the ARM code that pocket5mx/beeb/make6502.py makes against Cpu::step(), an instruction at a time with everything about it picked
+// Checks the ARM code that system/beeb/make6502.py makes against Cpu::step(), an instruction at a time with everything about it picked
 // at random: core6502 CODE.bin [TESTS] [each]. each: how long every one takes, too.
-#include "../core/arm.h"
-#include "../pocket5mx/beeb/cpu6502.h"
+#include "arm.h"
+#include "../system/beeb/cpu6502.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

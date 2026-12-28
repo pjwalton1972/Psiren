@@ -30,7 +30,7 @@ Done: for i := 1 to 10 do begin if i = 3 then Continue; if i = 6 then Break; Wri
   ClrScr; GotoXY(10, 5); Write('Here'); WriteLn(WhereX, ' ', WhereY); Window(5, 5, 20, 10); GotoXY(2, 2); WriteLn(WhereX, ' ', WhereY, ' ', Lo(WindMin), ' ', Hi(WindMax)); TextColor(Yellow); TextBackground(Blue); WriteLn(TextAttr);
   if KeyPressed then begin ch := ReadKey; WriteLn(ch, Ord(ReadKey)); end; Str(-32768, st); WriteLn(st, ' ', -32768, ' ', $FFFF, ' ', -2147483647 - 1);
   s := 'abcdefg'; st := ''; for i := Length(s) downto 1 do st := st + s[i]; WriteLn(st); WriteLn(Ord(st > 'a'), Ord('' < 'a'), Ord('b' > 'abc')); if st = '' then else WriteLn('not empty');
-  x := 0; for i := 1 to 100 do x := x + 1 / i; WriteLn(x:0:6); {$IFDEF POCKET} WriteLn('Pocket'); {$ELSE} nonsense here {$ENDIF} {$IFNDEF POCKET} more nonsense {$ENDIF}
+  x := 0; for i := 1 to 100 do x := x + 1 / i; WriteLn(x:0:6); {$IFDEF PSIREN} WriteLn('Psiren'); {$ELSE} nonsense here {$ENDIF} {$IFNDEF POCKET} more nonsense {$ENDIF}
   {$R+} i := 5; n := 10; WriteLn(rr[i - 4]);
 99: rr[i] := n
 end.

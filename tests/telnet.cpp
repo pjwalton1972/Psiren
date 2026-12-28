@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Telnet: what's agreed, what's shown, and who echoes.
-#include "../pocket5mx/telnet.h"
+#include "../system/telnet.h"
 #include <cstdio>
 #include <cstdlib>
 

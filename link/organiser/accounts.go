@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"kilobyte.uk/pocketlink/mail"
+	"kilobyte.uk/psirenlink/mail"
 )
 
 // Account is somewhere that has calendars or address books, for one Psion.

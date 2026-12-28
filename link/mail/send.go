@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/web"
 )
 
 type login struct {
@@ -187,7 +187,7 @@ func compose(a *Account, text string, blob func(string) ([]byte, error)) (*lette
 	if r := l.about["Reply"]; ident.FindString(r) == r && r != "" {
 		o.WriteString("In-Reply-To: " + r + "\r\nReferences: " + r + "\r\n")
 	}
-	o.WriteString("X-Mailer: Kilobyte Pocket (Psion Series 5mx)\r\nMIME-Version: 1.0\r\n")
+	o.WriteString("X-Mailer: Psiren (Psion Series 5mx)\r\nMIME-Version: 1.0\r\n")
 	if !strings.HasSuffix(body, "\n") {
 		body += "\n"
 	}

@@ -1,14 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pete Walton
-# Puts Kilobyte Pocket's web server on a Debian machine (12 or later), or brings it up to date. As root:
-#   wget -qO- https://raw.githubusercontent.com/pjwalton1972/KilobytePocket/main/server/install.sh | sh
+# Puts Psiren's web server on a Debian machine (12 or later), or brings it up to date. As root:
+#   wget -qO- https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server/install.sh | sh
 # Then, also as root:
 #   sh /opt/pocketweb/install.sh pair        gives a code, to pair another Psion with it
 #   sh /opt/pocketweb/install.sh password    makes a new password for its settings page
 #   sh /opt/pocketweb/install.sh remove      takes it off again
 set -e
-FROM=https://raw.githubusercontent.com/pjwalton1972/KilobytePocket/main/server
+FROM=https://raw.githubusercontent.com/pjwalton1972/Psiren/main/server
 TO=/opt/pocketweb
 UNIT=/etc/systemd/system/pocketweb.service
 
@@ -50,7 +50,7 @@ main() {
     # It runs as a user of its own, which can write nowhere but its own folder.
     cat > "$UNIT" <<EOF
 [Unit]
-Description=Kilobyte Pocket's web server, for a Psion Series 5mx
+Description=Psiren's web server, for a Psion Series 5mx
 After=network-online.target
 Wants=network-online.target
 

@@ -124,7 +124,7 @@ void Lx200::packetService() {
     const bool good = n >= 0 && n < 6 && handles[n].used;
     switch (ah()) {
         case 1: {                                    // what it is: Ethernet, from the BIOS's own memory
-            static const char NAME[] = "Pocket";
+            static const char NAME[] = "Psiren";
             memcpy(rom + 0xFF00, NAME, sizeof NAME);
             r[C::BX] = 11; r[C::CX] = 0x0100; r[C::DX] = 1; cpu.sr[C::DS] = 0xF000; r[C::SI] = 0xFF00; setAl(1);
             return;

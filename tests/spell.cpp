@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // The spell checker: words that are right and wrong, what it offers for them, and rubbish doing no harm. spell WORDS...: tries some.
-#include "../pocket5mx/fat.h"
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/spell.h"
+#include "../system/fat.h"
+#include "../system/hardware.h"
+#include "../system/spell.h"
 #include <cstdio>
 #include <cstring>
 #include <string>

@@ -6,7 +6,7 @@
 #include <cstring>
 #include <new>
 #include <vector>
-#include "../core/font8x8.inc"
+#include "../pc/font8x8.inc"
 
 // The Psion has 640 by 240. A BBC's 256 lines go in that with every sixteenth put together with the one above it, which is the
 // bottom of every other row of letters, where there's hardly ever anything. The 480 lines of a PC's screen are halved.

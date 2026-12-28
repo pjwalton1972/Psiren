@@ -7,7 +7,7 @@
 #include <cstdlib>
 
 namespace {
-constexpr const char *KEPT = "POCKET.LNK", *MARK = "connections";
+constexpr const char *KEPT = "PSIREN.LNK", *MARK = "connections";
 std::string hex(const std::string& s) { std::string o; for (char c : s) { o += "0123456789ABCDEF"[uint8_t(c) >> 4]; o += "0123456789ABCDEF"[c & 15]; } return o; }
 std::string unhex(const std::string& s) { std::string o; for (size_t i = 0; i + 1 < s.size(); i += 2) o += char(strtoul(s.substr(i, 2).c_str(), nullptr, 16)); return o; }
 std::string plain(std::string s) { for (char& c : s) if (uint8_t(c) < 32) c = ' '; return s; }

@@ -58,7 +58,7 @@ type memory struct {
 const (
 	since     = 60 // days: older than that isn't put on a Psion
 	mostDiary = 900 << 10
-	mostCards = 480 << 10 // Pocket won't change a bigger one
+	mostCards = 480 << 10 // Psiren won't change a bigger one
 )
 
 // side is what's different about a diary and an address book.
@@ -99,7 +99,7 @@ func (h home) readPsion(s side, text string) (*psions, error) {
 				c.drop("UID")
 				k := called(c)
 				seen[k]++
-				id = fmt.Sprintf("%s-%d", hash(fmt.Sprint(k, "\n", seen[k], strings.Join(raws(c), "\n")))[:24], i) + "@kilobyte-pocket"
+				id = fmt.Sprintf("%s-%d", hash(fmt.Sprint(k, "\n", seen[k], strings.Join(raws(c), "\n")))[:24], i) + "@psiren"
 				c.lines = append(c.lines, newLine("UID", "", id))
 				p.fresh[id] = true
 			}
@@ -121,12 +121,12 @@ func (h home) readPsion(s side, text string) (*psions, error) {
 		if strings.TrimSpace(text) != "" {
 			return nil, Trouble("DIARY.ICS on the Psion isn't a calendar")
 		}
-		p.all = &part{name: "VCALENDAR", lines: []line{newLine("VERSION", "", "2.0"), newLine("PRODID", "", "-//Kilobyte Pocket//Diary//EN")}}
+		p.all = &part{name: "VCALENDAR", lines: []line{newLine("VERSION", "", "2.0"), newLine("PRODID", "", "-//Psiren//Diary//EN")}}
 	}
 	for i, e := range p.all.parts {
 		if e.name == "VEVENT" && strings.TrimSpace(e.get("UID")) == "" {
 			e.drop("UID")
-			e.lines = append(e.lines, newLine("UID", "", fmt.Sprintf("%s-%d@kilobyte-pocket", hash(e.String())[:24], i)))
+			e.lines = append(e.lines, newLine("UID", "", fmt.Sprintf("%s-%d@psiren", hash(e.String())[:24], i)))
 		}
 	}
 	ids, m := sets(p.all)
@@ -224,7 +224,7 @@ func (h home) understand(s side, c *place, at string, t thing, old time.Time) *t
 		}
 		x.all, x.set = l[0], l[:1]
 		if x.id = strings.TrimSpace(x.all.get("UID")); x.id == "" {
-			x.id = hash(at)[:32] + "@pocket-link"
+			x.id = hash(at)[:32] + "@psiren-link"
 		}
 		x.give = []*part{cardForPsion(x.all, x.id)}
 		return x

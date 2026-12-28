@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Goes in the pretend ARM that tests/pascal.cpp is: compiles what it's given, runs it, and asks that for everything else.
-#include "../../pocket5mx/pascal/runtime.h"
+#include "../../system/pascal/runtime.h"
 #include <cstdlib>
 #include <cstring>
 

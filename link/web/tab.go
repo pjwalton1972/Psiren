@@ -19,7 +19,7 @@ var pageScript string
 
 // Most websites are told it's Chromium, which it is, and what they send depends on that. These are for old machines alone,
 // and are told what's really asking.
-const oldName = "KilobytePocket/1.0 (Psion Series 5mx)"
+const oldName = "Psiren/1.0 (Psion Series 5mx)"
 
 func oldOnly(host string) bool {
 	return host == "frogfind.com" || strings.HasSuffix(host, ".frogfind.com")
@@ -85,7 +85,7 @@ type surface interface {
 var failures = map[string]string{
 	"net::ERR_NAME_NOT_RESOLVED": "There's no website by that name", "net::ERR_ABORTED": "That's a file, not a page", "net::ERR_CONNECTION_REFUSED": "That website isn't answering",
 	"net::ERR_INTERNET_DISCONNECTED": "The computer isn't online", "net::ERR_BLOCKED_BY_CLIENT": "That page can't be opened", "net::ERR_HTTP_RESPONSE_CODE_FAILURE": "That website only sent an error",
-	"net::ERR_CONNECTION_TIMED_OUT": "That website isn't answering", "home": "That's on the home network. Kilobyte Pocket Link's settings can allow it", "no": "That address can't be opened",
+	"net::ERR_CONNECTION_TIMED_OUT": "That website isn't answering", "home": "That's on the home network. Psiren Link's settings can allow it", "no": "That address can't be opened",
 }
 
 func (t *Tab) visit(to string, guessed bool) error {

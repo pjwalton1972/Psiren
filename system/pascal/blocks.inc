@@ -380,7 +380,7 @@
             const size_t scopeWas = scope;
             scope = below_;
             struct Ours { const char *name, *text; int first; };
-            static const Ours OURS[] = {{"CRT", CRT_UNIT, 100}, {"DOS", DOS_UNIT, 150}, {"WINDOS", DOS_UNIT, 150}, {"GRAPH", GRAPH_UNIT, 200}, {"POCKET", POCKET_UNIT, 300}};
+            static const Ours OURS[] = {{"CRT", CRT_UNIT, 100}, {"DOS", DOS_UNIT, 150}, {"WINDOS", DOS_UNIT, 150}, {"GRAPH", GRAPH_UNIT, 200}, {"PSIREN", PSIREN_UNIT, 300}, {"POCKET", PSIREN_UNIT, 300}};
             const Ours* ours = nullptr;
             for (auto& o : OURS) if (n == o.name) ours = &o;
             if (ours) {

@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Pete Walton
 """Writes the PC processor for the ARM710T: makecore.py > core86.S
 
-The common instructions are done here, and anything else is handed back to Kilobyte Pocket's I8088,
+The common instructions are done here, and anything else is handed back to Psiren's I8088,
 which works on the same registers. While it runs:
 
   r4  where the next instruction is, as an address of our own

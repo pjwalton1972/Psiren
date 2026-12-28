@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Divides a card in two, and formats parts of all sizes: disks CARD.img [OUT.img MEGABYTES]
-#include "../pocket5mx/disks.h"
+#include "../system/disks.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
         for (size_t i = 0; i * 512 < card.size(); i++) disk[uint32_t(i)].assign(card.begin() + long(i * 512), card.begin() + long(i * 512 + 512));
         static Fat own, files;
         CHECK(!disks::find(own, files, io) && files.ready() && !own.ready());
-        CHECK(files.makeFolder("NOTES", 1) && files.makeFolder("DOS", 1) && files.makeFolder("DOS/A long one", 1) && files.write("DOS/A long one", "A long name.txt", "deep", 1) && files.write("NOTES", "A.TXT", some, 1) && files.write("", "POCKET.SET", "set", 1));
+        CHECK(files.makeFolder("NOTES", 1) && files.makeFolder("DOS", 1) && files.makeFolder("DOS/A long one", 1) && files.write("DOS/A long one", "A long name.txt", "deep", 1) && files.write("NOTES", "A.TXT", some, 1) && files.write("", "PSIREN.SET", "set", 1));
         if (half) {                                  // the power goes: everything has to be where it was, or all of it moved
             left = half == 1 ? 300 : 1900 + size % 1000;
             disks::divide(files, own, io, size, disks::MOST, 2);
@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
         CHECK(disks::spare(io, size).count);
         CHECK(disks::divide(files, own, io, size, biggest, 2));
         CHECK(disks::find(own, files, io));
-        CHECK(own.read("", "POCKET.SET", s) && s == "set" && !files.read("", "POCKET.SET", s) && own.read("", "POCKET.EXE", s, 8) && !files.read("", "POCKET.EXE", s, 8));
+        CHECK(own.read("", "PSIREN.SET", s) && s == "set" && !files.read("", "PSIREN.SET", s) && own.read("", "PSIREN.EXE", s, 8) && !files.read("", "PSIREN.EXE", s, 8));
         CHECK(own.read("", "COMMAND.COM", s) && files.read("", "COMMAND.COM", s) && !own.read("NOTES", "A.TXT", s));
         CHECK(files.read("NOTES", "A.TXT", s) && s == some && files.read("DOS/A long one", "A long name.txt", s) && s == "deep");
         CHECK(files.freeKB() > (std::min(size, disks::MOST) - 40960) / 2 * 9 / 10 || biggest == disks::SIXTEEN);

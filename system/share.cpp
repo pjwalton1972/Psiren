@@ -24,7 +24,7 @@ extern const char BUILT[];                          // made by build.sh: KBBUILT
 namespace {
 using namespace ui;
 constexpr int TOP = 24, FOOT = 220;
-constexpr const char *HALF = "LINK$$$.TMP", *NEW[2] = {"POCKET.LDD", "POCKET.EXE"}, *READY[2] = {"POCKET.NEW", "POCKET.NEX"}, *OLD = "POCKET.OLD";
+constexpr const char *HALF = "LINK$$$.TMP", *NEW[2] = {"PSIREN.LDD", "PSIREN.EXE"}, *READY[2] = {"PSIREN.NEW", "PSIREN.NEX"}, *OLD = "PSIREN.OLD";
 
 uint32_t check(uint32_t c, const char* p, size_t n) {
     static uint32_t t[256];
@@ -80,9 +80,9 @@ public:
 
 private:
     static Share* self;
-    static std::string waiting;                      // when the Pocket on the card was made, if it isn't this one
+    static std::string waiting;                      // when the Psiren on the card was made, if it isn't this one
     Fat &own, &files;
-    int part = -1;                                   // which of Pocket's own files is being put, if one is
+    int part = -1;                                   // which of Psiren's own files is being put, if one is
     Fat& to() { return part < 0 ? files : own; }
     Stream stream;
     Computer at;                                     // the one that's chosen, or it has no number
@@ -141,7 +141,7 @@ private:
         met = false;
         if (wifi && !(!at.address.empty() && !at.pass.id.empty())) { say("Not connected", "Enter adds a computer, by its address and a pairing code."); return; }
         if (wifi) { stream.wifi(at.address, at.pass); say("Calling " + at.called()); }
-        else { stream.cable(); say("Waiting for the computer", "Start Kilobyte Pocket Link there, and choose the cable that this is on."); }
+        else { stream.cable(); say("Waiting for the computer", "Start Psiren Link there, and choose the cable that this is on."); }
     }
     // The list of them, or a new one. Gives somewhere to go, or 0.
     int settings(bool add) {
@@ -168,7 +168,7 @@ private:
         name = path.substr(cut + 1);
         std::string up = name;
         for (char& c : up) if (c >= 'a' && c <= 'z') c = char(c - 32);
-        return !name.empty() && !(folder.empty() && &own == &files && (up.compare(0, 7, "POCKET.") == 0 || up == "KERNEL.SYS"));      // those are us
+        return !name.empty() && !(folder.empty() && &own == &files && (up.compare(0, 7, "PSIREN.") == 0 || up == "KERNEL.SYS"));      // those are us
     }
     void stop() {
         if (busy == PUTTING) to().remove(part < 0 ? folder : "", part < 0 ? HALF : READY[part]);
@@ -194,7 +194,7 @@ private:
                 if (Computer* c = l.find(at.n)) { if (c->itself.empty()) c->itself = s; l.chosen[Linked::ALL] = c->n; l.keep(); at = *c; }
                 only = true;
                 draw();
-                say("Paired with " + at.called(), "It's a web server, for Web and Email. Files need Kilobyte Pocket Link on a computer.");
+                say("Paired with " + at.called(), "It's a web server, for Web and Email. Files need Psiren Link on a computer.");
                 return;
             }
             case 'I': {
@@ -236,30 +236,30 @@ private:
                 answer('K');
                 return;
             }
-            case 'U': {                              // one of Pocket's own files, which waits beside the old one until V
+            case 'U': {                              // one of Psiren's own files, which waits beside the old one until V
                 const auto p = parts(s, '\n');
                 stop();
                 busy = IGNORING;
                 const int n = p[0] == NEW[0] ? 0 : p[0] == NEW[1] ? 1 : -1;
-                if (n < 0 || p.size() < 3) { no("That isn't part of Pocket"); return; }
+                if (n < 0 || p.size() < 3) { no("That isn't part of Psiren"); return; }
                 const uint32_t size = number(p[1]);
                 own.remove("", READY[n]);
                 own.remove("", OLD);
-                if (own.freeKB() < size / 1024 + 32) { no("There isn't room in Pocket's part of the card"); return; }
+                if (own.freeKB() < size / 1024 + 32) { no("There isn't room in Psiren's part of the card"); return; }
                 if (!own.create("", READY[n], size, number(p[2]), file)) { no("The card couldn't be written to"); return; }
-                part = n; name = "a new Pocket";
+                part = n; name = "a new Psiren";
                 busy = PUTTING; done = 0; sum = ~0u; rest.clear(); changed = true;
                 answer('K');
                 return;
             }
             case 'V': {                              // they've all come, so the new ones take the old ones' places
                 stop();
-                say("Changing to the new Pocket", "Leave it switched on."); show();
+                say("Changing to the new Psiren", "Leave it switched on."); show();
                 keepOld();
                 for (int n : {1, 0}) { Fat::Whole w; if (own.open("", READY[n], w) && !own.move("", READY[n], "", NEW[n], true)) { say("Connected"); no("The card couldn't be written to"); return; } }
                 waiting = s.substr(0, 40);
                 answer('K');
-                say("The new Pocket is on the card", "To change to it: press the reset button, and start it again as usual.");
+                say("The new Psiren is on the card", "To change to it: press the reset button, and start it again as usual.");
                 return;
             }
             case 'd': {                              // some of a file, squashed: how big it is, and then it
@@ -278,7 +278,7 @@ private:
                 const bool good = done + rest.size() == file.size && flush(true) && number(s) == ~sum;
                 if (!good) { stop(); no("It was damaged on the way"); return; }
                 if (part >= 0) {
-                    if (!whole(number(s))) { stop(); no("The card didn't keep it properly. The Pocket that was there still is"); return; }
+                    if (!whole(number(s))) { stop(); no("The card didn't keep it properly. The Psiren that was there still is"); return; }
                     busy = NOTHING; stop(); answer('K');
                     return;
                 }
@@ -300,7 +300,7 @@ private:
             case 'X': if (split(s) && (files.remove(folder, name) || files.removeFolder(s))) answer('K'); else no("That can't be deleted"); return;
             case 'T': alarms::forget(); hw::setClock(number(s)); answer('K'); changed = true; return;
             case 'C': if (busy == SENDING || busy == PUTTING) { stop(); no("Stopped"); } else busy = NOTHING; return;
-            default: no("This Pocket is too old for that");
+            default: no("This Psiren is too old for that");
         }
     }
     void got(const std::string& s) {

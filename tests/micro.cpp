@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pete Walton
 // The bare 5mx's BBC Micro: starts it, uses its BASIC and a disc, sees that a picture drawn a bit at a time is the same as one drawn
 // all at once, and does all sorts of strange things to its chips. Best with -fsanitize=address,undefined.
-#include "../pocket5mx/beeb/machine.h"
-#include "../pocket5mx/beeb/painter.h"
+#include "../system/beeb/machine.h"
+#include "../system/beeb/painter.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

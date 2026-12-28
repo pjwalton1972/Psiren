@@ -7,7 +7,7 @@ V=$1; N=$2
 cd "$(dirname "$0")/.."
 make_() {
     mkdir -p "android/src/main/jniLibs/$1"
-    GOOS=android GOARCH=$2 go build -trimpath -ldflags "-s -w -X main.version=$V" -o "android/src/main/jniLibs/$1/libpocketlink.so" .
+    GOOS=android GOARCH=$2 go build -trimpath -ldflags "-s -w -X main.version=$V" -o "android/src/main/jniLibs/$1/libpsirenlink.so" .
 }
 if [ -z "$N" ]; then CGO_ENABLED=0 make_ arm64-v8a arm64; exit; fi
 B="$N/toolchains/llvm/prebuilt/linux-x86_64/bin"

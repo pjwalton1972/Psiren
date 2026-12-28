@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pete Walton
 // Words' files: what's written has to be read back the same, and rubbish must do no harm.
 // document: tries that. document IN OUT: turns one into another. document make OUT: a sample. document show IN: what's in one.
-#include "../pocket5mx/document.h"
-#include "../pocket5mx/zip.h"
+#include "../system/document.h"
+#include "../system/zip.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

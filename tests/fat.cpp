@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Tries the bare 5mx's files on an image of a card, against a list of what should be there: fat CARD.img OUT.img
-#include "../pocket5mx/fat.h"
+#include "../system/fat.h"
 #include <cstdio>
 #include <cstring>
 #include <fstream>

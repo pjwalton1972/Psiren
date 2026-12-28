@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Pete Walton
 // Tries the 5mx's SSH. With nothing said, just the arithmetic. ssh PORT USER -k: logs in with a test key (ssh key shows its
 // public half); ssh PORT USER PASSWORD: with that. Then it checks what comes back, including lots, and after new keys.
-#include "../pocket5mx/monocypher/monocypher-ed25519.h"
-#include "../pocket5mx/random.h"
-#include "../pocket5mx/ssh.h"
+#include "../system/monocypher/monocypher-ed25519.h"
+#include "../system/random.h"
+#include "../system/ssh.h"
 #include <arpa/inet.h>
 #include <cstdio>
 #include <cstdlib>

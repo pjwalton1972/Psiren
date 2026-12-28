@@ -3,8 +3,8 @@
 // Stands in for the 5mx's serial port, with a WiFi modem and the web server at the other end of it. What the server
 // sends is in a file from tests/make-pages.py. It can spoil one byte in "noise".
 #pragma once
-#include "../pocket5mx/tunnel.h"
-#include "../pocket5mx/zip.h"
+#include "../system/tunnel.h"
+#include "../system/zip.h"
 #include <cstring>
 #include <arpa/inet.h>
 #include <cstdint>

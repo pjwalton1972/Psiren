@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // The bare 5mx's calendar files. The right answers are python-dateutil's.
-#include "../pocket5mx/calendar.h"
+#include "../system/calendar.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

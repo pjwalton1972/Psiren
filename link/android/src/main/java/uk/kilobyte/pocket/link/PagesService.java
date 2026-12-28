@@ -59,7 +59,7 @@ import org.json.JSONObject;
  * network at home. Link asks for things, a line of JSON at a time (web/phone.go), and they're done on the main thread.
  */
 public final class PagesService extends Service {
-    private static final String TAG = "PocketLink";
+    private static final String TAG = "PsirenLink";
     private static final int WIDE = 800, TALL = 1200;
     // Everything stays in the one page, and nothing goes round the fence.
     private static final String FIRST = "window.open = u => { if (u) location.href = u; return window; }; addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target],form[target]'); if (a) a.target = '_self'; }, true);"

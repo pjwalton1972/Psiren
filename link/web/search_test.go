@@ -45,7 +45,7 @@ func TestFinding(t *testing.T) {
 			return
 		}
 		asked += with + " "
-		if q := r.URL.Query().Get("q"); q != "caf\u00e9 & tea" && q != "psion" || !strings.HasPrefix(r.UserAgent(), "KilobytePocketLink") {
+		if q := r.URL.Query().Get("q"); q != "caf\u00e9 & tea" && q != "psion" || !strings.HasPrefix(r.UserAgent(), "PsirenLink") {
 			t.Error("it was asked ", r.URL, r.UserAgent())
 		}
 		if c := wrong[with]; c != 0 {

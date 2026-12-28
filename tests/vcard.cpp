@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // The bare 5mx's contacts, with files as Android phones (2.1) and iPhones (3.0) make them.
-#include "../pocket5mx/vcard.h"
+#include "../system/vcard.h"
 #include <cstdio>
 
 using namespace vcard;

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 // The two halves of the web server's encryption, against each other and against someone in the middle. "tunnel vector" prints
 // what fixed numbers give, for tests/server.py to compare with the server's own and with Python's.
-#include "../pocket5mx/tunnel.h"
+#include "../system/tunnel.h"
 #include <cstdio>
 #include <cstdlib>
 static void need(bool ok, const char* what) { if (!ok) { printf("wrong: %s\n", what); exit(1); } }

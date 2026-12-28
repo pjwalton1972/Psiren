@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 
-// Kilobyte Pocket Link looks after a Psion Series 5mx that's running Kilobyte Pocket, by its cable or by WiFi.
+// Psiren Link looks after a Psion Series 5mx that's running Psiren, by its cable or by WiFi.
 package main
 
 import (
@@ -21,13 +21,26 @@ import (
 	"syscall"
 	"time"
 
-	"kilobyte.uk/pocketlink/phone"
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/phone"
+	"kilobyte.uk/psirenlink/web"
 )
 
 var version = "0"
 
 type running struct{ Host, Key string }
+
+// shown is whether there's one running that this file is about, whose window is now in front.
+func shown(mark string) bool {
+	b, err := os.ReadFile(mark)
+	var r running
+	if err != nil || json.Unmarshal(b, &r) != nil || !strings.HasPrefix(r.Host, "127.0.0.1:") {
+		return false
+	}
+	q, _ := http.NewRequest("POST", "http://"+r.Host+"/api/show", strings.NewReader("{}"))
+	q.AddCookie(&http.Cookie{Name: "key", Value: r.Key})
+	a, err := (&http.Client{Timeout: 3 * time.Second}).Do(q)
+	return err == nil && a.StatusCode == 200
+}
 
 func main() {
 	home, _ := os.UserHomeDir()
@@ -35,30 +48,33 @@ func main() {
 	if err != nil {
 		base = home
 	}
-	data := flag.String("data", filepath.Join(base, "Kilobyte Pocket Link"), "where its settings are kept")
-	flag.StringVar(&newestAt, "newest", newestAt, "where the newest Pocket is")
-	saves := flag.String("saves", filepath.Join(home, "Downloads", "Kilobyte Pocket"), "where files from the Psion go")
+	data := flag.String("data", filepath.Join(base, "Psiren Link"), "where its settings are kept")
+	flag.StringVar(&newestAt, "newest", newestAt, "where the newest Psiren is")
+	saves := flag.String("saves", filepath.Join(home, "Downloads", "Psiren"), "where files from the Psion go")
 	port := flag.Int("port", usualPort, "for Psions on WiFi")
 	noWindow := flag.Bool("no-window", false, "only says where the window is, instead of opening it")
 	noSandbox := flag.Bool("no-sandbox", false, "for the browser, if this is run as root to try it out")
 	inside := flag.String("phone", "", "the socket to talk to an Android app by, when this is inside one")
 	name := flag.String("name", "", "what this is called, if it isn't what the network calls it")
 	flag.Parse()
+	// If it's running already, that one's window will do.
+	mark := filepath.Join(*data, "running.json")
+	if shown(mark) {
+		return
+	}
+	// It was called Kilobyte Pocket Link at first. What it knew and saved comes along, once that one's been closed.
+	was := map[string]string{filepath.Join(base, "Kilobyte Pocket Link"): *data, filepath.Join(home, "Downloads", "Kilobyte Pocket"): *saves}
+	if shown(filepath.Join(base, "Kilobyte Pocket Link", "running.json")) {
+		return
+	}
+	for was, is := range was {
+		if _, err := os.Lstat(is); os.IsNotExist(err) && filepath.Dir(was) == filepath.Dir(is) {
+			os.Rename(was, is)
+		}
+	}
 	if err := os.MkdirAll(*data, 0o700); err != nil {
 		fmt.Fprintln(os.Stderr, "Its settings can't be kept:", err)
 		os.Exit(1)
-	}
-	// If it's running already, that one's window will do.
-	mark := filepath.Join(*data, "running.json")
-	if b, err := os.ReadFile(mark); err == nil {
-		var r running
-		if json.Unmarshal(b, &r) == nil && strings.HasPrefix(r.Host, "127.0.0.1:") {
-			q, _ := http.NewRequest("POST", "http://"+r.Host+"/api/show", strings.NewReader("{}"))
-			q.AddCookie(&http.Cookie{Name: "key", Value: r.Key})
-			if a, err := (&http.Client{Timeout: 3 * time.Second}).Do(q); err == nil && a.StatusCode == 200 {
-				return
-			}
-		}
 	}
 	h := newHub(*data, *port)
 	if h.name = *name; h.name == "" {
@@ -188,7 +204,7 @@ func browser(data, what string) (program, folder string) {
 		r, err := filepath.EvalSymlinks(b)
 		home, _ := os.UserHomeDir()
 		if s, _ := os.ReadFile("/usr/bin/chromium-browser"); err == nil && (strings.Contains(r, "/snap") || filepath.Base(b) == "chromium-browser" && len(s) < 9999 && strings.Contains(string(s), "/snap/")) {
-			return b, filepath.Join(home, "snap", "chromium", "common", "pocketlink-"+what)
+			return b, filepath.Join(home, "snap", "chromium", "common", "psirenlink-"+what)
 		}
 		return b, filepath.Join(data, what)
 	}

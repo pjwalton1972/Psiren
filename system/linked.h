@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
-// The computers that this can go through: those with Kilobyte Pocket Link, and web servers. They're kept in Pocket's part of
+// The computers that this can go through: those with Psiren Link, and web servers. They're kept in Psiren's part of
 // the card. One's chosen, for everything; Web and Email can each have one of their own instead.
 #pragma once
 #include "tunnel.h"
@@ -11,7 +11,7 @@ struct Computer {
     int n = 0;                                       // which it is, for good
     bool wifi = true;
     bool fresh = false;                              // the pass is only a pairing code's, that hasn't been used yet
-    bool link = false;                               // it's been seen to be Kilobyte Pocket Link
+    bool link = false;                               // it's been seen to be Psiren Link
     std::string address, name, itself;               // name: what someone here calls it, or "". itself: what it calls itself
     Pass pass;                                       // what it knows this Psion by
     bool ready() const { return !pass.id.empty() && (!wifi || !address.empty()); }

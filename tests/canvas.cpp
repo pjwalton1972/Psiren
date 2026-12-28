@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Asks what Pascal's Graph unit draws on for anything at all, and checks that it stays where it should. Best with -fsanitize=address,undefined.
-#include "../pocket5mx/pascal/canvas.h"
+#include "../system/pascal/canvas.h"
 #include <cstdio>
 #include <memory>
 #include <vector>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // BBC BASIC's screen: whether things are where they should be, and that nothing at random does any harm.
-#include "../pocket5mx/vdu.h"
+#include "../system/vdu.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

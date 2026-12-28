@@ -1,4 +1,4 @@
-module kilobyte.uk/pocketlink
+module kilobyte.uk/psirenlink
 
 go 1.25
 

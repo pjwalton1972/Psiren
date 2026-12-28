@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // The mail on the card: post CARD.img. Whether it's all there when it's read back, and rubbish from the server does no harm.
-#include "../pocket5mx/fat.h"
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/post.h"
+#include "../system/fat.h"
+#include "../system/hardware.h"
+#include "../system/post.h"
 #include <cstdio>
 #include <cstring>
 #include <fstream>

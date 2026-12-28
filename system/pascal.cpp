@@ -177,7 +177,7 @@ private:
         canvas->from = H; canvas->to = 0;
     }
 
-    // ---- the Pocket unit
+    // ---- the Psiren unit
 
     bool waiting = false;
     bool own = false;                                // it draws on the screen itself
@@ -416,9 +416,9 @@ const MenuBar BAR(MENUS, N(MENUS));
 
 // What there is to look at to begin with.
 const struct { const char *name, *text; } EXAMPLES[] = {{"Taps.pas", R"(program Taps;
-{ An app for Pocket: it counts taps, and leaves a dot where each was.
-  Everything in the Pocket unit is in here somewhere, or near enough. }
-uses Pocket;
+{ An app for Psiren: it counts taps, and leaves a dot where each was.
+  Everything in the Psiren unit is in here somewhere, or near enough. }
+uses Psiren;
 var
   E: Event;
   Count: Integer;
@@ -797,7 +797,7 @@ private:
 
     void help(int which) {
         static const char* const K[] = {"Ctrl+R\tRuns it, having made it into ARM code", "Ctrl+K\tOnly looks for mistakes", "Ctrl+C or Menu\tStops a program that's running", "Ctrl+U\tWhat was on its screen", "Ctrl+M\tMakes a file of it that runs by itself", "Ctrl+T, Ctrl+B\tA line at a time, with its variables; or marks a line to stop at", "Tab, Shift+Tab\tMoves what's chosen in and out", "Ctrl+1 to 0\tF1 to F10, in a program", "Ctrl+left, right\tA word at a time"};
-        static const char* const U[] = {"System\tThe usual: files, strings, sets, New and Dispose, objects", "Crt\tClrScr GotoXY WhereX WhereY Window TextColor TextBackground", "\tReadKey KeyPressed Delay Sound NoSound ClrEol InsLine DelLine", "Dos\tGetDate GetTime FindFirst FindNext FSplit FExpand FSearch", "\tPackTime UnpackTime DiskFree DiskSize", "Graph\tOn 640 by 240. Its colours are greys here, and it needs no driver", "Pocket\tPocket's own letters, boxes, menus and pen, for programs like its own", "Your own\tuses Name; looks for Name.pas beside the program"};
+        static const char* const U[] = {"System\tThe usual: files, strings, sets, New and Dispose, objects", "Crt\tClrScr GotoXY WhereX WhereY Window TextColor TextBackground", "\tReadKey KeyPressed Delay Sound NoSound ClrEol InsLine DelLine", "Dos\tGetDate GetTime FindFirst FindNext FSplit FExpand FSearch", "\tPackTime UnpackTime DiskFree DiskSize", "Graph\tOn 640 by 240. Its colours are greys here, and it needs no driver", "Psiren\tPsiren's own letters, boxes, menus and pen, for programs like its own", "Your own\tuses Name; looks for Name.pas beside the program"};
         static const char* const A[] = {"It's the language of Turbo Pascal 5.5, objects and all, written afresh.", "Programs are made into ARM code, so they run at the Psion's full speed.", "Real is 8 bytes, not 6, so files of records from a PC may not match.", "Sums are done in 32 bits. Pointers are 4 bytes, and there's no 64 KB limit.", "Nothing that's only for a PC works: asm, inline, Mem, Port and Intr."};
         const char* const* l = which == KEYS ? K : which == UNITS ? U : A;
         const int n = which == KEYS ? N(K) : which == UNITS ? N(U) : N(A);
@@ -836,7 +836,7 @@ int pascalHere(Fat& card, const char* run) {
         fill(0, 0, W, H, 0);
         ui::text((W - width("Compiling\u2026", BOLD)) / 2, 106, "Compiling\u2026", BOLD);
         if (!make(name, narrowed(widened(s), false), p, m, from)) { ask("There's a mistake in it", m.file + ", line " + std::to_string(m.line) + ": " + m.why, "OK"); return 0; }
-    } else if (!unpack(s, p)) { ask("It can't be run", "It was made by another version of Pocket. Open it in Pascal and make it again.", "OK"); return 0; }
+    } else if (!unpack(s, p)) { ask("It can't be run", "It was made by another version of Psiren. Open it in Pascal and make it again.", "OK"); return 0; }
     s = std::string();
     go(card, p, run, "", folder, then);
     return then;

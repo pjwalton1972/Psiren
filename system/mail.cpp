@@ -417,7 +417,7 @@ private:
         auto often = [](int m) { return m == 0 ? std::string("only when I ask") : m == 60 ? "every hour" : "every " + std::to_string(m) + " minutes"; };
         std::vector<std::string> l{"Look for new email: " + often(post.every), "How many messages to keep of each: " + std::to_string(post.keep)};
         for (auto& a : post.accounts) l.push_back("Folders of " + a.address + "\u2026");
-        l.push_back("Accounts are added in Kilobyte Pocket Link");
+        l.push_back("Accounts are added in Psiren Link");
         l.insert(l.begin(), through.n ? "It comes through " + through.called() + ". Go through another\u2026" : "Choose the computer it comes through\u2026");
         int k = pick("Folders and settings", l);
         draw();
@@ -1025,7 +1025,7 @@ private:
     void done() {
         switch (job) {
             case ACCOUNTS: {
-                if (told.empty()) { finished("There are no email accounts yet. Add one in Kilobyte Pocket Link, on the computer"); return; }
+                if (told.empty()) { finished("There are no email accounts yet. Add one in Psiren Link, on the computer"); return; }
                 auto same = [](const Post::Account& a, const Post::Account& b) { return a.id == b.id && a.address == b.address && a.name == b.name && a.sign == b.sign; };
                 if (const std::string lost = post.without(told); !lost.empty()) {
                     if (automatic) { finished(through.called() + " doesn't have " + lost + ", so nothing was changed"); return; }

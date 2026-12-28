@@ -65,10 +65,10 @@ try:
     adb('forward', 'tcp:7755', 'tcp:7755')
 
     random.seed(5)
-    open('POCKET.EXE', 'wb').write(b'x')
-    subprocess.run([makecard, assets + '/freedos.img', 'POCKET.EXE', 'POCKET.EXE', '10+30', 'card.img'], check=True)
+    open('PSIREN.EXE', 'wb').write(b'x')
+    subprocess.run([makecard, assets + '/freedos.img', 'PSIREN.EXE', 'PSIREN.EXE', '10+30', 'card.img'], check=True)
     scribble = [w for _ in range(60) for w in ('tap', str(60 + random.randrange(500)), str(95 + random.randrange(80)))]
-    run = lambda *steps: subprocess.Popen([psion, '-', 'modem', 'image', 'card.img', 'run', '100', 'clock', str(int(time.time())), 'start', assets + '/pocket5mx.img', '0x20000', 'run', '100', *steps, 'eject'])
+    run = lambda *steps: subprocess.Popen([psion, '-', 'modem', 'image', 'card.img', 'run', '100', 'clock', str(int(time.time())), 'start', assets + '/psiren.img', '0x20000', 'run', '100', *steps, 'eject'])
     p = run('tap', '132', '175', 'run', '40', *scribble, 'run', '30', 'tap', '200', '48', 'run', '60', 'type', '127.0.0.1\n', 'run', '60', 'type', re.sub('[- ]', '', code).lower() + '\n', 'run', '9000', 'ppm', 'a.ppm', 'key', '0x26', 'run', '200')
     find('Connected by WiFi', 60); shot('6-files')
     tap('^Save'); shot('7-saved')
@@ -78,7 +78,7 @@ try:
     else: raise AssertionError('nothing was saved')
     time.sleep(5)
     print(adb('shell', 'ls', '-R', '/sdcard/Download').decode())
-    assert adb('shell', 'ls', '/sdcard/Download/Kilobyte\\ Pocket').strip(), 'nothing was saved'
+    assert adb('shell', 'ls', '/sdcard/Download/Psiren').strip(), 'nothing was saved'
     assert p.wait(400) == 0
 
     at = f'10.0.2.2:{h.server_port}'
@@ -101,7 +101,7 @@ try:
     adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2); shot('9-notification'); adb('shell', 'cmd', 'statusbar', 'collapse')
     tap('^Settings$'); tap('^Quit$'); time.sleep(4)
     l = adb('shell', 'ps', '-A', '-o', 'NAME').decode()
-    assert 'libpocketlink' not in l and P + ':pages' not in l and 'LinkService' not in adb('shell', 'dumpsys', 'activity', 'services', P).decode(), 'it is still running'
+    assert 'libpsirenlink' not in l and P + ':pages' not in l and 'LinkService' not in adb('shell', 'dumpsys', 'activity', 'services', P).decode(), 'it is still running'
 finally:
     for n in 'abcdef':
         if os.path.exists(n + '.ppm'): subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', n + '.ppm', f'{shots}/psion-{n}.png'])

@@ -2,15 +2,15 @@
 // Copyright (C) 2026 Pete Walton
 // Words: after any change its lines have to fall where they would if they were all done again, the screen has to look as if it
 // had all been drawn again, and undoing everything has to bring back what was there.
-#include "../pocket5mx/document.h"
-#include "../pocket5mx/fat.h"
-#include "../pocket5mx/hardware.h"
-#include "../pocket5mx/ui.h"
+#include "../system/document.h"
+#include "../system/fat.h"
+#include "../system/hardware.h"
+#include "../system/ui.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
 #define private public
-#include "../pocket5mx/words.cpp"
+#include "../system/words.cpp"
 #undef private
 
 namespace hw {

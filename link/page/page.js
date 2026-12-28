@@ -6,7 +6,7 @@ let state = {}, folder = '', files = [], stopping = null, busy = false, saidFor 
 
 async function api(what, body, method = 'POST') {
   const r = await fetch('/api/' + what, method === 'GET' ? {} : { method, body: JSON.stringify(body || {}) });
-  const v = await r.json().catch(() => ({ error: 'Kilobyte Pocket Link has stopped. Start it again.' }));
+  const v = await r.json().catch(() => ({ error: 'Psiren Link has stopped. Start it again.' }));
   if (!r.ok) throw new Error(v.error);
   return v;
 }
@@ -45,7 +45,7 @@ function howLong(s) { return s < 60 ? Math.max(1, Math.round(s)) + ' s' : s < 36
 
 function show() {
   const s = state;
-  document.title = s.connected ? 'Psion - Kilobyte Pocket Link' : 'Kilobyte Pocket Link';
+  document.title = s.connected ? 'Psion - Psiren Link' : 'Psiren Link';
   $('status').textContent = !s.connected ? s.online ? `The Psion is using this as a modem, and is connected to ${s.online}` : 'No Psion is connected' : `Connected by ${s.way}. ${howBig(s.info.free * 1024)} free on the card. ${s.info.mains ? 'On the mains' : 'On batteries'}.`;
   $('connect').hidden = s.connected; $('files').hidden = !s.connected;
   $('turned').hidden = !s.turned;
@@ -88,7 +88,7 @@ async function watch() {
       show();
       if (state.connected && !was) { folder = ''; list(); }
     } catch (e) {
-      $('status').textContent = 'Kilobyte Pocket Link has stopped. Start it again.';
+      $('status').textContent = 'Psiren Link has stopped. Start it again.';
       await new Promise(r => setTimeout(r, 2000));
     }
   }
@@ -287,7 +287,7 @@ async function working(f) {
 }
 $('stop').onclick = () => stopping && stopping.abort();
 
-// The whole card, and Pocket itself.
+// The whole card, and Psiren itself.
 const long = async (what, body, signal) => {
   const r = await fetch('/api/' + what, { method: 'POST', signal, body: JSON.stringify(body) }), v = await r.json();
   if (!r.ok) throw new Error(v.error);
@@ -309,8 +309,8 @@ $('putBack').onclick = trying(async () => {
 });
 $('showBackup').onclick = trying(() => api('saves', { On: true }));
 $('update').onclick = trying(async () => {
-  if (!await box('Update Pocket on this Psion?', (state.info.mains ? '' : 'It\u2019s on batteries, so be sure that they aren\u2019t nearly flat. ') + 'It takes a few minutes. Your files aren\u2019t touched, and the Pocket that\u2019s there goes on working until the new one has all arrived and been checked.', 'Update it')) return;
-  await working(async signal => { await long('update', {}, signal); await box('The new Pocket is on the card', 'To change to it: press the Psion\u2019s reset button, and start Pocket again as usual.', 'OK'); });
+  if (!await box('Update Psiren on this Psion?', (state.info.mains ? '' : 'It\u2019s on batteries, so be sure that they aren\u2019t nearly flat. ') + 'It takes a few minutes. Your files aren\u2019t touched, and the Psiren that\u2019s there goes on working until the new one has all arrived and been checked.', 'Update it')) return;
+  await working(async signal => { await long('update', {}, signal); await box('The new Psiren is on the card', 'To change to it: press the Psion\u2019s reset button, and start Psiren again as usual.', 'OK'); });
 });
 
 const save = f => working(async signal => {

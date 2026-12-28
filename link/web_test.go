@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"kilobyte.uk/pocketlink/web"
+	"kilobyte.uk/psirenlink/web"
 )
 
 // A page from this computer, by way of a real browser if there is one. POCKET_BROWSER=must fails if there isn't.

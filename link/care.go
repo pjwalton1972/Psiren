@@ -16,11 +16,11 @@ import (
 	"regexp"
 	"time"
 
-	"kilobyte.uk/pocketlink/backup"
-	"kilobyte.uk/pocketlink/psion"
+	"kilobyte.uk/psirenlink/backup"
+	"kilobyte.uk/psirenlink/psion"
 )
 
-// Looking after a Psion: keeping a copy of its card, and bringing Pocket up to date.
+// Looking after a Psion: keeping a copy of its card, and bringing Psiren up to date.
 
 // ---- backups
 
@@ -71,14 +71,14 @@ func (p *Page) putBack(ctx context.Context, over bool) (*backup.Report, error) {
 	})
 }
 
-// ---- a newer Pocket
+// ---- a newer Psiren
 
-// newestAt has the newest Pocket: a note of when it was made and its SHA-256, and the zip that's for putting on a card.
-var newestAt = "https://github.com/pjwalton1972/KilobytePocket/releases/download/latest/"
+// newestAt has the newest Psiren: a note of when it was made and its SHA-256, and the zip that's for putting on a card.
+var newestAt = "https://github.com/pjwalton1972/Psiren/releases/download/latest/"
 
 const (
-	noteName = "Pocket-for-5mx.txt"
-	zipName  = "Pocket-for-5mx.zip"
+	noteName = "Psiren-for-5mx.txt"
+	zipName  = "Psiren-for-5mx.zip"
 )
 
 type newest struct {
@@ -95,15 +95,15 @@ func download(ctx context.Context, name string, most int64) ([]byte, error) {
 	}
 	a, err := http.DefaultClient.Do(r)
 	if err != nil {
-		return nil, errors.New("The newest Pocket can't be got at just now")
+		return nil, errors.New("The newest Psiren can't be got at just now")
 	}
 	defer a.Body.Close()
 	if a.StatusCode != 200 {
-		return nil, errors.New("The newest Pocket isn't there just now. Try again in a few minutes")
+		return nil, errors.New("The newest Psiren isn't there just now. Try again in a few minutes")
 	}
 	b, err := io.ReadAll(io.LimitReader(a.Body, most+1))
 	if err != nil || int64(len(b)) > most {
-		return nil, errors.New("The newest Pocket didn't all come")
+		return nil, errors.New("The newest Psiren didn't all come")
 	}
 	return b, nil
 }
@@ -135,20 +135,20 @@ func (h *Hub) lookForNewest() {
 
 // newer is when the newest one was made, if that's after the Psion's. (With the lock held.)
 func (h *Hub) newer() string {
-	if h.psion == nil || h.info.Pocket == "" || h.newest.made <= h.info.Pocket {
+	if h.psion == nil || h.info.Psiren == "" || h.newest.made <= h.info.Psiren {
 		return ""
 	}
 	return h.newest.made
 }
 
-// unpacked is the two files that are Pocket, out of the zip, if they're what they should be.
+// unpacked is the two files that are Psiren, out of the zip, if they're what they should be.
 func unpacked(b []byte, made string) (exe, ldd []byte, err error) {
 	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, f := range z.File {
-		to := map[string]*[]byte{"POCKET.EXE": &exe, "POCKET.LDD": &ldd}[f.Name]
+		to := map[string]*[]byte{"PSIREN.EXE": &exe, "PSIREN.LDD": &ldd}[f.Name]
 		if to == nil || f.UncompressedSize64 > 8<<20 {
 			continue
 		}
@@ -163,7 +163,7 @@ func unpacked(b []byte, made string) (exe, ldd []byte, err error) {
 	}
 	for _, x := range [][]byte{exe, ldd} {
 		if len(x) < 200 || string(x[16:20]) != "EPOC" {
-			return nil, nil, errors.New("Pocket isn't in it")
+			return nil, nil, errors.New("Psiren isn't in it")
 		}
 	}
 	if !bytes.Contains(ldd, []byte("KBBUILT "+made+"\x00")) {
@@ -181,9 +181,9 @@ func (p *Page) update(ctx context.Context) (string, error) {
 	n, newer := p.newest, p.newer()
 	p.mu.Unlock()
 	if newer == "" {
-		return "", errors.New("The Psion has the newest Pocket already")
+		return "", errors.New("The Psion has the newest Psiren already")
 	}
-	progress, end := p.doing("The newest Pocket", true)
+	progress, end := p.doing("The newest Psiren", true)
 	defer end()
 	b, err := download(ctx, zipName, 32<<20)
 	if err != nil {

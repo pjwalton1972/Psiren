@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"kilobyte.uk/pocketlink/phone"
+	"kilobyte.uk/psirenlink/phone"
 )
 
 // NewOnPhone is New for a phone, with its own browser. That has one page, and one lot of cookies, so there's one Psion at a time: another

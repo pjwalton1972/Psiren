@@ -9,7 +9,7 @@
 #include <cstring>
 
 namespace {
-constexpr const char* ME = "SSH-2.0-KilobytePocket_1.0";
+constexpr const char* ME = "SSH-2.0-Psiren_1.0";
 constexpr uint32_t WINDOW = 32768, BIGGEST = 35000;  // it's never sent more than the serial port's ring has room for
 enum { DISCONNECT = 1, IGNORE, UNIMPLEMENTED, DEBUG, SERVICE_REQUEST, SERVICE_ACCEPT, EXT_INFO, KEXINIT = 20, NEWKEYS, ECDH_INIT = 30, ECDH_REPLY,
        AUTH_REQUEST = 50, AUTH_FAILURE, AUTH_SUCCESS, AUTH_BANNER, INFO_REQUEST = 60, INFO_RESPONSE, GLOBAL_REQUEST = 80, REQUEST_SUCCESS, REQUEST_FAILURE,

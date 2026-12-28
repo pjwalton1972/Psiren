@@ -7,7 +7,6 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "KilobytePocket"
-include(":android")
+rootProject.name = "Psiren"
 include(":link")
 project(":link").projectDir = file("link/android")

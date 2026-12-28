@@ -449,7 +449,7 @@ struct Pdf : Taker {
             where += uint32_t((data->size() + 3) & ~size_t(3));
         }
         for (auto& [name, data] : TABLES) { ttf += *data; while (ttf.size() & 3) ttf += '\0'; }
-        static const char* const NAMES[] = {"PocketSans", "PocketArialLike", "PocketTimesLike", "PocketCourierLike"};
+        static const char* const NAMES[] = {"PsirenSans", "PsirenArialLike", "PsirenTimesLike", "PsirenCourierLike"};
         static const char* const STYLES[] = {"", "-Bold", "-Italic", "-BoldItalic"};
         const std::string name = std::string("PKTAAA+") + NAMES[face] + STYLES[style];
         const int file = stream("/Length1 " + std::to_string(ttf.size()), ttf);
@@ -501,7 +501,7 @@ std::string pdf(const Source& d, const std::string& title) {
     p.put(tree, "<</Type/Pages/Kids[" + kids + "]/Count " + std::to_string(many) + ">>");
     std::string t = "<FEFF";
     for (size_t i = 0; i < title.size();) { const uint32_t c = ui::next(title, i); char b[12]; snprintf(b, sizeof b, "%04X", unsigned(c > 0xFFFF ? 0xFFFD : c)); t += b; }
-    const int info = p.add("<</Title " + t + ">/Producer(Kilobyte Pocket)>>"), root = p.add("<</Type/Catalog/Pages " + std::to_string(tree) + " 0 R>>");
+    const int info = p.add("<</Title " + t + ">/Producer(Psiren)>>"), root = p.add("<</Type/Catalog/Pages " + std::to_string(tree) + " 0 R>>");
     const size_t where = p.out.size();
     p.out += "xref\n0 " + std::to_string(p.at.size() + 1) + "\n0000000000 65535 f \n";
     for (size_t a : p.at) { char b[24]; snprintf(b, sizeof b, "%010u 00000 n \n", unsigned(a)); p.out += b; }

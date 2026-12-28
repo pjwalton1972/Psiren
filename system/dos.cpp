@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
-// A DOS PC on a bare Psion Series 5mx: Kilobyte Pocket's 200LX, with real hardware under it. Everything
+// A DOS PC on a bare Psion Series 5mx: Psiren's 200LX, with real hardware under it. Everything
 // is arranged round the batteries: the processor is stopped whenever DOS is waiting, the screen is only
 // drawn where it has changed, and it switches itself off when it's left alone.
 #include "alarms.h"
 #include "dos.h"
 #include "drives5mx.h"
 #include "ui.h"
-#include "../core/lx200.h"
-#include "../core/font8x8.inc"
+#include "../pc/lx200.h"
+#include "../pc/font8x8.inc"
 #include "hardware.h"
 #include <cstdlib>
 #include <cstring>
@@ -166,7 +166,7 @@ protected:
 
     bool boot() override {
         if (drives.fromFloppy && disks[CARD].there()) return bootFrom(CARD);
-        // FreeDOS's kernel is in Pocket's part, where nothing can happen to it.
+        // FreeDOS's kernel is in Psiren's part, where nothing can happen to it.
         std::string k;
         if (drives.hard.empty() && ownPart != filesPart && ownPart->read("", "KERNEL.SYS", k) && k.size() > 1024 && k.size() < 0x70000) {
             memcpy(ram + 0x600, k.data(), k.size());

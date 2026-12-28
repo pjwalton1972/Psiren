@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // Changes a program at random in the editor that Pascal has, and checks that it, its lines, and undoing it all are right.
-#include "../pocket5mx/code.h"
-#include "../pocket5mx/hardware.h"
+#include "../system/code.h"
+#include "../system/hardware.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
