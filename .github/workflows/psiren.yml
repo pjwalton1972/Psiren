@@ -16,18 +16,25 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      # The compilers are big, and Ubuntu's mirrors can be very slow, so what's downloaded is kept for the next time.
+      - uses: actions/cache@v4
+        with: { path: debs, key: debs-1 }
+      - name: Compilers
+        run: |
+          mkdir -p debs/partial
+          sudo apt-get update -q
+          for i in 1 2 3; do timeout 600 sudo apt-get -o Dir::Cache::archives="$PWD/debs" -o Acquire::http::Timeout=20 -o Acquire::Retries=5 install -y -q --no-install-recommends python3-cryptography gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib zip emscripten && break; done
+          em++ --version && arm-none-eabi-g++ --version
+          sudo chown -R "$USER" debs
       - name: Tests
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q python3-cryptography gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib zip
           cmake -B build -DPython3_EXECUTABLE=/usr/bin/python3 -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4
           ctest --test-dir build --output-on-failure
       - name: Make the web page
         run: |
-          sudo apt-get install -y -q --no-install-recommends emscripten
           sh web/build.sh build/_deps/kilobytepocket-src site && rm site/one.html
           (cd site && zip -q -r ../Psiren-for-websites.zip .)
       - name: Publish latest release
