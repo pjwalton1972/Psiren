@@ -11,6 +11,7 @@ public:
     Vdu();
     bool mode(int n);                                // false if there isn't room, or there isn't one
     bool select(int width, int height, int depth);   // the nearest there is. depth: 0 to 3, for 2 to 256 colours
+    void square() { m.yeig = m.xeig; windows(); }     // units that are as high as they're wide, so that circles are round, until the next mode
     int modeNow() const { return number; }
     void write(uint8_t c);
     void write(const char* s, size_t n) { while (n--) write(uint8_t(*s++)); }

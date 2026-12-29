@@ -33,7 +33,8 @@ const CHECKS = new Set(['Default', 'Cancel', 'Numbers', 'Password', 'ReadOnly', 
 const FONTS = ['Ordinary', 'Small', 'Bold', 'Big', 'Huge', 'Clock (numbers)'];
 const yes = v => /^(1|true|yes)$/i.test(v), escaped = s => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n'), plain = s => s.replace(/\\(.)/g, (_, c) => c === 'n' ? '\n' : c);
 const RESERVED = new Set('and array asm begin case const constructor destructor div do downto else end file for function goto if implementation in inline interface label mod nil not object of or packed procedure program record repeat set shl shr string then to type unit until uses var virtual while with xor property'.split(' '));
-const isName = s => /^[a-z_][a-z0-9_]*$/i.test(s) && !RESERVED.has(s.toLowerCase());
+const isPlain = s => /^[a-z_][a-z0-9_]*$/i.test(s) && !RESERVED.has(s.toLowerCase());
+const isName = s => isPlain(s) && !(inBasic() && basicWord(s));
 
 // ---- Psiren's own drawing and compiler
 let core;
@@ -41,6 +42,8 @@ try { core = await makeStudio(); } catch (e) { $('state').textContent = `Studio 
 const lend = (l, f) => { const at = l.map(s => { const b = new TextEncoder().encode(s + '\0'), p = core._room(b.length); core.HEAPU8.set(b, p); return p; }); try { return f(...at); } finally { at.forEach(p => core._done(p)); } };
 const said = p => core.UTF8ToString(p);
 const size = kind => { const k = NAMES.indexOf(kind); return [core._usual(k, 0), core._usual(k, 1)]; };
+const BASIC = []; for (let i = 0, w; (w = said(core._word(i))); i++) BASIC.push(w);
+const basicWord = s => BASIC.find(w => s.startsWith(w));      // one of BASIC's words that a name begins with, which it would take it for
 const EXAMPLES = []; for (let i = 0, n; (n = said(core._example(i, 0))); i++) EXAMPLES.push([n, said(core._example(i, 1))]);
 
 // ---- a form, as text and as what's on it. Comments stay with whatever they come after
@@ -80,10 +83,12 @@ const bare = p => KINDS[p.kind] && KINDS[p.kind].bare;
 const STORE = 'psiren-studio';
 let project = { name: 'MyApp', files: {} }, formName = '', fileName = '', form = null, chosen = [], mistake = null, wrongForm = '';
 const past = [], ahead = []; let lastKind = '', lastTime = 0;
+const isBas = n => /\.bas$/i.test(n), inBasic = () => isBas(mainFile() || '');
 const isForm = n => /\.frm$/i.test(n), base = n => n.replace(/\.[^.]*$/, '');
 const forms = () => Object.keys(project.files).filter(isForm), codes = () => Object.keys(project.files).filter(n => !isForm(n));
-const mainFile = () => { const c = codes(); return c.find(n => same(base(n), project.name)) || c.find(n => !/^\s*(unit)\b/i.test(quiet(project.files[n]))) || c[0]; };
-const holds = f => codes().find(n => new RegExp(`\\{\\$R\\s+(${base(f).replace(/\W/g, '\\$&')}|\\*)\\.frm\\s*\\}`, 'i').test(project.files[n]) && (!/\{\$R\s+\*/i.test(project.files[n]) || same(base(n), base(f)) || new RegExp(`\\{\\$R\\s+${base(f).replace(/\W/g, '\\$&')}\\.`, 'i').test(project.files[n]))) || mainFile();
+const bare_ = s => s.replace(/\W/g, '\\$&');
+const mainFile = () => { const c = codes(); return c.find(n => same(base(n), project.name)) || c.find(n => isBas(n) ? /\bPROCform\b|^\s*LIBRARY\b/m.test(project.files[n]) : !/^\s*(unit)\b/i.test(quiet(project.files[n]))) || c[0]; };
+const holds = f => inBasic() ? codes().find(n => new RegExp(`PROCform\\("${bare_(base(f))}(\\.frm)?"`, 'i').test(project.files[n])) || mainFile() : codes().find(n => new RegExp(`\\{\\$R\\s+(${base(f).replace(/\W/g, '\\$&')}|\\*)\\.frm\\s*\\}`, 'i').test(project.files[n]) && (!/\{\$R\s+\*/i.test(project.files[n]) || same(base(n), base(f)) || new RegExp(`\\{\\$R\\s+${base(f).replace(/\W/g, '\\$&')}\\.`, 'i').test(project.files[n]))) || mainFile();
 const moment = () => ({ files: { ...project.files }, formName, fileName, chosen: [...chosen], at: [$('text').selectionStart, $('text').selectionEnd] });
 // Something's about to change. Those of the same kind, soon after each other, are undone together.
 function before(kind) {
@@ -398,12 +403,15 @@ $('settings').addEventListener('focusout', () => setTimeout(() => { if (!$('sett
 
 // ---- the code. Its words, with what's in comments and quotes known for what it is
 const TOKEN = /(\{[^}]*\}?|\(\*[\s\S]*?(?:\*\)|$)|\/\/[^\n]*)|('(?:[^'\n]|'')*'?|#\$?[0-9a-f]+)|(\$[0-9a-f]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)|([a-z_]\w*)|\s+|[^]/gi;
+const TOKEN_B = new RegExp(`(\\bREM[^\\n]*)|("[^"\\n]*"?)|(&[0-9A-Fa-f]+|%[01]+\\b|\\d+(?:\\.\\d*)?(?:E[+-]?\\d+)?|\\.\\d+)|((?:PROC|FN)[A-Za-z0-9_\`]+)|(${[...BASIC].sort((a, b) => b.length - a.length).map(w => w.replace(/[$(]/g, '\\$&')).join('|')})|[A-Za-z_\`][A-Za-z0-9_\`]*[%$]?|\\s+|[^]`, 'g');
+const quietB = s => s.replace(TOKEN_B, (t, c, q) => c || q ? t.replace(/[^\n]/g, ' ') : t);
 const quiet = s => s.replace(TOKEN, (t, c, q) => c || q ? t.replace(/[^\n]/g, ' ') : t);
 const html = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const text = $('text');
 function colour() {
   const s = project.files[fileName] || '', bad = mistake && same(mistake.file, fileName) ? mistake.line : 0;
   let h = isForm(fileName) ? html(s).replace(/^(\s*)(;.*)$/gm, '$1<span class="c">$2</span>').replace(/^([A-Za-z]+)( \w+)?$/gm, '<span class="k">$1</span>$2')
+    : isBas(fileName) ? s.replace(TOKEN_B, (t, c, q, n, p, k) => c ? `<span class="c">${html(t)}</span>` : q ? `<span class="s">${html(t)}</span>` : n ? `<span class="n">${html(t)}</span>` : p ? `<span class="d">${t}</span>` : k ? `<span class="k">${t}</span>` : html(t))
     : s.replace(TOKEN, (t, c, q, n, w) => c ? `<span class="${/^(\{|\(\*)\$/.test(c) ? 'd' : 'c'}">${html(t)}</span>`.replace(/\n/g, `</span>\n<span class="${/^(\{|\(\*)\$/.test(c) ? 'd' : 'c'}">`) : q ? `<span class="s">${html(t)}</span>` : n ? `<span class="n">${t}</span>` : w && RESERVED.has(w.toLowerCase()) ? `<span class="k">${t}</span>` : html(t));
   const l = h.split('\n'), pad = String(l.length).length;
   if (bad && bad <= l.length) l[bad - 1] = `<mark>${l[bad - 1] || ' '}</mark>`;
@@ -427,7 +435,7 @@ text.addEventListener('keydown', e => {
     else { let to = s.indexOf('\n', Math.max(a, b - 1)); if (to < 0) to = s.length; const t = s.slice(from, to).split('\n').map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : l && '  ' + l).join('\n'); type(t, from, to, 'select'); }
   } else if (e.key === 'Enter' && !c && !e.isComposing) {
     e.preventDefault();
-    const line = s.slice(s.lastIndexOf('\n', a - 1) + 1, a), more = /\b(begin|then|else|do|repeat|of|record|var|const|type|try)\s*$/i.test(quiet(line)) && !isForm(fileName);
+    const line = s.slice(s.lastIndexOf('\n', a - 1) + 1, a), more = isBas(fileName) ? /\b(THEN|OF|REPEAT)\s*$|^\s*(ELSE|WHILE\b.*|FOR\b.*|WHEN\b[^:]*|OTHERWISE)\s*$/.test(quietB(line)) && !/NEXT|ENDWHILE/.test(line) : /\b(begin|then|else|do|repeat|of|record|var|const|type|try)\s*$/i.test(quiet(line)) && !isForm(fileName);
     type('\n' + /^ */.exec(line)[0] + (more ? '  ' : '')); caret();
   }
   leave = false;
@@ -441,12 +449,12 @@ function goLine(n, column = 1) {
 }
 function openFile(n) { if (!(n in project.files)) return; fileName = n; text.value = project.files[n]; text.scrollTop = text.scrollLeft = 0; text.setSelectionRange(0, 0); lastKind = ''; tabs(); colour(); keep(); }
 function tabs() {
-  $('files').replaceChildren(...[...codes(), ...forms()].map(n => make('button', { role: 'tab', text: n, 'aria-selected': String(n === fileName), onclick: () => openFile(n) })), make('button', { text: '+', 'aria-label': 'Add a unit', title: 'Add a unit: more code, in a file of its own', onclick: addUnit }));
+  $('files').replaceChildren(...[...codes(), ...forms()].map(n => make('button', { role: 'tab', text: n, 'aria-selected': String(n === fileName), onclick: () => openFile(n) })), make('button', { text: '+', 'aria-label': inBasic() ? 'Add a library' : 'Add a unit', title: `Add a ${inBasic() ? 'library' : 'unit'}: more code, in a file of its own`, onclick: addUnit }));
 }
 
 // ---- the code and the form together
 const parsed = {};
-function procedures(n = holds(formName)) { const s = project.files[n] || ''; if (parsed.s !== s) { parsed.s = s; const q = quiet(s); parsed.l = [...q.matchAll(/^[ \t]*procedure\s+(\w+)\s*;(?!\s*forward)/gim)].map(m => s.substr(m.index + m[0].search(/\w+\s*;/), m[1].length)); } return parsed.l; }
+function procedures(n = holds(formName)) { const s = project.files[n] || ''; if (isBas(n)) return [...quietB(s).matchAll(/^\s*DEF\s*PROC(\w+)(?!\w|\()/gm)].map(m => m[1]); if (parsed.s !== s) { parsed.s = s; const q = quiet(s); parsed.l = [...q.matchAll(/^[ \t]*procedure\s+(\w+)\s*;(?!\s*forward)/gim)].map(m => s.substr(m.index + m[0].search(/\w+\s*;/), m[1].length)); } return parsed.l; }
 const handler = (p, ev) => p.name.replace(/_$/, '') + ev.slice(2);
 function mainBegin(s) {                                  // where the program's own begin is, or the end of a unit
   const l = [...quiet(s).matchAll(/\b(begin|end|case|record|object|asm|try|implementation|initialization)\b(\s*\.(?!\.))?/gi)];
@@ -461,31 +469,34 @@ function code(i, ev) {                                   // to what it does, whi
   const n = holds(formName); let name = get(p, ev);
   if (!n) return;
   let s = project.files[n];
-  const find = () => { const m = new RegExp(`^[ \\t]*procedure\\s+${name}\\s*;(?!\\s*forward)`, 'im').exec(quiet(s)); return m ? m.index : -1; };
+  const find = () => { const m = isBas(n) ? new RegExp(`^\\s*DEF\\s*PROC${name}(?!\\w)`, 'm').exec(quietB(s)) : new RegExp(`^[ \\t]*procedure\\s+${name}\\s*;(?!\\s*forward)`, 'im').exec(quiet(s)); return m ? m.index : -1; };
   if (!name || find() < 0) {
     before();
     name = name || handler(p, ev);
     set(p, ev, name); put(form);
-    if (find() < 0) { const at = mainBegin(s), t = `procedure ${name};\nbegin\n  \nend;\n\n`; s = at < 0 ? `${s.trimEnd()}\n\n${t}` : s.slice(0, at) + t + s.slice(at); project.files[n] = s; }
+    if (find() < 0 && isBas(n)) { s = `${s.trimEnd()}\n\nDEF PROC${name}\n\nENDPROC\n`; project.files[n] = s; }
+    else if (find() < 0) { const at = mainBegin(s), t = `procedure ${name};\nbegin\n  \nend;\n\n`; s = at < 0 ? `${s.trimEnd()}\n\n${t}` : s.slice(0, at) + t + s.slice(at); project.files[n] = s; }
   }
   fileName = n; text.value = s; changed();
   if (!wide.matches) view('code');
-  const at = find(), first = s.slice(0, at).split('\n').length, l = s.split('\n'); let k = first; while (k < l.length && !/^\s*begin\b/i.test(l[k])) k++;
+  const at = find(), first = s.slice(0, at).split('\n').length + (isBas(n) ? /^\s*/.exec(s.slice(at))[0].split('\n').length - 1 : 0), l = s.split('\n'); if (isBas(n)) { goLine(first + 1, 99); return; } let k = first; while (k < l.length && !/^\s*begin\b/i.test(l[k])) k++;
   goLine(k + 2 <= l.length ? k + 2 : first, 99);
 }
+const wordsB = (s, from, to, own) => s.replace(TOKEN_B, (t, c, q, n, p) => own ? t === `${from}%` ? `${to}%` : t : p && t === `PROC${from}` ? `PROC${to}` : t);
 const words = (s, from, to) => { const r = new RegExp(`^${from}$`, 'i'); return s.replace(TOKEN, (t, c, q, n, w) => w && r.test(w) ? to : t); };
 function rename(i, to) {
   const p = form.parts[i], from = p.name;
   if (to === from) return '';
-  if (!isName(to)) return 'A name has letters, numbers and _, and can\'t be one of Pascal\'s words';
+  if (isPlain(to) && !isName(to)) return `BASIC would take that for its word ${basicWord(to)}`;
+  if (!isName(to)) return 'A name has letters, numbers and _, and can\'t be one of the language\'s own words';
   if (!same(to, from) && taken(to)) return `There's already something called ${to}`;
   const n = holds(formName);
-  if (n && new RegExp(`\\b(procedure|function)\\s+${to}\\b`, 'i').test(quiet(project.files[n]))) return `The program already has something called ${to}`;
+  if (n && !isBas(n) && new RegExp(`\\b(procedure|function)\\s+${to}\\b`, 'i').test(quiet(project.files[n]))) return `The program already has something called ${to}`;
   edit(null, () => {
     p.name = to;
     const swaps = [[from, to]];
     for (const x of p.p) if (x[0] !== null && /^on/i.test(x[0]) && same(x[1], from.replace(/_$/, '') + x[0].slice(2))) { const t = to.replace(/_$/, '') + x[0].slice(2); swaps.push([x[1], t]); x[1] = t; }
-    for (const [a, b] of swaps) { for (const q of form.parts) for (const x of q.p) if (x[0] !== null && /^on/i.test(x[0]) && same(x[1], a)) x[1] = b; for (const c of codes()) project.files[c] = words(project.files[c], a, b); }
+    for (const [a, b] of swaps) { for (const q of form.parts) for (const x of q.p) if (x[0] !== null && /^on/i.test(x[0]) && same(x[1], a)) x[1] = b; for (const c of codes()) project.files[c] = isBas(c) ? wordsB(project.files[c], a, b, a === from) : words(project.files[c], a, b); }
   });
   text.value = project.files[fileName]; settings();
   return '';
@@ -496,6 +507,13 @@ async function addForm() {
   before();
   project.files[file] = first ? `Form ${n}\n  Text=${project.name}\n` : `Form ${n}\n  Width=360\n  Height=150\n  Text=${n}\nButton ${n}OK\n  Left=234\n  Top=110\n  Text=OK\n  Default=1\n  ModalResult=1\n`;
   const m = mainFile(); let s = project.files[m];
+  if (isBas(m)) {
+    const l = s.split('\n'), had = l.findLastIndex(x => /^\s*PROCform\(/.test(x)), lib = l.findIndex(x => /^\s*LIBRARY\s*"FORMS"/i.test(x));
+    if (had >= 0) l.splice(had + 1, 0, `PROCform("${file}")`);
+    else { let at = lib + 1; if (lib < 0) { while (at < l.length && /^\s*(REM\b.*)?$/.test(l[at])) at++; l.splice(at++, 0, 'LIBRARY "FORMS"'); } l.splice(at, 0, `PROCform("${file}")`, ...first && !/PROCrun\(/.test(s) ? [`PROCrun(${n}%)`] : []); }
+    project.files[m] = l.join('\n'); formName = file; chosen = [0]; text.value = project.files[fileName];
+    changed(); hint(first ? `PROCrun(${n}%) in the program starts it` : `PROCrun(${n}%) in the program shows it, and FNshow(${n}%) says which button was pressed`); return;
+  }
   const last = [...s.matchAll(/\{\$R\s+[\w*]+\.frm\s*\}[^\n]*\n?/gi)].pop();
   if (last) s = `${s.slice(0, last.index + last[0].length).trimEnd()}\n{$R ${file}}\n${s.slice(last.index + last[0].length)}`;
   else {
@@ -509,13 +527,17 @@ async function addForm() {
 $('addform').onclick = addForm;
 function dropFile(n) {
   before(); delete project.files[n];
-  for (const c of codes()) project.files[c] = isForm(n) ? project.files[c].replace(new RegExp(`\\{\\$R\\s+${base(n)}\\.frm\\s*\\}[ \\t]*\\n?`, 'gi'), '') : project.files[c];
+  for (const c of codes()) project.files[c] = isForm(n) ? isBas(c) ? project.files[c].replace(new RegExp(`^\\s*PROCform\\("${bare_(base(n))}(\\.frm)?"\\)[ \\t]*\\n?`, 'gim'), '') : project.files[c].replace(new RegExp(`\\{\\$R\\s+${base(n)}\\.frm\\s*\\}[ \\t]*\\n?`, 'gi'), '') : project.files[c];
   if (formName === n) formName = forms()[0] || ''; if (fileName === n) fileName = mainFile() || Object.keys(project.files)[0]; chosen = [0]; text.value = project.files[fileName] || ''; changed();
 }
 async function addUnit() {
-  const n = await askName('Add a unit', 'More code, in a file of its own. What should it be called?', 'Unit1');
+  const b = inBasic(), n = await askName(b ? 'Add a library' : 'Add a unit', 'More code, in a file of its own. What should it be called?', b ? 'Library1' : 'Unit1');
   if (!n) return;
   if (Object.keys(project.files).some(f => same(base(f), n))) { tell("That name's taken", `There's already a ${n} in this project.`); return; }
+  if (b) {
+    const m = mainFile(), l = project.files[m].split('\n'), at = l.findLastIndex(x => /^\s*LIBRARY\b/.test(x)); let k = at + 1; if (at < 0) while (k < l.length && /^\s*(REM\b.*)?$/.test(l[k])) k++;
+    before(); l.splice(k, 0, `LIBRARY "${n}"`); project.files[m] = l.join('\n'); project.files[`${n}.bas`] = `REM > ${n}\nREM Procedures and functions for the program to use.\n\n`; openFile(`${n}.bas`); changed(); if (!wide.matches) view('code'); return;
+  }
   before(); project.files[`${n}.pas`] = `unit ${n};\n\ninterface\n\nimplementation\n\nend.\n`; fileName = `${n}.pas`; text.value = project.files[fileName]; changed(); if (!wide.matches) view('code');
 }
 
@@ -524,12 +546,64 @@ function check() {
   clearTimeout(checkIn); checkIn = 0;
   const main = mainFile(); mistake = null;
   if (!main) { state(''); return false; }
+  if (isBas(main)) {
+    mistake = checkBasic(main);
+    state(mistake ? `${mistake.file}, line ${mistake.line}: ${mistake.why}` : 'It looks right. BASIC finds anything else as it runs', !!mistake);
+    colour(); return !mistake;
+  }
   core._empty(); for (const [n, t] of Object.entries(project.files)) lend([n, t], (a, b) => core._file(a, b));
   const m = lend([main], p => said(core._make(p)));
   if (m) { const [file, line, column, why] = m.split('\t'); const f = /^(.*), at line (\d+) of (\S+\.frm)$/i.exec(why), at = f ? f[3] : file; mistake = { file: Object.keys(project.files).find(n => same(n, at)) || main, line: +(f ? f[2] : line), column: f ? 1 : +column, why: f ? f[1] : why }; }
   state(mistake ? `${mistake.file}, line ${mistake.line}: ${mistake.why}` : 'No mistakes', !!mistake);
   colour(); return !mistake;
 }
+// BASIC isn't compiled, so this only finds what can be seen by looking: what's begun and never ended, and what isn't there.
+const OURS = 'form run show close text value get set index count add clear delete item load save focus refresh draw update message confirm input fixed'.split(' ');
+function checkBasic(main) {
+  const wrong = (file, line, why, column = 1) => ({ file, line, column, why });
+  const defined = new Set(), used = []; let forms_ = false, strange = false;
+  for (const f of codes().filter(isBas)) {
+    const l = project.files[f].split('\n'), open = []; let def = null, loops = {};
+    const over = at => {
+      const o = open[0]; if (o) return wrong(f, o.at, `This ${o.w} has no ${o.w === 'IF' ? 'ENDIF' : 'ENDCASE'}`);
+      for (const [w, x] of Object.entries(loops)) if (x.n && !x.shut) return wrong(f, x.at, `This ${w} has no ${{ REPEAT: 'UNTIL', WHILE: 'ENDWHILE', FOR: 'NEXT' }[w]}`);
+      if (def && !def.shut) return wrong(f, def.at, `This has no ${def.fn ? 'line that begins with =, to say what it gives' : 'ENDPROC'}`);
+      return null;
+    };
+    for (let i = 0; i < l.length; i++) {
+      const t = l[i].replace(/^\s*\d+/, ''); if (/^\s*(REM|\*|DATA)/.test(t)) continue;
+      const rem = t.replace(/"[^"]*"/g, m => '_'.repeat(m.length)), cut = rem.search(/\bREM/), s = cut < 0 ? rem : rem.slice(0, cut);
+      if (s.includes('"')) return wrong(f, i + 1, 'This text never ends: it needs another "', s.indexOf('"') + 1);
+      const q = quietB(cut < 0 ? t : t.slice(0, cut)); let deep = 0; for (const c of q) { deep += c === '(' ? 1 : c === ')' ? -1 : 0; if (deep < 0) break; }
+      if (deep) return wrong(f, i + 1, deep > 0 ? 'A ) is missing' : 'There\'s a ) too many');
+      const d = /^\s*DEF\s*(PROC|FN)([\w`]+)/.exec(q);
+      if (d) { const e = over(i); if (e) return e; def = { at: i + 1, fn: d[1] === 'FN' }; loops = {}; defined.add(d[1] + d[2]); }
+      if (def && (/\bENDPROC/.test(q) || /(^|:|\bTHEN|\bELSE)\s*=/.test(q))) def.shut = true;
+      const lib = /\bLIBRARY\s*"([^"]*)"/i.exec(t); if (lib) { if (same(lib[1].replace(/\.bas$/i, ''), 'FORMS')) forms_ = true; else if (!codes().some(n => isBas(n) && same(base(n), lib[1].replace(/\.bas$/i, '')))) strange = true; } else if (/\b(LIBRARY|OVERLAY|INSTALL)/.test(q)) strange = true;
+      for (const m of q.matchAll(/(PROC|FN)([\w`]+)/g)) if (!d || m.index > d.index + d[0].length - m[0].length) used.push([f, i + 1, m[1] + m[2], m.index + 1]);
+      const w = [...q.matchAll(TOKEN_B)].filter(m => m[5]).map(m => m[5]);
+      if (/^\s*ENDIF/.test(q)) { if (!open.length || open[open.length - 1].w !== 'IF') return wrong(f, i + 1, 'There\'s no IF for this ENDIF'); open.pop(); }
+      if (/^\s*ENDCASE/.test(q)) { if (!open.length || open[open.length - 1].w !== 'CASE') return wrong(f, i + 1, 'There\'s no CASE for this ENDCASE'); open.pop(); }
+      if (/\bTHEN\s*$/.test(q)) open.push({ w: 'IF', at: i + 1 }); if (/\bOF\s*$/.test(q) && w.includes('CASE')) open.push({ w: 'CASE', at: i + 1 });
+      for (const [a, b] of [['REPEAT', 'UNTIL'], ['WHILE', 'ENDWHILE'], ['FOR', 'NEXT']]) { if (w.includes(a)) { loops[a] = loops[a] || { at: i + 1 }; loops[a].n = 1; } if (w.includes(b)) { loops[a] = loops[a] || { at: i + 1 }; loops[a].shut = true; } }
+    }
+    const e = over(l.length); if (e) return e;
+  }
+  for (const [f, line, n, column] of used) if (!defined.has(n) && !strange && !(forms_ && OURS.includes(n.replace(/^(PROC|FN)/, '')))) return wrong(f, line, n === 'PROCform' ? 'LIBRARY "FORMS" has to come before this' : `There's no DEF ${n}`, column);
+  for (const f of forms()) {
+    const bad = lend([project.files[f]], p => said(core._look(p))), at = /, at line (\d+) of the form$/.exec(bad); if (bad) return wrong(f, at ? +at[1] : 1, bad.replace(/, at line \d+ of the form$/, ''));
+    project.files[f].split('\n').forEach((t, i) => {
+      const e = /^\s*(On\w+)\s*=\s*(\w+)/i.exec(t), k = /^\s*([A-Za-z]+)\s+(\w+)\s*$/.exec(t);
+      if (!mistake_ && e && !defined.has('PROC' + e[2]) && !strange) mistake_ = wrong(f, i + 1, `There's no DEF PROC${e[2]}`);
+      if (!mistake_ && k && !t.includes('=') && basicWord(k[2])) mistake_ = wrong(f, i + 1, `BASIC would take ${k[2]} for its word ${basicWord(k[2])}`);
+    });
+    if (mistake_) { const m = mistake_; mistake_ = null; return m; }
+  }
+  return null;
+}
+let mistake_ = null;
+// Which line of the text that is, by the number that BASIC has for it.
+function lineOf(file, n) { const l = (project.files[file] || '').split('\n'), has = l.filter(t => t.trim()); if (has.length && has.every(t => /^\s*\d/.test(t))) return l.findIndex(t => parseInt(t, 10) === n) + 1 || 1; return Math.max(1, Math.min(l.length, n - 9)); }
 function state(t, bad) { $('state').textContent = t; $('state').classList.toggle('bad', !!bad); }
 $('state').onclick = () => { if (mistake) { const m = mistake; openFile(m.file); view('code'); goLine(m.line, m.column); } };
 
@@ -545,11 +619,15 @@ function view(v) {
 document.querySelectorAll('.views button').forEach(b => { b.onclick = () => { view(b.dataset.to); if (b.dataset.to === 'psion' && up) machine.focus(); }; });
 wide.addEventListener('change', () => { if (wide.matches && body.dataset.view === 'code') view('form'); });
 const made = () => { const p = core._made(), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
-const kpp = () => `${base(mainFile())}.KPP`;
+const kpp = () => inBasic() ? mainFile() : `${base(mainFile())}.KPP`;
+const HOME = () => inBasic() ? 'BASIC' : 'PASCAL';
+const bytes_ = p => { const n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
+// Everything that has to be on the card for it to run.
+const parts = () => inBasic() ? Object.entries(project.files).map(([n, t]) => [n, isBas(n) ? lend([t], p => bytes_(core._basicMade(p))) : onCard(t, n)]) : [[kpp(), made()]];
 function run() {
   if (!check()) { $('state').click(); return; }
   keep(true);
-  const r = { psiren: 'run', path: `PASCAL/${kpp()}`, files: [{ folder: 'PASCAL', name: kpp(), data: made() }] };
+  const r = { psiren: 'run', path: `${HOME()}/${kpp()}`, files: parts().map(([name, data]) => ({ folder: HOME(), name, data })) };
   $('none').hidden = true; machine.hidden = false; $('how').textContent = ''; view('psion');
   if (up) machine.contentWindow.postMessage(r, location.origin);
   else { waiting = r; if (!machine.src) machine.src = 'run.html'; }
@@ -566,8 +644,14 @@ addEventListener('message', e => {
     if (waiting) { machine.contentWindow.postMessage(waiting, location.origin); waiting = null; }
   } else if (m.psiren === 'failed') $('how').textContent = "It wouldn't start: the Psion's card may be full.";
   else if (m.psiren === 'ended') {
-    const [what, file, line, ...why] = m.told.split('\t');
+    let [what, file, line, ...why] = m.told.split('\t');
     if (what === 'finished') { $('how').textContent = 'It finished.'; return; }
+    if (inBasic()) {
+      const where = / in "([^"]+)"$/.exec(why.join(' ')), f = !where ? mainFile() : codes().find(n => same(base(n), where[1].replace(/\.bas$/i, '')));
+      why = [why.join(' ').replace(/ in "[^"]+"$/, '')];
+      if (!f || +line < 1) { $('how').textContent = `It stopped: ${why[0]}`; state(`Stopped: ${why[0]}`, true); return; }
+      file = f; line = lineOf(f, +line);
+    }
     $('how').textContent = `It stopped: ${why.join(' ')}`;
     mistake = { file: Object.keys(project.files).find(n => same(n, file)) || mainFile(), line: +line || 1, column: 1, why: why.join(' ') };
     state(`Stopped at ${mistake.file}, line ${mistake.line}: ${mistake.why}`, true); colour();
@@ -591,6 +675,7 @@ async function askName(title, about, was) {
 }
 
 // ---- projects
+const STARTB = n => ({ [`${n}.bas`]: `REM > ${n}\nLIBRARY "FORMS"\nPROCform("${n}.frm")\nPROCrun(Main%)\nEND\n`, [`${n}.frm`]: `Form Main\n  Text=${n}\n` });
 const START = n => ({ [`${n}.pas`]: `program ${n};\nuses Forms;\n{$R ${n}.frm}\n\nbegin\n  Main.Run\nend.\n`, [`${n}.frm`]: `Form Main\n  Text=${n}\n` });
 const free = n => { const p = all(); let k = n, i = 2; while (Object.keys(p).some(x => same(x, k))) k = n + i++; return k; };
 const inExample = n => { const l = EXAMPLES.filter(([f]) => same(base(f), n)); return Object.fromEntries(l); };
@@ -600,23 +685,23 @@ async function menu() {
   const p = all(), item = (t, small, f) => make('button', { onclick: () => { then = f; shut(''); } }, t, small ? make('small', { text: small }) : null);
   const mine = Object.entries(p).sort((a, b) => b[1].when - a[1].when);
   await box('Projects',
-    make('h3', { text: 'This one' }), make('div', { class: 'list' }, item('Send it to the Psion', link ? 'By its cable or WiFi' : 'With Psiren Link', send), item('Change its name', '', renameProject), item(`Save it to this ${here()}`, 'A zip of ordinary Pascal files, to keep or to give to someone', save), item('Get the finished program', `${kpp()}: it goes in PASCAL on the Psion's card`, finished)),
-    make('h3', { text: 'Start' }), make('div', { class: 'list' }, item('New app', 'With a form to put things on', () => begin(true)), item('New program without a form', 'For text, or your own drawing', () => begin(false)), item(`Open from this ${here()}\u2026`, '.zip, or .pas and .frm files together', () => $('pick').click()), link ? item('Open from the Psion\u2026', psion.connected ? `What's in ${ON} on its card` : 'When it\'s connected', bring) : null),
-    make('h3', { text: 'Examples' }), make('div', { class: 'list' }, ...[...new Set(EXAMPLES.map(([f]) => base(f)))].map(n => item(n, { Shopping: 'A list that\'s kept on the card', Bill: 'Buttons, choices and drawing', Taps: 'Follows the pen', Curves: 'Drawing on the whole screen' }[n], () => { const f = p[n]; load(n, f ? f.files : inExample(n), f); keep(true); }))),
+    make('h3', { text: 'This one' }), make('div', { class: 'list' }, item('Send it to the Psion', link ? 'By its cable or WiFi' : 'With Psiren Link', send), item('Change its name', '', renameProject), item(`Save it to this ${here()}`, 'A zip of ordinary files, to keep or to give to someone', save), item('Get the finished program', inBasic() ? `A zip of what goes in BASIC on the Psion's card` : `${kpp()}: it goes in PASCAL on the Psion's card`, finished)),
+    make('h3', { text: 'Start' }), make('div', { class: 'list' }, item('New app in Pascal', 'With a form to put things on', () => begin(true)), item('New app in BASIC', 'The same, with its code in BBC BASIC', () => begin(true, true)), item('New program without a form', 'In Pascal, for text or your own drawing', () => begin(false)), item('New BASIC program without a form', 'The same in BBC BASIC', () => begin(false, true)), item(`Open from this ${here()}\u2026`, '.zip, or .pas or .bas and .frm files together', () => $('pick').click()), link ? item('Open from the Psion\u2026', psion.connected ? 'What\'s in PASCAL and BASIC on its card' : 'When it\'s connected', bring) : null),
+    make('h3', { text: 'Examples' }), make('div', { class: 'list' }, ...[...new Set(EXAMPLES.map(([f]) => base(f)))].map(n => item(n, { Shopping: 'A list that\'s kept on the card', Bill: 'Buttons, choices and drawing', Taps: 'Follows the pen', Curves: 'Drawing on the whole screen', Tea: 'In BASIC: a timer, and a bar that fills', Dice: 'In BASIC: its own graphics, in a PaintBox' }[n], () => { const f = p[n]; load(n, f ? f.files : inExample(n), f); keep(true); }))),
     mine.length > 1 ? make('h3', { text: 'Yours' }) : null, mine.length > 1 ? make('div', { class: 'list' }, ...mine.filter(([n]) => n !== project.name).map(([n, v]) => make('div', { class: 'two' }, item(n, new Date(v.when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), () => { load(n, v.files, v); keep(true); }), make('button', { text: 'Remove', 'aria-label': `Remove ${n}`, onclick: () => { then = async () => { if (await ask(`Remove ${n}?`, `It goes from ${link ? 'Psiren Link' : 'this browser'}, and can't be brought back.`, 'Remove it')) dropProject(n); menu(); }; shut(''); } })))) : null,
     make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
   if (then) await then();
 }
 $('project').onclick = menu;
-async function begin(app) {
+async function begin(app, bas) {
   const n = await askName(app ? 'New app' : 'New program', 'What should it be called?', free('MyApp')); if (!n) return;
-  const k = free(n); load(k, app ? START(k) : { [`${k}.pas`]: `program ${k};\n\nbegin\n  Writeln('Hello')\nend.\n` }); keep(true); view(app ? 'form' : 'code');
+  const k = free(n); load(k, bas ? app ? STARTB(k) : { [`${k}.bas`]: `REM > ${k}\nPRINT "Hello"\nEND\n` } : app ? START(k) : { [`${k}.pas`]: `program ${k};\n\nbegin\n  Writeln('Hello')\nend.\n` }); keep(true); view(app ? 'form' : 'code');
 }
 async function renameProject() {
   const was = project.name, n = await askName('Change its name', 'What should it be called?', was); if (!n || n === was) return;
   if (!same(n, was) && free(n) !== n) { tell("That name's taken", `You already have a project called ${n}.`); return; }
   keep(true);
-  const f = {}; for (const [k, t] of Object.entries(project.files)) f[same(base(k), was) ? n + k.slice(was.length) : k] = isForm(k) ? t : t.replace(new RegExp(`(\\{\\$R\\s+)${was}(\\.frm)`, 'gi'), `$1${n}$2`).replace(new RegExp(`^(\\s*program\\s+)${was}\\b`, 'i'), `$1${n}`);
+  const f = {}; for (const [k, t] of Object.entries(project.files)) f[same(base(k), was) ? n + k.slice(was.length) : k] = isForm(k) ? t : isBas(k) ? t.replace(new RegExp(`(PROCform\\(")${was}((?:\\.frm)?")`, 'gi'), `$1${n}$2`).replace(new RegExp(`^(\\s*REM\\s*>\\s*)${was}\\b`, 'i'), `$1${n}`) : t.replace(new RegExp(`(\\{\\$R\\s+)${was}(\\.frm)`, 'gi'), `$1${n}$2`).replace(new RegExp(`^(\\s*program\\s+)${was}\\b`, 'i'), `$1${n}`);
   dropProject(was);
   load(n, f); keep(true);
 }
@@ -628,7 +713,7 @@ const down = async (data, name) => {
   const u = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })); make('a', { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n; });
 const crc = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; };
-const onCard = t => { const p = lend([t], q => core._narrow(q)), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
+const onCard = (t, name) => { if (isBas(name || '')) return lend([t], p => bytes_(core._basicPlain(p))); const p = lend([t], q => core._narrow(q)), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
 function zip(files) {
   const out = [], list = []; let at = 0; const d = new Date(), time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, date = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
   const bytes = l => { const b = new Uint8Array(l.reduce((a, [n]) => a + n, 0)), v = new DataView(b.buffer); let i = 0; for (const [n, x] of l) { n === 2 ? v.setUint16(i, x, true) : v.setUint32(i, x, true); i += n; } return b; };
@@ -649,23 +734,26 @@ async function unzip(b) {
   }
   return l;
 }
-const save = () => down(zip(Object.entries(project.files).map(([n, t]) => [n, onCard(t)])), `${project.name}.zip`);
-function finished() { if (!check()) { tell("There's a mistake in it", $('state').textContent); return; } down(made(), kpp()); }
-function widened(b) { b = b.filter(x => x); const p = core._room(b.length + 1); core.HEAPU8.set(b, p); core.HEAPU8[p + b.length] = 0; try { return said(core._widen(p)); } finally { core._done(p); } }
+const save = () => down(zip(Object.entries(project.files).map(([n, t]) => [n, onCard(t, n)])), `${project.name}.zip`);
+function finished() { if (!check()) { tell("There's a mistake in it", $('state').textContent); return; } down(inBasic() ? zip(parts()) : made(), inBasic() ? `${base(kpp())} for the Psion.zip` : kpp()); }
+function unbasic(b) { const p = core._room(b.length || 1); core.HEAPU8.set(b, p); try { return said(core._basicText(p, b.length)).replace(/\n+$/, '\n'); } finally { core._done(p); } }
+function widened(b, name) { if (isBas(name || '')) return unbasic(b); b = b.filter(x => x); const p = core._room(b.length + 1); core.HEAPU8.set(b, p); core.HEAPU8[p + b.length] = 0; try { return said(core._widen(p)); } finally { core._done(p); } }
 async function open(list) {
   const f = {};
-  try { for (const x of list) { const b = new Uint8Array(await x.arrayBuffer()); for (const [n, d] of /\.zip$/i.test(x.name) ? await unzip(b) : [[x.name, b]]) if (/\.(pas|frm|inc)$/i.test(n)) f[n] = widened(d); } } catch (e) { tell("It can't be opened", `${e.message || e}.`); return; }
+  try { for (const x of list) { const b = new Uint8Array(await x.arrayBuffer()); for (const [n, d] of /\.zip$/i.test(x.name) ? await unzip(b) : [[x.name, b]]) if (/\.(pas|frm|inc|bas)$/i.test(n)) f[n] = widened(d, n); } } catch (e) { tell("It can't be opened", `${e.message || e}.`); return; }
   await took(f);
 }
+// What a BASIC program asks for: its forms, and its libraries.
+const asks = s => [...[...s.matchAll(/PROCform\(\s*"([^"]+)"/g)].map(m => `${m[1].replace(/\.frm$/i, '')}.frm`), ...[...s.matchAll(/\bLIBRARY\s*"([^"]+)"/g)].filter(m => !/^forms(\.bas)?$/i.test(m[1])).map(m => `${m[1].replace(/\.bas$/i, '')}.bas`)];
 // Files that have come from somewhere, as a project. sent: what they're like on the Psion, if that's where.
 async function took(f, main, sent) {
-  const c = Object.keys(f).filter(n => !isForm(n)); main = main || c.find(n => /\bprogram\b/i.test(quiet(f[n]).slice(0, 2000))) || c[0];
-  if (!main) { tell('There\'s no program there', 'Choose a .zip from here, or a .pas file with any .frm files that go with it.'); return; }
-  const lacks = [...f[main].matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)].map(m => m[1] === '*' ? base(main) : m[1]).filter(n => !Object.keys(f).some(k => same(k, `${n}.frm`)));
+  const c = Object.keys(f).filter(n => !isForm(n)); main = main || c.find(n => isBas(n) && /\bPROCform\(/.test(f[n])) || c.find(n => !isBas(n) && /\bprogram\b/i.test(quiet(f[n]).slice(0, 2000))) || c[0];
+  if (!main) { tell('There\'s no program there', 'Choose a .zip from here, or a .pas or .bas file with any .frm files that go with it.'); return; }
+  const lacks = isBas(main) ? asks(f[main]).filter(n => isForm(n) && !Object.keys(f).some(k => same(k, n))).map(base) : [...f[main].matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)].map(m => m[1] === '*' ? base(main) : m[1]).filter(n => !Object.keys(f).some(k => same(k, `${n}.frm`)));
   const old = all(), n = base(main).replace(/\W/g, ''), k = Object.keys(old).find(x => same(x, n));
   const name = k && JSON.stringify(old[k].files) !== JSON.stringify(f) ? (await ask(`You already have ${k}`, 'Put this in place of it? If not, it opens beside it.', 'In place of it') ? k : free(n)) : k || n || 'Opened';
   load(name, f, { sent }); keep(true); view(formName ? 'form' : 'code');
-  if (lacks.length) tell('Its form is missing', `Open it again, and choose ${lacks.map(x => `${x}.frm`).join(' and ')} as well as the .pas.`);
+  if (lacks.length) tell('Its form is missing', `Open it again, and choose ${lacks.map(x => `${x}.frm`).join(' and ')} as well as the program.`);
 }
 $('pick').onchange = async () => { const l = [...$('pick').files]; $('pick').value = ''; if (l.length) await open(l); };
 addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
@@ -683,8 +771,7 @@ async function watchLink() {
     dispatchEvent(new Event('psion'));
   }
 }
-const ON = 'PASCAL';
-async function onPsion() {                                 // what's in its folder, which is made if it isn't there
+async function onPsion(ON = HOME()) {                                 // what's in its folder, which is made if it isn't there
   if (!(await api('list?path=', null, 'GET')).some(e => e.folder && same(e.name, ON))) { await api('folder', { path: ON }); return []; }
   return (await api(`list?path=${ON}`, null, 'GET')).filter(e => !e.folder);
 }
@@ -694,7 +781,7 @@ async function send() {
   if (!check()) { await tell("There's a mistake in it", $('state').textContent); return; }
   if (!link) {
     await box('Send it to the Psion', make('p', { text: 'Psiren Link has Studio in it too. From there, an app goes straight to the Psion by its cable or WiFi, and starts.' }),
-      make('p', { text: 'To take this one there, save it from Projects here, and open it from Projects in Link. Or get the finished program, and put it in PASCAL on the Psion\'s card.' }),
+      make('p', { text: 'To take this one there, save it from Projects here, and open it from Projects in Link. Or get the finished program, and put it on the Psion\'s card.' }),
       make('div', { class: 'yes' }, make('button', { text: 'About Psiren Link', onclick: () => { keep(true); location.href = 'link.html'; } }), make('button', { text: 'Close', onclick: () => shut('') })));
     return;
   }
@@ -714,39 +801,41 @@ async function send() {
   };
   start.onclick = () => go(true); only.onclick = () => go(false);
   addEventListener('psion', show); show();
-  await box('Send it to the Psion', how, make('label', { class: 'tick' }, files, 'The Pascal files too, to change on the Psion or bring back here'), make('div', { class: 'yes' }, start, only, make('button', { text: 'Close', onclick: () => shut('') })));
+  await box('Send it to the Psion', how, inBasic() ? null : make('label', { class: 'tick' }, files, 'The Pascal files too, to change on the Psion or bring back here'), make('div', { class: 'yes' }, start, only, make('button', { text: 'Close', onclick: () => shut('') })));
   removeEventListener('psion', show);
 }
 async function sending(starts, sure) {
-  const there = await onPsion(), l = [...withFiles ? Object.entries(project.files).map(([n, t]) => [n, onCard(t)]) : [], [kpp(), made()]];
+  const ON = HOME(), there = await onPsion(), l = [...withFiles && !inBasic() ? Object.entries(project.files).map(([n, t]) => [n, onCard(t, n)]) : [], ...parts()], end = l[l.length - 1][0];
   // Something of that name that isn't as it was left: it may have been changed on the Psion, or be something else altogether.
   const strange = l.map(([n]) => there.find(e => same(e.name, n))).filter(e => e && project.sent[e.name.toLowerCase()] !== mark(e)).map(e => e.name);
   if (strange.length && !sure) throw Object.assign(new Error(`${named(strange)} ${strange.length > 1 ? 'are' : 'is'} on the Psion already, and may have been changed there. Put ${strange.length > 1 ? 'these in their' : 'this in its'} place?`), { sure: true });
   const when = Date.now();
-  for (const [n, b] of l) await api(`put?path=${encodeURIComponent(`${ON}/${n}`)}&when=${when}${n === kpp() ? '&last=1' : ''}`, new Blob([b]), 'PUT');
+  for (const [n, b] of l) await api(`put?path=${encodeURIComponent(`${ON}/${n}`)}&when=${when}${n === end ? '&last=1' : ''}`, new Blob([b]), 'PUT');
   for (const e of await onPsion()) if (l.some(([n]) => same(n, e.name))) project.sent[e.name.toLowerCase()] = mark(e);
   keep(true);
-  const x = { kind: 'PASCAL', name: project.name, path: `${ON}/${kpp()}` };
+  const x = { kind: ON, name: project.name, path: `${ON}/${kpp()}` };
   try { await api('shortcut', x); } catch (e) { if (!/too old/i.test(e.message)) throw e; return `It's in ${ON} on the Psion. A newer Psiren there would put it in Programs too`; }
   if (starts) await api('start', x);
   return starts ? `It's started on ${psion.name}, and it's in Programs there` : `It's in Programs on ${psion.name}`;
 }
 async function bring() {
   if (!psion.connected) { await tell("No Psion's connected", 'Tap Link on its home screen, and try again.'); return; }
-  let there; try { there = await onPsion(); } catch (e) { await tell("Its card can't be read", e.message); return; }
-  const l = there.filter(e => /\.pas$/i.test(e.name)).sort((a, b) => a.name.localeCompare(b.name));
-  if (!l.length) { await tell("There's nothing there", `There are no Pascal programs in ${ON} on the Psion.`); return; }
+  const all_ = {}; try { for (const w of ['PASCAL', 'BASIC']) all_[w] = await onPsion(w); } catch (e) { await tell("Its card can't be read", e.message); return; }
+  const l = Object.entries(all_).flatMap(([on, f]) => f.filter(e => (on === 'BASIC' ? /\.bas$/i : /\.pas$/i).test(e.name)).map(e => ({ ...e, on }))).sort((a, b) => a.name.localeCompare(b.name));
+  if (!l.length) { await tell("There's nothing there", 'There are no programs in PASCAL or BASIC on the Psion.'); return; }
   let pick = null;
-  await box('Open from the Psion', make('div', { class: 'list' }, ...l.map(e => make('button', { onclick: () => { pick = e; shut(''); } }, base(e.name), there.some(x => same(x.name, `${base(e.name)}.frm`)) ? make('small', { text: 'With a form' }) : null))), make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
+  await box('Open from the Psion', make('div', { class: 'list' }, ...l.map(e => make('button', { onclick: () => { pick = e; shut(''); } }, base(e.name), make('small', { text: `${e.on === 'BASIC' ? 'BASIC' : 'Pascal'}${all_[e.on].some(x => same(x.name, `${base(e.name)}.frm`)) ? ', with a form' : ''}` })))), make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
   if (!pick) return;
+  const ON = pick.on, there = all_[ON];
   try {                                                  // it, and whatever it asks for
     const f = {}, sent = {}, want = [pick.name];
     while (want.length) {
       const n = want.shift(), e = there.find(x => same(x.name, n)); if (!e || e.name in f) continue;
       const r = await fetch(`/api/get?path=${encodeURIComponent(`${ON}/${e.name}`)}`); if (!r.ok) throw new Error((await r.json()).error);
       const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== e.size) throw new Error(`${e.name} didn't all come`);
-      const s = f[e.name] = widened(b); sent[e.name.toLowerCase()] = mark(e);
+      const s = f[e.name] = widened(b, e.name); sent[e.name.toLowerCase()] = mark(e);
       if (isForm(e.name)) continue;
+      if (isBas(e.name)) { want.push(...asks(s)); continue; }
       for (const m of s.matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)) want.push(`${m[1] === '*' ? base(e.name) : m[1]}.frm`);
       for (const m of s.matchAll(/\{\$I\s+([\w.]+)\s*\}/gi)) want.push(m[1].includes('.') ? m[1] : `${m[1]}.pas`);
       for (const m of quiet(s).matchAll(/\buses\b([^;]*);/gi)) want.push(...m[1].split(',').map(u => `${u.trim()}.pas`));

@@ -60,6 +60,9 @@ public:
     std::string text(int who) const;
     void setText(int who, const std::string& s);
     int number(int who, int which) const;
+    static int numbered(const std::string& name);    // which of them is called that, or 0
+    int kind(int who) const { return at(who) ? at(who)->kind : KINDS; }
+    bool place(int who, int& x, int& y, int& w, int& h) const;         // where it is on the screen
     void setNumber(int who, int which, int v);
     void add(int who, const std::string& s, bool sameLine = false);          // sameLine: more of a Memo's last line
     void clear(int who);

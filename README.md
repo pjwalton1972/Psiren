@@ -84,6 +84,8 @@ and procedures, `CASE`, `WHILE` and the rest. It has about 3 MB for a program.
 * **Sound** is one voice, and only beeps: the lowest channel's, with an envelope's pitch but no loudness.
 * `*CAT`, `*DELETE`, `*RENAME`, `*COPY`, `*TYPE`, `*SPOOL`, `*EXEC`, `*LOAD`, `*SAVE`, `*KEY`, `*FX` and `*TIME` work.
 
+* **`LIBRARY`** takes plain text too. `LIBRARY "FORMS"` is for [apps with buttons, lists and forms](#in-basic). *Get the examples* in the menu puts `Tea` and `Dice` in `BASIC`, which both have one.
+
 Programs that are all BASIC should run. Those with 6502 machine code, or that write straight to a BBC's or an Archimedes' screen memory, won't, and neither will ones for RISC OS's desktop.
 
 ### Pascal
@@ -109,8 +111,10 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
 ### Making apps
 
 **[Psiren Studio](https://psiren-os.com/studio.html)** is the easy way: a web page where you drag buttons, lists and so on to a form, double-click one to write what it does, and press Run to have it on an emulated 5mx beside
-you. The form is drawn by Psiren's own code and checked by its own compiler, built for the browser (`web/studio.cpp`), so it looks there as it will on the Psion. Projects are kept in the browser, and *Save it to this computer*
+you. The form is drawn by Psiren's own code and checked by its own compiler, built for the browser (`web/studio.cpp`), so it looks there as it will on the Psion. It can't compile BASIC, so there it only looks for what's plainly wrong. Projects are kept in the browser, and *Save it to this computer*
 gives the files described here, in a zip. *Get the finished program* gives a `.KPP` for the card's `PASCAL` folder. The same Studio is in [Psiren Link](#psiren-link), where *Send* has it on a real Psion.
+
+It does BBC BASIC as well as Pascal: [In BASIC](#in-basic) has what's different.
 
 An app has two files in `PASCAL`: the program, and its form. This is a whole one. `Hello.frm`:
 
@@ -162,6 +166,38 @@ that's given a smaller `Width` and `Height` is a box in the middle, shown with `
 `Forms` has `ShowMessage`, `Confirm`, `InputBox`, `IntToStr`, `StrToInt`, `FloatToStr`, `StrToFloat`, `FixedToStr`, `UpperCase`, `LowerCase` and `Trim` too. Tab and the arrow keys go round a form by themselves, everything works
 with the pen or the keys, and the processor stops whenever there's nothing to do. *Make a program file* puts the form in with the program, so one `.KPP` is all there is to give to anyone. Objects can have a `property`, as in Delphi,
 in any program.
+
+#### In BASIC
+
+The forms are just the same, and both files go in `BASIC`. `Hello.bas`, with the form that's above:
+
+    REM > Hello
+    LIBRARY "FORMS"
+    PROCform("Hello.frm")
+    PROCrun(Main%)
+    END
+
+    DEF PROCGreetClick
+    PROCmessage("Hello, "+FNtext(Name%))
+    ENDPROC
+
+Everything on the form is a number, with its own name and a `%`, and `OnClick=GreetClick` is `PROCGreetClick`. `FORMS` has these, and a `PROC` of your own with the same name is used instead of one of them:
+
+| | |
+|---|---|
+| Forms | `PROCform(file$)` loads one. `PROCrun(Main%)` shows it until it's closed. `FNshow(Other%)` does too, and gives the `ModalResult` of the button that closed it. `PROCclose(Main%)`. In `OnClose`, `CanClose%=FALSE` stops it |
+| Words | `FNtext(What%)` and `PROCtext(What%,"New words")`. `FNvalue(What%)` is the number that they are. `FNfixed(3.14159,2)` is `3.14` |
+| Settings | `FNget(What%,"Checked")` and `PROCset(What%,"Enabled",FALSE)`, for any that's a number: `Left`, `Top`, `Width`, `Height`, `Visible`, `Enabled`, `Checked`, `Position`, `Min`, `Max`, `Interval`, `Font` and the rest |
+| Lists, and a Memo's lines | `PROCadd(List%,"Eggs")`, `PROCclear(List%)`, `PROCdelete(List%,0)`, `FNitem(List%,0)`, `PROCitem(List%,0,"Milk")`, `FNcount(List%)`, `FNindex(List%)` and `PROCindex(List%,2)` for which is chosen, and `FNload(List%,"LIST.TXT")` and `FNsave(List%,"LIST.TXT")`, which are `TRUE` if they could |
+| Asking | `PROCmessage("Done")`, `FNconfirm("Empty it?","Everything goes")`, `FNinput("Name","What's yours?","Pete")` |
+| Others | `PROCfocus(What%)`, `PROCrefresh(Box%)` for a `PaintBox` to be painted again, and `PROCupdate`, which shows what's changed in the middle of something long |
+
+`Key%`, `PenX%`, `PenY%` and `Sender%` are what was last pressed, where the pen is and what it's all about. A string can be 255 letters, as everywhere in BASIC.
+
+**A `PaintBox` is for BASIC's own graphics**: `CIRCLE FILL`, `DRAW`, `PLOT`, `VDU 5` and so on. In its `OnPaint`, 0,0 is its bottom left corner and nothing goes outside it. A dot is 2 units across and 2 up, so circles are round.
+`GCOL 0` is the paper, 7 the ink, and those between are greys. Its pen events can draw too, and `PROCdraw(Box%)` has anything else do so. `PRINT` has nowhere to go while there's a form, except in a `PaintBox` after `VDU 5`.
+
+A name can't begin with one of BASIC's words in capitals, such as `ENDButton`. A mistake while it's running shows its line, and leaves you at BASIC's prompt with the program there to put right.
 
 ### RetroBeeb Mini
 

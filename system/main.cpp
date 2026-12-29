@@ -387,10 +387,10 @@ void useSpace(bool asked) {
     findCard();
 }
 
-int basic(const char* run) {                             // its Caps Lock is its own
+int basic(const char* run, bool studio = false) {                             // its Caps Lock is its own
     const bool was = caps;
     caps = settings.basicCaps;
-    const int then = bbc(card, run);
+    const int then = bbc(card, run, studio);
     if (caps != bool(settings.basicCaps)) { settings.basicCaps = caps; settingsChanged = true; }
     caps = was;
     return then;
@@ -466,7 +466,7 @@ void studio() {
     if (!card.ready() || !card.read("", "STUDIO.RUN", s, 200) || s.empty()) return;
     card.remove("", "STUDIO.RUN");
     card.remove("", "STUDIO.OUT");
-    const int then = pascalHere(card, s.c_str(), true);
+    const int then = s.compare(0, 6, "BASIC/") ? pascalHere(card, s.c_str(), true) : basic(s.c_str(), true);
     settle();
     if (const int n = int(std::find(GOES, GOES + PLACES, then) - GOES); then && n < PLACES) open(n); else { findCard(); draw(); }
 }

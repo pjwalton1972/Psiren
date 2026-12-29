@@ -5,7 +5,12 @@
 #include "editor.h"
 #include "fat.h"
 #include "files.h"
+#include "forms.h"
 #include "hardware.h"
+#include "kit.h"
+#include "pascal/kept.h"
+#include "basic/examples.h"
+#include "basic/tokens.h"
 #include "ui.h"
 #include "vdu.h"
 #include <algorithm>
@@ -23,12 +28,13 @@ void basicCall(); void basicTick(); void basicAbort(); void basicWild(); void ba
 uint32_t* basicPages();
 void basicFlush();
 int basicStopped(int why);
-extern char B_MODULEMAIN[], basic_escape[], basic_page[], basic_top[], basic_line[];
+extern char B_MODULEMAIN[], basic_escape[], basic_page[], basic_top[], basic_line[], basic_errlin[], basic_errors[];
 }
 
 namespace {
 using namespace ui;
 constexpr const char* FOLDER = "BASIC";
+#include "basic/forms.inc"
 constexpr const char* LAST = "_LAST";                // the program that was there when it was left
 constexpr uint32_t WORLD = 0x8000, SECOND = hw::TIMER;
 constexpr uint32_t V = 1u << 28, C = 1u << 29;
@@ -47,6 +53,7 @@ struct Wrong { uint32_t number = 0; const char* why = nullptr; };
 class Machine {
 public:
     std::string guest;                               // the program that it was started to run
+    bool studio = false;                             // Psiren Studio's waiting to hear how it goes
     explicit Machine(Fat& f) : card(f) {}
     static Machine* self;
 
@@ -136,16 +143,23 @@ private:
         g.r[15] = uint32_t(B_MODULEMAIN);
         g.flags = 0x50;                              // user mode, and only the clock may interrupt
         memset(hw::screen, 0, size_t(hw::LINE * hw::HEIGHT));
-        card.makeFolder(FOLDER, now().dos);
+        if (std::vector<Fat::Entry> l; card.ready() && !card.list(FOLDER, l)) { card.makeFolder(FOLDER, now().dos); examples(); }
         std::string s;
         if (!guest.empty()) type("CHAIN \"" + guest + "\"\r");
         else if (card.ready() && card.read(FOLDER, LAST, s) && s.size() > 2) { type("LOAD \"" + std::string(LAST) + "\"\r"); starting = true; mute(true); }
         settle();
         return true;
     }
+    // Those that aren't there already.
+    int examples() {
+        int n = 0;
+        for (auto& e : basic::EXAMPLES) { std::string d; if (!card.read(FOLDER, e.name, d, 4) && card.write(FOLDER, e.name, std::string(e.name).ends_with(".frm") ? kept::narrowed(e.text, true) : thin(e.text), now().dos)) n++; }
+        return n;
+    }
     static uint32_t* vectors() { return reinterpret_cast<uint32_t*>(0xC0000020u); }
 
     void end() {
+        tell("finished");
         keepProgram();
         for (size_t i = 0; i < 8; i++) shut(int(i));
         hw::beep(0);
@@ -183,7 +197,7 @@ private:
         const std::string s(reinterpret_cast<const char*>(at), n);
         std::string was;
         // One that was only run from the home screen doesn't take the place of the one that was being written.
-        if (!guest.empty()) { const size_t cut = guest.rfind('/'); if (n <= 2 || lower(guest).ends_with(".txt") || (card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), was) && was == s)) return; }
+        if (!guest.empty()) { const size_t cut = guest.rfind('/'); if (n <= 2 || lower(guest).ends_with(".txt") || (card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), was, 2) && !basic::made(was)) || (card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), was) && was == s)) return; }
         if (n <= 2) { if (card.read(FOLDER, LAST, was)) card.remove(FOLDER, LAST); return; }
         if (card.read(FOLDER, LAST, was) && was == s) return;
         card.write(FOLDER, LAST, s, now().dos);
@@ -207,6 +221,22 @@ private:
         g.flags = 0x50;
     }
     void fail(uint32_t n, const char* why) { wrong = {n, why}; }
+    void tell(const std::string& how) { if (studio) card.write("", "STUDIO.OUT", how, now().dos); studio = false; }
+
+    // The program's over, by itself or with an error that it didn't see to, as BASIC wants a line typed.
+    bool failed = false;
+    void finished() {
+        const std::string why = failed ? thick(reinterpret_cast<const char*>(basic_errors)) : "";
+        const int line_ = int(get(uint32_t(basic_errlin)));
+        failed = false;
+        tell(why.empty() ? "finished" : "wrong\t\t" + std::to_string(line_) + "\t" + why);
+        if (!forms) return;
+        const bool quiet = why.empty() && !guest.empty();        // one that has left its form is done with
+        if (quiet) { leaving = 1; return; }
+        unformed();
+        if (!why.empty()) { line(""); line(thin(why) + (line_ > 0 ? " at line " + std::to_string(line_) : "")); }
+        write('>');
+    }
 
     void escape() {
         if (escapeIsKey) { keys += char(27); return; }
@@ -244,7 +274,7 @@ private:
         if (++since >= (vdu.changed() ? 5 : 16)) { since = 0; vdu.flashOff = false; draw(); }
         if (unasked < 64) { idle(true); last = hw::ticks(); } else idle(false);
     }
-    void draw(bool all = false) { if (!muted) vdu.show(hw::screen, all); }
+    void draw(bool all = false) { if (!muted && !forms) vdu.show(hw::screen, all); }
 
     // ------------------------------------------------ keys
 
@@ -268,10 +298,17 @@ private:
     }
 
     void event(const Event& e) {
+        // While something's being done about a form, the rest is for afterwards, unless the program wants it now.
+        if (forms && e.kind != Event::TICK && e.kind != Event::DATA && !isGo(e.key) && !(e.kind == Event::KEY && (!e.key || e.key == ESC)) && early.size() < 100) early.push_back(e);
         if (e.kind == Event::PEN || e.kind == Event::MOVE) { penX = e.x; penY = e.y; penDown = true; return; }
         if (e.kind == Event::UP) { penDown = false; return; }
         if (e.kind != Event::KEY || !e.key) return;
         if (e.key == ESC) { escape(); return; }
+        if (forms) {                                 // in the middle of doing something about one
+            if (e.key == GO_BASIC) return;
+            if (isGo(e.key)) { if (wants == e.key) { go = e.key; leaving = 1; } wants = e.key; told = 0; return; }
+            if (e.key >= DO_MENU && e.key < DO_END) return;
+        }
         if (e.key == DO_MENU) { menuHere(); return; }
         if (e.key == DO_BIGGER || e.key == DO_SMALLER) { if (atPrompt) { type(e.key == DO_BIGGER ? "MODE 49\r" : "MODE 26\r"); } return; }
         if (e.key == DO_CLIP) { for (size_t i = 0; i < ui::clip.size() && keys.size() < 4000;) { const uint32_t c = next(ui::clip, i); if (c == '\n') keys += '\r'; else if (c >= 32 && c < 256) keys += char(c); } return; }
@@ -309,6 +346,7 @@ private:
 
     // The next key: a letter, or SPECIAL and what it is. until: hundredths, or -1 for ever. NOTHING if there wasn't one.
     int key(int64_t until, bool line = false) {
+        early.clear();
         asked = true;
         bool shown = false;
         uint32_t flash = hw::ticks();
@@ -401,6 +439,7 @@ private:
     // True if Escape ended it.
     bool readLine(std::string& s, size_t most, int lowest, int highest) {
         s.clear();
+        if (atPrompt && commands.empty() && !muted) { finished(); if (leaving) return false; }
         size_t at = 0;
         int back = 0;
         auto say = [&](const std::string& w) { for (char c : w) write(uint8_t(c)); };
@@ -491,12 +530,14 @@ private:
 
     // ------------------------------------------------ the menu
 
-    enum { RUN_IT = 0x130000, STOP_IT, EDIT_IT, OPEN_IT, SAVE_IT, NEW_IT, TURN, LOCK, BIG, SMALL_ };
+#include "basic/forms.inc"
+
+    enum { SAMPLES = 0x12FFFF, RUN_IT = 0x130000, STOP_IT, EDIT_IT, OPEN_IT, SAVE_IT, NEW_IT, TURN, LOCK, BIG, SMALL_ };
     void menuHere() {
         std::vector<Item> I;
         const bool still = atPrompt && !muted;
         draw();
-        if (still) { I = {{"Run it", RUN_IT}, {"Edit it", EDIT_IT}, {"Open a program\u2026", OPEN_IT}, {"Save it\u2026", SAVE_IT}, {"Start a new one", NEW_IT}}; } else I = {{"Stop (Escape)", STOP_IT}};
+        if (still) { I = {{"Run it", RUN_IT}, {"Edit it", EDIT_IT}, {"Open a program\u2026", OPEN_IT}, {"Save it\u2026", SAVE_IT}, {"Start a new one", NEW_IT}, {"Get the examples", SAMPLES}}; } else I = {{"Stop (Escape)", STOP_IT}};
         I.push_back({"Copy the screen's words", 'c', true});
         I.push_back({vdu.light() ? "White on black" : "Black on white", TURN});
         if (still) I.push_back(vdu.columns() > 40 ? Item{"Bigger letters", BIG} : Item{"Smaller letters", SMALL_});
@@ -506,6 +547,7 @@ private:
         last = hw::ticks();
         switch (e.key) {
             case RUN_IT: type("RUN\r"); break;
+            case SAMPLES: ask("The examples", examples() ? "Tea and Dice are in BASIC now. Open one, and run it." : "They're all there already: Tea and Dice, in BASIC.", "OK"); break;
             case STOP_IT: escape(); break;
             case EDIT_IT: type("EDIT\r"); break;
             case BIG: type("MODE 49\r"); break;
@@ -592,6 +634,17 @@ private:
         uint32_t sz = 0; bool isFolder = false;
         const int what = int(g.r[0]);
         const bool ours = n == "@E";
+        if (library && (what == 5 || what == 255)) {  // LIBRARY's, which can be plain text, or ours
+            if (what == 255 && !wanted.empty()) std::swap(d, wanted);          // it asked how big it is first
+            else if (!this->ours(n, d)) { others = true; if (find(n, folder, nm, sz, isFolder) && !isFolder && card.read(folder, nm, d, Fat::BIGGEST)) d = basic::program(d); }
+            if (d.empty()) { library = false; if (what == 5) { g.r[0] = 0; return; } fail(0xD6, "File not found"); return; }
+            g.r[0] = 1; g.r[4] = uint32_t(d.size());
+            if (what == 5) { std::swap(d, wanted); return; }
+            library = false;
+            if (!good(g.r[2]) || !good(g.r[2] + uint32_t(d.size()))) { fail(0, "No room"); return; }
+            memcpy(reinterpret_cast<void*>(g.r[2]), d.data(), d.size());
+            return;
+        }
         const bool there = ours ? haveEdited : (what == 5 || what == 6 || what == 255 || what == 12 || what == 14 || what == 16 || what == 17 || what == 13 || what == 15 || what <= 4 || what == 18) && find(n, folder, nm, sz, isFolder);
         switch (what) {
             case 0: case 10: {
@@ -1076,7 +1129,7 @@ private:
             case 0x03: write(10); write(13); return;
             case 0x04: { const int c = keyOnly(-1); if (escaped && !escapeIsKey) { r[0] = 27; g.flags |= C; } else { r[0] = uint32_t(c); g.flags &= ~C; } return; }
             case 0x05: { std::string s; for (uint32_t a = r[0]; seen(a) && byte(a) != 13 && byte(a) != 10 && byte(a) && s.size() < 1000; a++) s += char(byte(a)); if (!wrong.why) command(s); return; }
-            case 0x06: osByte(r[0], r[1], r[2]); return;
+            case 0x06: if ((r[0] & 255) == 0xDA && !r[1] && !r[2]) failed = true; osByte(r[0], r[1], r[2]); return;
             case 0x07: osWord(r[0], r[1]); return;
             case 0x08: osFile(); return;
             case 0x09: osArgs(); return;
@@ -1162,7 +1215,7 @@ private:
             case 0x41501: case 0x41504: case 0x41506: return;
             case 0x41502: lookUp(); return;
             case 0x4306B: for (uint32_t i = 0; i < 48; i += 4) set(r[1] + i, 9); return;
-            default: fail(0x1E6, "SWI not known"); return;
+            default: if (n >= 0x4B500 && n < 0x4B520) { formCall(n); return; } fail(0x1E6, "SWI not known"); return;
         }
     }
     uint32_t tempo = 0x1000, bar = 0; int64_t barBegan = 0;
@@ -1240,9 +1293,10 @@ alignas(1024) uint32_t Machine::tables[4][256];
 
 int basicStopped(int why) { return Machine::self->stopped(why); }
 
-int bbc(Fat& card, const char* run) {
+int bbc(Fat& card, const char* run, bool studio) {
     auto m = std::make_unique<Machine>(card);
     if (run) m->guest = run;
+    m->studio = studio;
     const int go = m->run();
     ui::watch = nullptr;
     return go;

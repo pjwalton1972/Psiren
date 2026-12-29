@@ -139,6 +139,17 @@ add_test(NAME makestudio COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img
 set_tests_properties(makestudio PROPERTIES FIXTURES_SETUP studio)
 add_test(NAME studiorun COMMAND psion - image studio.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 200 files)
 set_tests_properties(studiorun PROPERTIES PASS_REGULAR_EXPRESSION "[5-9][0-9]  STUDIO.OUT" FIXTURES_REQUIRED studio)
+# BASIC with forms: it keeps a list (4), gets it back (5), and then there's a mistake in it (8), which Studio hears about.
+file(WRITE ${CMAKE_BINARY_DIR}/basic/STUDIO.RUN "BASIC/FORMTEST.BAS")
+set(BASICTEST ${CMAKE_SOURCE_DIR}/tests/basic)
+add_test(NAME makebasicforms COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 basicforms.img ${CMAKE_BINARY_DIR}/basic/STUDIO.RUN
+    BASIC=${BASICTEST}/FORMTEST.BAS BASIC=${BASICTEST}/FORMTEST.FRM BASIC=${BASICTEST}/TWOTEST.FRM BASIC=${BASICTEST}/LIB.BAS)
+set_tests_properties(makebasicforms PROPERTIES FIXTURES_SETUP basicforms)
+add_test(NAME basicforms COMMAND psion - image basicforms.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 250 type "4\n" run 100 key 0x11 type "5\n" run 60 key 0x11 type "8\n" run 100 files)
+set_tests_properties(basicforms PROPERTIES PASS_REGULAR_EXPRESSION "10  BASIC/L.TXT.*26  STUDIO.OUT|26  STUDIO.OUT.*10  BASIC/L.TXT" FIXTURES_REQUIRED basicforms)
+# Programs from plain text and back, as BASIC does it.
+add_executable(tokens tests/tokens.cpp)
+add_test(NAME tokens COMMAND tokens ${BASICTEST})
 # An adventure: somewhere in it, and there again after leaving.
 add_test(NAME talesapp COMMAND psion - image stories.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 510 110 run 60 key 0x71 key 0x73 run 10 key 0x73 run 5 type "z" run 10 type "\n" run 100 type " " run 30
     type "open mailbox\nread leaflet\n" run 150 key 0x36 run 10 type "h" run 5 type "\n" run 60 files)

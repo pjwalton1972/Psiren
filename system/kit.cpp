@@ -505,6 +505,8 @@ int Kit::number(int who, int which) const {
     if (which == COUNT) { if (p->kind != MEMO) return int(p->items.size()); return p->editor->text.empty() ? 0 : int(std::count(p->editor->text.begin(), p->editor->text.end(), '\n')) + 1; }
     return p->n[which];
 }
+int Kit::numbered(const std::string& name) { const std::string l = low(name); if (l == "count") return COUNT; for (auto& k : KEYS) if (l == k.name) return k.n; return 0; }
+bool Kit::place(int who, int& x, int& y, int& w, int& h) const { const Part* p = at(who); if (!p) return false; corner(*p, x, y); w = p->n[WIDTH]; h = p->n[HEIGHT]; return true; }
 void Kit::setNumber(int who, int which, int v) {
     Part* p = at(who);
     if (!p || which <= NONE || which >= NUMBERS_END || which == COUNT || p->n[which] == v) return;

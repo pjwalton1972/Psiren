@@ -3,4 +3,5 @@
 // BBC BASIC: Acorn's own BASIC V, in basic/acorn, and what it needs of RISC OS.
 #pragma once
 class Fat;
-int bbc(Fat& card, const char* run = nullptr);       // run: a program to run straight away.                                 // returns where to go next
+// run: a program to run straight away. studio: how that goes is put in STUDIO.OUT, for Psiren Studio. Returns where to go next.
+int bbc(Fat& card, const char* run = nullptr, bool studio = false);

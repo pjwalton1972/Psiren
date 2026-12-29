@@ -229,7 +229,12 @@ class Assembler:
     def file(self, name):
         for p in (name, 's/' + name.removesuffix('.s'), 'hdr/' + name.removesuffix('.hdr')):
             if os.path.isfile(os.path.join(ACORN, p)):
-                return open(os.path.join(ACORN, p), encoding='latin-1').read().split('\n')
+                s = open(os.path.join(ACORN, p), encoding='latin-1').read()
+                if name.startswith('Stmt2'):     # the next file it asks for is a library, which can be plain text here: bbc.cpp makes a program of it
+                    was = 'LIBSUB  STR     R14,[SP,#-4]!\n        BL      AEEXPR\n        BL      OSSTRI\n        BL      AEDONE\n'
+                    assert was in s
+                    s = s.replace(was, was + '        SWI     &4B500\n')
+                return s.split('\n')
         raise Bad(f'no {name}')
 
     def run(self, lines, where, params=None):
@@ -589,7 +594,7 @@ if __name__ == '__main__':
             pass
     with open(sys.argv[1], 'w') as f:
         v = a.values
-        for n, x in (('escape', v['VARS'] + v['ESCFLG']), ('page', v['VARS'] + v['PAGE']), ('top', v['VARS'] + v['TOP']), ('line', v['VARS'] + v['STRACC'])):
+        for n, x in (('escape', v['VARS'] + v['ESCFLG']), ('page', v['VARS'] + v['PAGE']), ('top', v['VARS'] + v['TOP']), ('line', v['VARS'] + v['STRACC']), ('errlin', v['VARS'] + v['ERRLIN']), ('errors', v['VARS'] + v['ERRORS'])):
             f.write(f'        .global basic_{n}\n        .set basic_{n}, {x}\n')
         f.write('@ Made by makebasic.py from Acorn\'s BBC BASIC V, which is Copyright 1997-2001 Pace Micro Technology and others, Apache 2.0.\n        .section .text.basic, "ax"\n        .arm\n        .syntax divided\n        .balign 4\n        .global B_MODULEMAIN\n')
         f.write('\n'.join(a.out) + '\n')
