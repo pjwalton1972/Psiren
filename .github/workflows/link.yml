@@ -5,7 +5,7 @@ name: Link
 on:
   push:
     branches: [main]
-    paths: ['link/**', 'tests/link.py', 'tests/link-android.py', 'tests/modem.cpp', 'tests/organiser*', 'system/calendar.*', 'system/vcard.*', 'system/stream.*', 'system/share.*', 'system/link.*', 'system/linked.*', 'system/kit.*', 'system/pascal/**', 'system/basic/**', 'web/studio*', 'web/run.html', 'web/page.js', 'web/psiren.cpp', '.github/workflows/link.yml']
+    paths: ['link/**', 'tests/link.py', 'tests/link-android.py', 'tests/modem.cpp', 'tests/organiser*', 'system/calendar.*', 'system/vcard.*', 'system/stream.*', 'system/share.*', 'system/link.*', 'system/linked.*', 'system/kit.*', 'system/pascal/**', 'system/basic/**', 'web/studio*', 'web/handbook.js', 'web/run.html', 'web/page.js', 'web/psiren.cpp', '.github/workflows/link.yml']
   workflow_dispatch:
 permissions:
   contents: write

@@ -20,6 +20,6 @@ printf 1 > "$T/x"
 gzip -9 -n -c "$T/card.img" > "$O/card.bin"
 gzip -9 -n -c ../assets/psiren.img > "$O/psiren.bin"
 python3 site.py "$O"
-for f in studio.html studio.css studio.js run.html; do cp $f "$O/"; done
+for f in studio.html studio.css studio.js handbook.js run.html; do cp $f "$O/"; done
 python3 single.py "$O"
 ls -l "$O"

@@ -279,6 +279,7 @@ private:
                 from = src->at; tok = END; return;
             }
             if (c <= ' ' || c == 0x1A) { getChar(); continue; }
+            if (c == '/' && peekChar(1) == '/') { while (c >= 0 && c != '\n' && c != '\r') { getChar(); c = peekChar(); } continue; }              // a note to the end of the line, as in Delphi
             if (c == '{' || (c == '(' && peekChar(1) == '*')) {
                 const size_t at = src->at;
                 const bool curly = c == '{';

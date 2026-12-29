@@ -106,7 +106,7 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
 * **`Forms`** is for apps with buttons, boxes, lists and menus, made as they are in Lazarus or Delphi. What's on the screen is in a form, which is a text file with `.frm` on the end, and `{$R Shopping.frm}` brings it in:
   there's a variable for everything on it, and the program has a procedure for each thing that can happen. `Shopping` and `Bill` are examples (*Help, Get the examples*, if they aren't there). More is under [Making apps](#making-apps).
 * **What's different**: a `Real` is 8 bytes and so is a `Double`, so files of records from a PC may not match. Sums are done in 32 bits, though an `Integer` is still 16. Pointers are 4 bytes and there's no 64 KB limit on
-  anything. Arrays are checked unless there's a `{$R-}`. What's only for a PC (`asm`, `inline`, `Mem`, `Port`, `Intr`) isn't there. `PSIREN` is defined, for `{$IFDEF PSIREN}`.
+  anything. Arrays are checked unless there's a `{$R-}`. `//` begins a note, as in Delphi. What's only for a PC (`asm`, `inline`, `Mem`, `Port`, `Intr`) isn't there. `PSIREN` is defined, for `{$IFDEF PSIREN}`.
 
 ### Making apps
 
@@ -114,7 +114,7 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
 you. The form is drawn by Psiren's own code and checked by its own compiler, built for the browser (`web/studio.cpp`), so it looks there as it will on the Psion. It can't compile BASIC, so there it only looks for what's plainly wrong. Projects are kept in the browser, and *Save it to this computer*
 gives the files described here, in a zip. *Get the finished program* gives a `.KPP` for the card's `PASCAL` folder. The same Studio is in [Psiren Link](#psiren-link), where *Send* has it on a real Psion.
 
-It does BBC BASIC as well as Pascal: [In BASIC](#in-basic) has what's different.
+It does BBC BASIC as well as Pascal: [In BASIC](#in-basic) has what's different. **F1** there, or the question mark, is a handbook with every command of both, and examples that have all been tried.
 
 An app has two files in `PASCAL`: the program, and its form. This is a whole one. `Hello.frm`:
 

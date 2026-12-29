@@ -350,7 +350,7 @@ function settings() {
   else {
     const K = KINDS[p.kind], r = rect(p);
     const input = (k, v, kind, how) => { const e = make('input', { value: v, ...how }); e.oninput = () => { edit(`set ${i} ${k}`, () => how.set(e.value)); }; return e; };
-    l.push(make('h2', {}, make('span', { text: p.kind }), i ? null : make('small', { text: i ? '' : 'the screen' })));
+    l.push(make('h2', {}, make('span', { text: i ? p.kind : 'Form (the screen)' }), make('button', { class: 'what', text: '?', 'aria-label': `About a ${p.kind}`, title: `About a ${p.kind}`, onclick: () => openBook(p.kind) })));
     const name = make('input', { value: p.name, spellcheck: 'false', autocapitalize: 'off' });
     name.onchange = () => { const w = rename(i, name.value.trim()); if (w) { hint(w); name.classList.add('bad-in'); } };
     l.push(row('Name', name, 'What the program calls it'));
@@ -408,11 +408,14 @@ const quietB = s => s.replace(TOKEN_B, (t, c, q) => c || q ? t.replace(/[^\n]/g,
 const quiet = s => s.replace(TOKEN, (t, c, q) => c || q ? t.replace(/[^\n]/g, ' ') : t);
 const html = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const text = $('text');
-function colour() {
-  const s = project.files[fileName] || '', bad = mistake && same(mistake.file, fileName) ? mistake.line : 0;
-  let h = isForm(fileName) ? html(s).replace(/^(\s*)(;.*)$/gm, '$1<span class="c">$2</span>').replace(/^([A-Za-z]+)( \w+)?$/gm, '<span class="k">$1</span>$2')
+function tinted(s, fileName) {
+  return isForm(fileName) ? html(s).replace(/^(\s*)(;.*)$/gm, '$1<span class="c">$2</span>').replace(/^([A-Za-z]+)( \w+)?$/gm, '<span class="k">$1</span>$2')
     : isBas(fileName) ? s.replace(TOKEN_B, (t, c, q, n, p, k) => c ? `<span class="c">${html(t)}</span>` : q ? `<span class="s">${html(t)}</span>` : n ? `<span class="n">${html(t)}</span>` : p ? `<span class="d">${t}</span>` : k ? `<span class="k">${t}</span>` : html(t))
     : s.replace(TOKEN, (t, c, q, n, w) => c ? `<span class="${/^(\{|\(\*)\$/.test(c) ? 'd' : 'c'}">${html(t)}</span>`.replace(/\n/g, `</span>\n<span class="${/^(\{|\(\*)\$/.test(c) ? 'd' : 'c'}">`) : q ? `<span class="s">${html(t)}</span>` : n ? `<span class="n">${t}</span>` : w && RESERVED.has(w.toLowerCase()) ? `<span class="k">${t}</span>` : html(t));
+}
+function colour() {
+  const s = project.files[fileName] || '', bad = mistake && same(mistake.file, fileName) ? mistake.line : 0;
+  const h = tinted(s, fileName);
   const l = h.split('\n'), pad = String(l.length).length;
   if (bad && bad <= l.length) l[bad - 1] = `<mark>${l[bad - 1] || ' '}</mark>`;
   $('coloured').innerHTML = l.join('\n') + '\n\n';
@@ -616,7 +619,7 @@ function view(v) {
   if (up) machine.contentWindow.postMessage({ psiren: 'pause', on: v !== 'psion' }, location.origin);
   if (v === 'code') scrolled();
 }
-document.querySelectorAll('.views button').forEach(b => { b.onclick = () => { view(b.dataset.to); if (b.dataset.to === 'psion' && up) machine.focus(); }; });
+document.querySelectorAll('.views button').forEach(b => { b.onclick = () => { shutBook_(); view(b.dataset.to); if (b.dataset.to === 'psion' && up) machine.focus(); }; });
 wide.addEventListener('change', () => { if (wide.matches && body.dataset.view === 'code') view('form'); });
 const made = () => { const p = core._made(), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
 const kpp = () => inBasic() ? mainFile() : `${base(mainFile())}.KPP`;
@@ -625,6 +628,7 @@ const bytes_ = p => { const n = core._madeSize(); return core.HEAPU8.slice(p, p 
 // Everything that has to be on the card for it to run.
 const parts = () => inBasic() ? Object.entries(project.files).map(([n, t]) => [n, isBas(n) ? lend([t], p => bytes_(core._basicMade(p))) : onCard(t, n)]) : [[kpp(), made()]];
 function run() {
+  shutBook_();
   if (!check()) { $('state').click(); return; }
   keep(true);
   const r = { psiren: 'run', path: `${HOME()}/${kpp()}`, files: parts().map(([name, data]) => ({ folder: HOME(), name, data })) };
@@ -846,12 +850,107 @@ async function bring() {
 }
 $('send').onclick = send;
 
+// ---- the handbook: handbook.js has what's in it, and how it's written
+const BOOK = (() => {
+  const pages = [], all_ = HANDBOOK.split('\n').filter(l => l); let chapter = '', page = null, lang = '', whole = '';
+  for (const [i, l] of all_.entries()) {
+    // Just before a page it's for that one and those after it. Inside one it's only for some of it.
+    if (/^\[(pascal|basic|all)\]$/.test(l)) { lang = l === '[all]' ? '' : l.slice(1, -1); if (/^[#=] /.test(all_[i + 1] || '')) whole = lang; if (page) page.fresh = true; continue; }
+    if (l.startsWith('# ')) { chapter = l.slice(2); page = null; lang = whole = ''; continue; }
+    if (l.startsWith('= ')) { lang = whole; const [title, keys = ''] = l.slice(2).split(' | '); pages.push(page = { chapter, title, keys, lang, l: [] }); continue; }
+    if (!page) continue;
+    const t = l.startsWith('    ') ? 'code' : l.startsWith(':: ') ? 'cmd' : l.startsWith('- ') ? 'li' : 'p', last = page.l[page.l.length - 1];
+    const x = t === 'code' ? l.slice(4) : t === 'cmd' ? l.slice(3).split(' | ') : t === 'li' ? l.slice(2) : l;
+    if (t !== 'p' && last && last.t === t && last.lang === lang && !page.fresh) last.x.push(x); else page.l.push({ t, lang, x: [x] });
+    page.fresh = false;
+  }
+  return pages;
+})();
+const bookIn = l => BOOK.filter(p => !p.lang || p.lang === l), fits = (x, l) => !x.lang || x.lang === l;
+const wordsOf = c => c.split(/[^\w$%#]+/).filter(Boolean);
+let tongue = 'pascal', trail = [];                       // the places that Back goes to
+const pagesEl = $('pages');
+const rich = s => { const out = []; s.split(/\*([^*\s][^*]*)\*/).forEach((t, i) => { if (!(i & 1)) { out.push(t); return; } const p = bookIn(tongue).find(p => same(p.title, t)); out.push(p ? make('a', { role: 'link', tabindex: 0, text: t, onclick: () => turnTo({ page: p }), onkeydown: e => { if (e.key === 'Enter') turnTo({ page: p }); } }) : make('b', { text: t })); }); return out; };
+async function copyText(t, b) {
+  try { await navigator.clipboard.writeText(t); } catch { const x = body.appendChild(make('textarea', {})); x.value = t; x.select(); document.execCommand('copy'); x.remove(); }
+  b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+}
+function drawBook() {
+  const at = trail[trail.length - 1] || {}, l = [];
+  $('book').querySelectorAll('.tongue button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.in === tongue)));
+  $('bookBack').disabled = trail.length < 2;
+  if (at.page) {
+    const p = at.page; let first = null;
+    l.push(make('h2', { text: p.title }));
+    for (const x of p.l) {
+      if (!fits(x, tongue)) continue;
+      if (x.t === 'p') l.push(make('p', {}, ...rich(x.x[0])));
+      else if (x.t === 'li') l.push(make('ul', {}, ...x.x.map(s => make('li', {}, ...rich(s)))));
+      else if (x.t === 'cmd') l.push(make('dl', {}, ...x.x.map(([c, d]) => { const e = make('div', { class: at.cmd === c ? 'here' : '' }, make('dt', { text: c }), make('dd', {}, ...rich(d || ''))); if (at.cmd === c) first = e; return e; })));
+      else { const s = x.x.join('\n'), pre = make('pre', {}); pre.innerHTML = tinted(s, x.lang === 'basic' ? 'x.bas' : 'x.pas'); const b = make('button', { text: 'Copy', onclick: () => copyText(s + '\n', b) }); l.push(make('figure', {}, pre, b)); }
+    }
+    const all_ = bookIn(tongue), n = all_[all_.indexOf(p) + 1]; if (n) l.push(make('h3', { text: 'Next' }), make('div', { class: 'list' }, make('button', { text: n.title, onclick: () => turnTo({ page: n }) })));
+    pagesEl.replaceChildren(...l); if (first) first.scrollIntoView({ block: 'center' }); else pagesEl.scrollTop = 0;
+    return;
+  }
+  if (at.find) {
+    const found = lookUp(at.find);
+    l.push(...found.length ? [make('div', { class: 'list' }, ...found.map(f => make('button', { onclick: () => turnTo(f) }, make('b', { text: f.cmd || f.page.title }), make('small', { text: f.cmd ? `${f.about.replace(/\*/g, '')} (${f.page.title})` : f.page.chapter }))))] : [make('p', { text: `There's nothing about \u201c${at.find}\u201d${bookFinds(at.find) ? ` in ${tongue === 'pascal' ? 'Pascal' : 'BASIC'}. The other language has it` : ''}.` })]);
+  } else for (const c of new Set(bookIn(tongue).map(p => p.chapter))) l.push(make('h3', { text: c }), make('div', { class: 'list' }, ...bookIn(tongue).filter(p => p.chapter === c).map(p => make('button', { text: p.title, onclick: () => turnTo({ page: p }) }))));
+  pagesEl.replaceChildren(...l); pagesEl.scrollTop = 0;
+}
+// The likeliest first: a command by its own name, then what begins with it, then pages, then anywhere.
+function lookUp(what, l = tongue) {
+  const w = what.trim().toLowerCase().replace(/^\*|%$/g, ''), out = []; if (!w) return out;
+  const parts = w.split(/\s+/);
+  for (const p of bookIn(l)) {
+    const t = p.title.toLowerCase(), k = ` ${p.keys} `;
+    let n = t === w ? 1 : k.includes(` ${w} `) ? 3 : t.includes(w) ? 4 : k.includes(` ${w}`) ? 5 : parts.length > 1 && parts.every(x => t.includes(x) || k.includes(` ${x}`)) ? 6 : 0;
+    if (!n && p.l.some(x => fits(x, l) && x.t !== 'code' && x.x.flat().join(' ').toLowerCase().includes(w))) n = 9;
+    if (n) out.push({ page: p, n });
+    for (const x of p.l) if (x.t === 'cmd' && fits(x, l)) for (const [c, d = ''] of x.x) {
+      const names = wordsOf(c.toLowerCase()), bare__ = names.map(x => x.replace(/^(proc|fn)|[$%]$/g, ''));
+      const m = names.includes(w) || bare__.includes(w) ? names[0] === w || bare__[0] === w ? 0 : 2 : names.some(x => x.startsWith(w)) || bare__.some(x => x.startsWith(w)) ? 5.5 : c.toLowerCase().includes(w) || d.toLowerCase().includes(w) ? 8 : 0;
+      if (m || names[0] === w || bare__[0] === w) out.push({ page: p, cmd: c, about: d, n: m });
+    }
+  }
+  return out.sort((a, b) => a.n - b.n).slice(0, 40);
+}
+const bookFinds = w => lookUp(w, tongue === 'pascal' ? 'basic' : 'pascal').length > 0;
+function turnTo(x) { trail.push(x); if (!x.find) $('lookFor').value = ''; drawBook(); if (!x.find) pagesEl.focus({ preventScroll: true }); }
+function openBook(title) {
+  if ($('book').hidden) { tongue = inBasic() ? 'basic' : 'pascal'; $('book').style.setProperty('--under', `${document.querySelector('header').offsetHeight}px`); $('book').hidden = false; $('help').setAttribute('aria-expanded', 'true'); if (!trail.length) trail = [{}]; }
+  const p = title && bookIn(tongue).find(p => same(p.title, title));
+  $('hint').textContent = '';
+  if (p) turnTo({ page: p }); else drawBook();
+}
+function shutBook_() { if (!wide.matches && !$('book').hidden) shutBook(); }
+function shutBook() { $('book').hidden = true; $('help').setAttribute('aria-expanded', 'false'); }
+// About whatever's being looked at: the word in the code, or the thing on the form.
+function askBook() {
+  if ($('book').contains(document.activeElement)) { shutBook(); return; }
+  if (document.activeElement !== text) { openBook(form && !$('board').hidden && body.dataset.view === 'form' ? form.parts[chosen[0] || 0].kind : ''); return; }
+  tongue = inBasic() ? 'basic' : 'pascal';
+  const s = text.value, a = text.selectionStart; let i = a, j = a; while (i > 0 && /[\w$%]/.test(s[i - 1])) i--; while (j < s.length && /[\w$%]/.test(s[j])) j++;
+  const w = s.slice(i, j).replace(/%$/, '');
+  openBook(); if (!w) return;
+  const part = forms().flatMap(f => read(project.files[f]).parts).find(p => same(p.name, w)), hit = part ? null : lookUp(w)[0];
+  if (part) openBook(part.kind); else if (hit && hit.n <= 3) turnTo(hit); else { $('lookFor').value = w; turnTo({ find: w }); }
+}
+$('help').onclick = () => { if ($('book').hidden) { openBook(); if (!touch.matches) $('lookFor').focus(); } else shutBook(); };
+$('bookShut').onclick = shutBook;
+$('bookBack').onclick = () => { if (trail.length > 1) trail.pop(); const x = trail[trail.length - 1]; $('lookFor').value = x.find || ''; drawBook(); };
+$('lookFor').oninput = () => { const w = $('lookFor').value.trim(), at = trail[trail.length - 1]; if (at && at.find) trail.pop(); if (w) trail.push({ find: w }); else if (!trail.length || trail[trail.length - 1].page) trail.push({}); drawBook(); };
+$('lookFor').onkeydown = e => { if (e.key === 'Enter') { const f = lookUp($('lookFor').value)[0]; if (f) turnTo(f); } };
+$('book').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); shutBook(); $('help').focus(); } });
+$('book').querySelectorAll('.tongue button').forEach(b => { b.onclick = () => { tongue = b.dataset.in; const at = trail[trail.length - 1]; if (at && at.page && !bookIn(tongue).includes(at.page)) { const p = bookIn(tongue).find(p => p.title === at.page.title); trail.pop(); trail.push(p ? { page: p } : {}); } drawBook(); }; });
+
 // ---- keys for all of it
 $('undo').onclick = () => back(past, ahead); $('redo').onclick = () => back(ahead, past);
 addEventListener('keydown', e => {
   if ($('ask').open) return;
   const c = e.ctrlKey || e.metaKey;
-  if (e.key === 'F9') run(); else if (c && /^z$/i.test(e.key)) e.shiftKey ? back(ahead, past) : back(past, ahead); else if (c && /^y$/i.test(e.key)) back(ahead, past);
+  if (e.key === 'F1') askBook(); else if (e.key === 'F9') run(); else if (c && /^z$/i.test(e.key)) e.shiftKey ? back(ahead, past) : back(past, ahead); else if (c && /^y$/i.test(e.key)) back(ahead, past);
   else if (c && /^s$/i.test(e.key)) { keep(true); hint('It\'s kept as you go. Projects, at the top, can save a copy'); } else return;
   e.preventDefault();
 });
@@ -865,4 +964,5 @@ if (link) {
   watchLink();
 }
 { const l = lastOne(), p = all()[l]; if (p) load(l, p.files, p); else { load('Shopping', inExample('Shopping')); hint('This is an example. Projects, at the top, starts your own'); } }
+if (location.hash === '#handbook') openBook();
 })();

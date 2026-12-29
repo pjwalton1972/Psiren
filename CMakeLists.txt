@@ -150,6 +150,19 @@ set_tests_properties(basicforms PROPERTIES PASS_REGULAR_EXPRESSION "10  BASIC/L.
 # Programs from plain text and back, as BASIC does it.
 add_executable(tokens tests/tokens.cpp)
 add_test(NAME tokens COMMAND tokens ${BASICTEST})
+# Studio's handbook: its Pascal is compiled, and its BASIC's run, all in one program that says if anything went wrong.
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/handbook_)
+add_executable(handbook tests/handbook.cpp system/pascal/compiler.cpp)
+add_test(NAME handbook COMMAND handbook ${CMAKE_SOURCE_DIR}/web/handbook.js ${CMAKE_BINARY_DIR}/handbook_ ${CMAKE_SOURCE_DIR}/system/pascal/prelude.inc)
+add_test(NAME makehandbook COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 handbook.img handbook_/STUDIO.RUN BASIC=handbook_/HANDBOOK.BAS BASIC=handbook_/HANDBOOK.FRM BASIC=handbook_/FORM2.FRM)
+set_tests_properties(handbook PROPERTIES FIXTURES_SETUP handbooktext)
+set_tests_properties(makehandbook PROPERTIES FIXTURES_REQUIRED handbooktext FIXTURES_SETUP handbookcard)
+set(ENTERS)
+foreach(i RANGE 1 14)
+    list(APPEND ENTERS key 0x30 run 40)
+endforeach()
+add_test(NAME handbookrun COMMAND psion - image handbook.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 250 ${ENTERS} run 600 ${ENTERS} run 200 files)
+set_tests_properties(handbookrun PROPERTIES PASS_REGULAR_EXPRESSION "4  BASIC/ALLDONE.TXT" FAIL_REGULAR_EXPRESSION "ERRORS.TXT" FIXTURES_REQUIRED handbookcard)
 # An adventure: somewhere in it, and there again after leaving.
 add_test(NAME talesapp COMMAND psion - image stories.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 510 110 run 60 key 0x71 key 0x73 run 10 key 0x73 run 5 type "z" run 10 type "\n" run 100 type " " run 30
     type "open mailbox\nread leaflet\n" run 150 key 0x36 run 10 type "h" run 5 type "\n" run 60 files)

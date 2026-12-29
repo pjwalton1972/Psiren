@@ -23,7 +23,7 @@ header [aria-selected=true] { background: var(--lcd); color: var(--ink); }
 .views { display: flex; margin: 0 auto; }
 .ends { display: flex; gap: .3rem; align-items: center; }
 .ends svg { width: 1.25rem; height: 1.25rem; display: block; fill: none; stroke: currentColor; stroke-width: 2; }
-#undo, #redo { padding: .3rem .4rem; } #send { display: flex; align-items: center; gap: .35rem; }
+#undo, #redo, #help { padding: .3rem .4rem; } #send { display: flex; align-items: center; gap: .35rem; }
 dialog .tick { display: flex; gap: .5rem; align-items: flex-start; } dialog .tick input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--ink); margin: .1rem 0 0; min-height: 0; }
 #run { display: flex; align-items: center; gap: .35rem; background: var(--orange); color: var(--ink); padding: .35rem .9rem .35rem .6rem; }
 #run svg { fill: currentColor; stroke: none; }
@@ -87,6 +87,21 @@ main { flex: 1; min-height: 0; display: grid; grid-template: "parts design setti
 .bad-in { outline: 2px solid var(--orange); }
 @media (pointer: coarse) { input, select, #settings textarea { font-size: 1rem; min-height: 2.3rem; } button { min-height: 2.3rem; } #parts button { padding-block: .55rem; } }
 
+#book { position: fixed; z-index: 5; right: 0; bottom: 0; top: var(--under, 3rem); width: min(27rem, 100vw); display: flex; flex-direction: column; background: var(--lcd); border-left: 2px solid var(--ink); }
+#book .find { display: flex; gap: .4rem; padding: .5rem .6rem; background: var(--ink); color: var(--lcd); } #book .find input { flex: 1; color: var(--ink); } #book .find button { border-color: transparent; padding: .3rem; } #book .find svg { display: block; width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; }
+#book .tongue { display: flex; background: var(--ink); color: var(--lcd); padding: 0 .6rem; } #book .tongue button { flex: 1; border: 0; } #book .tongue [aria-pressed=true] { background: var(--lcd); color: var(--ink); }
+#pages { flex: 1; overflow: auto; padding: .8rem .9rem 3rem; outline: none; line-height: 1.5; }
+#pages h2 { font-size: 1.3rem; margin: 0 0 .5rem; line-height: 1.2; } #pages h3 { font-size: .95rem; margin: 1.2rem 0 .3rem; } #pages > h3:first-child { margin-top: 0; }
+#pages p { margin: .6rem 0; } #pages ul { margin: .6rem 0; padding-left: 1.2rem; } #pages li { margin: .3rem 0; }
+#pages .list { border-top: 1px solid var(--mid); } #pages .list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--mid); padding: .4rem .3rem; font-weight: 500; } #pages .list b { font-weight: 600; } #pages .list small { display: block; font-size: .88em; opacity: .85; }
+#pages dl { margin: .7rem 0; border-top: 1px solid var(--mid); } #pages dl div { border-bottom: 1px solid var(--mid); padding: .35rem .3rem; } #pages dt { font: 600 .88rem/1.4 var(--mono); overflow-wrap: anywhere; } #pages dd { margin: 0; } #pages .here { background: var(--ink); color: var(--lcd); }
+#pages figure { margin: .7rem 0; position: relative; background: var(--silk); } #pages pre { margin: 0; padding: .55rem .7rem; overflow-x: auto; font: 500 .85rem/1.45 var(--mono); tab-size: 2; } #pages figure button { position: absolute; right: 0; top: 0; padding: .1rem .5rem; font-size: .8rem; min-height: 0; background: var(--silk); border-width: 0 0 1px 1px; } #pages figure button:hover { background: var(--ink); }
+#pages pre .k { font-weight: 700; } #pages pre .c { color: #6a695f; font-style: italic; } #pages pre .s { color: #a33f0e; } #pages pre .n { color: #2c5c78; } #pages pre .d { color: #6b3f86; }
+#pages a { color: inherit; font-weight: 600; text-underline-offset: .18em; cursor: pointer; }
+#settings h2 .what { padding: 0 .5rem; min-height: 0; line-height: 1.5; }
+@media (max-width: 999px) { #book { width: 100vw; border-left: 0; } }
+@media (max-width: 999px) and (min-width: 640px) { #book { width: 27rem; border-left: 2px solid var(--ink); } }
+
 dialog { border: 2px solid var(--ink); background: var(--lcd); color: var(--ink); padding: 0; width: min(30rem, calc(100vw - 1.5rem)); max-height: min(44rem, calc(100dvh - 1.5rem)); overflow: auto; }
 dialog::backdrop { background: #10141088; }
 dialog h2 { background: var(--ink); color: var(--lcd); margin: 0; font-size: 1.05rem; padding: .45rem .9rem; position: sticky; top: 0; }
@@ -113,6 +128,6 @@ dialog .yes { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 
 @media (min-width: 640px) and (max-width: 999px) and (min-height: 600px) { #parts { flex-wrap: wrap; } #parts button { touch-action: none; } }
 @media (min-width: 640px) and (max-width: 999px) { #settings { columns: 2; column-gap: 1.5rem; } #settings > * { break-inside: avoid; } }
 @media (max-width: 639px) {
-  header { flex-wrap: wrap; row-gap: .3rem; } header h1 { display: none; } .views { order: 3; width: 100%; margin: 0; } .views button { flex: 1; } .ends { margin-left: auto; } #project { max-width: 8.5rem; } #send span { display: none; } #send { padding: .3rem .4rem; }
+  header { flex-wrap: wrap; row-gap: .3rem; } header h1 { display: none; } .views { order: 3; width: 100%; margin: 0; } .views button { flex: 1; } .ends { margin-left: auto; } header { gap: .35rem; } .ends { gap: .1rem; } #undo, #redo, #help { padding: .3rem .25rem; } #run { padding-right: .6rem; margin-left: .2rem; } #project { max-width: 7.4rem; padding-inline: .45rem; } #send span { display: none; } #send { padding: .3rem .4rem; }
   #design, #psion { padding: .5rem; } #formbar + #glass { margin-top: 12px; } #addform { margin-left: auto; }
 }
