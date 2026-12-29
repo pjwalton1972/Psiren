@@ -71,6 +71,9 @@ BBC BASIC   Acorn's BASIC V, with an ARM assembler. Type at the > as ever
 Pascal      Turbo Pascal's language, made into ARM code. Ctrl+R runs it, and
             Ctrl+C or Menu stops it. The menus along the top have the rest.
             Programs are plain text in the card's PASCAL folder
+Spectrum    A 48K ZX Spectrum. .TAP, .TZX, .Z80 and .SNA files go in the card's
+            SPECTRUM folder. Shift is CAPS SHIFT, Ctrl is SYMBOL SHIFT and
+            Esc is BREAK. The Menu has what the arrows press
 OPL         The Psion's own language. .OPO and .APP programs from a Series 5 go
             in the card's OPL folder. Ctrl+R runs what you've written, Ctrl+M
             makes an app of it, and Ctrl+Esc stops it

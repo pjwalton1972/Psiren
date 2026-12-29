@@ -17,6 +17,8 @@ class Unzip {
 public:
     bool open(const std::string& file);              // which has to stay where it is
     bool has(std::string_view name) const;
+    size_t count() const { return parts.size(); }
+    std::string_view name(size_t i) const { return parts[i].name; }
     bool get(std::string_view name, std::string& out, size_t most) const;          // false if it isn't there, or it's damaged or too big
 private:
     struct Part { std::string_view name; uint32_t at, packed, size, check; uint16_t way; };

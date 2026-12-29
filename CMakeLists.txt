@@ -48,6 +48,13 @@ if(ARM_GCC AND UNIX)
     add_test(NAME core6502 COMMAND core6502 core6502.bin 3000000)
     set_tests_properties(makecore6502 PROPERTIES FIXTURES_SETUP core6502)
     set_tests_properties(core6502 PROPERTIES FIXTURES_REQUIRED core6502)
+    # The Spectrum's.
+    add_executable(corez80 tests/corez80.cpp system/zx/z80.cpp ${EMULATOR}/core/arm.cpp)
+    target_include_directories(corez80 PRIVATE ${EMULATOR}/core)
+    add_test(NAME makecorez80 COMMAND sh ${CMAKE_SOURCE_DIR}/tests/zx/build.sh ${CMAKE_BINARY_DIR}/corez80.bin)
+    add_test(NAME corez80 COMMAND corez80 corez80.bin 3000000)
+    set_tests_properties(makecorez80 PROPERTIES FIXTURES_SETUP corez80)
+    set_tests_properties(corez80 PROPERTIES FIXTURES_REQUIRED corez80)
 endif()
 
 # What's on the bare 5mx besides DOS: its files and its notes.
@@ -164,6 +171,16 @@ separate_arguments(FREECELL)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/games/freecell1.txt)
 add_test(NAME freecell COMMAND psion - image card16.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 250 105 run 100 tap 100 67 run 150 colour 588 183 99AA88
     tap 552 130 run 30 key 0x50 key 0x50 key 0x50 key 0x50 key 0x30 run 60 key 0x11 key 0x11 key 0x11 key 0x11 key 0x11 type 1 run 60 key 0x30 run 60 ${FREECELL} run 1500 key 0x30 run 100 colour 588 183 101410 files)
+# The Spectrum, here: typing, tapes, snapshots and BEEP. And on the Psion, where hello.tap says so and then saves something.
+set(SPECTRUM system/zx/machine.cpp system/zx/z80.cpp system/zx/tape.cpp system/zx/roms.S)
+set_source_files_properties(system/zx/roms.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${CMAKE_SOURCE_DIR}/system/zx")
+add_executable(zx tests/zx.cpp ${SPECTRUM})
+add_test(NAME zx COMMAND zx)
+add_test(NAME makezx COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 zx.img SPECTRUM=${CMAKE_SOURCE_DIR}/tests/zx/hello.tap)
+set_tests_properties(makezx PROPERTIES FIXTURES_SETUP zx)
+add_test(NAME spectrum COMMAND psion - image zx.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 180 run 60 tap 100 60 run 400
+    key 0x43 run 20 chord 0x46 0x32 run 20 key 0x44 run 20 chord 0x46 0x32 run 20 key 0x30 run 100 key 0x74 run 200 key 0x36 run 40 key 0x73 run 10 key 0x30 run 100 files)
+set_tests_properties(spectrum PROPERTIES PASS_REGULAR_EXPRESSION "74  SPECTRUM/HELLO.TAP" FIXTURES_REQUIRED zx)
 # Programs from plain text and back, as BASIC does it.
 add_executable(tokens tests/tokens.cpp)
 add_test(NAME tokens COMMAND tokens ${BASICTEST})

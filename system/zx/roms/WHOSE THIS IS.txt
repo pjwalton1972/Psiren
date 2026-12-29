@@ -1,0 +1,4 @@
+This is here so that the Spectrum works, and it isn't covered by Psiren's licence.
+
+48.rom: the ZX Spectrum's ROM, (C) 1982 Sinclair Research Ltd, and now Amstrad's, who have kindly given permission for it to be
+distributed with emulators, so long as its copyright messages aren't changed. They keep the copyright.

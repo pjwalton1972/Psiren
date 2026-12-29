@@ -13,6 +13,7 @@ local.properties
 !assets/psiren.img
 # (the BBC Micro's are here as everyone else has them: see WHOSE THESE ARE.txt beside them)
 !system/beeb/roms/*.rom
+!system/zx/roms/*.rom
 jniLibs/
 build-world
 link/studio/*

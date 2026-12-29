@@ -3,7 +3,7 @@
 **[psiren-os.com](https://psiren-os.com)** has pictures, instructions, and Psiren running in your browser.
 
 A new system for the **Psion Series 5mx**, the pocket computer from 1999. It runs on the bare machine, with no EPOC under it: notes, a diary, contacts,
-a word processor, a spreadsheet, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, text adventures and DOS.
+a word processor, a spreadsheet, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, a ZX Spectrum, text adventures and DOS.
 
 **It hasn't been tried on a real 5mx yet.** You can use it without one, [in your browser](https://psiren-os.com/try.html), or in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
 
@@ -247,6 +247,17 @@ Ctrl and a number is one of the red keys, `f0` to `f9`, Fn and the right arrow i
 The screen has 240 lines and the BBC has 256, so some lines share a row. Four colours or fewer are four shades, and more are made of dots. The Psion can only beep, so the loudest of the BBC's three notes is the one you hear.
 There's no cassette, joystick, printer, second processor or sideways RAM, and a protected disc needs an ordinary copy.
 
+### Spectrum
+
+A 48K ZX Spectrum, on the home screen's second page. Its processor is in ARM code, so in the emulator games run at their proper speed with the Psion's own processor stopped for more than half of the time.
+
+* **Tapes and snapshots** go in the card's `SPECTRUM` folder: `.TAP`, `.TZX`, `.Z80` and `.SNA`, or any of those in a `.ZIP`. Open one and it starts. Ordinary tapes load at once. One with a loader of its own has to be listened to, but that's as fast as the Psion can go.
+* **The arrows** can be the Spectrum's own, a Kempston, Sinclair or Cursor joystick, or any keys you like: Menu, *What the arrows press*. It's remembered for each tape.
+* **Keys**: letters are as they were, so `P` is `PRINT`. Signs can be typed as they are on the Psion. Shift is CAPS SHIFT, Ctrl is SYMBOL SHIFT, Tab is both (for the words in green and red), and Esc is BREAK.
+* **What you `SAVE`** goes on the end of its `.TAP`, or a new one if there isn't one in.
+* **It carries on** where it was when you come back, and *Keep this moment* is for just before the hard part. The picture can be as wide as it's clearest, or in its proper shape.
+* **What it doesn't have**: 128K games, its colours (they're shades), and more than one note of sound at a time.
+
 ### Adventures
 
 *Adventures* plays the text games of four makers, and anything else made for the same systems. They go in `STORIES` on the card.
@@ -417,7 +428,7 @@ when EPOC sets it up. (It's packed, as EPOC won't load one of much over 3 MB.) I
 | Calculator | Type a sum and press Enter: `12.50*3+20%`, `sqrt(2)`, `2 pi`, `sin 30`. Up brings one back, and `ans` is the last answer |
 | Diary | *Agenda*, printed under the screen, opens it. Type to add something: `10:30 Dentist` and `10:30-11:15 Dentist` both work. Enter opens a day or changes an entry, Ctrl+D deletes, Ctrl+T is today, and Fn with up and down is a week or a month |
 | Link | Beside *Set up*. Joins it to [Psiren Link](#psiren-link) on a computer, by the cable or by WiFi. Tab changes which |
-| Programs | Shortcuts to DOS programs, BBC discs, adventures, and programs that you've written in BASIC, Pascal or OPL. Menu adds one, and a tap or Enter runs it |
+| Programs | Shortcuts to DOS programs, BBC discs, Spectrum tapes, adventures, and programs that you've written in BASIC, Pascal or OPL. Menu adds one, and a tap or Enter runs it |
 | DOS | Menu and a number: F1 to F10. Menu and Enter: disks, floppies and other kinds of DOS. Menu and Esc: home |
 
 `system/build.sh OUT` makes it all (with `arm-none-eabi-g++`), in `OUT.files`, and with `app` after that, it goes in `assets` to be released. `build/psion - image CARD.img run 100

@@ -54,3 +54,7 @@ OS 1.20, BASIC II and DFS 2.26: (C) Acorn Computers. The teletext letters
 by this project's licence. They're included for use with the emulator, as
 other BBC Micro emulators include them. If you hold the rights to any of them
 and want it taken out, open an issue on the project's GitHub page and it will be.
+
+ZX Spectrum ROM (Psiren)
+(C) 1982 Sinclair Research Ltd, and now Amstrad's. Amstrad have kindly given their permission for it to be distributed
+with emulators, but keep the copyright. It isn't covered by this project's licence.

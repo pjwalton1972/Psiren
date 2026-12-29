@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
-// My programs: shortcuts to apps, programs for DOS, BASIC and Pascal, discs for the BBC Micro and adventures, wherever they are on the card.
+// My programs: shortcuts to apps, programs for DOS, BASIC and Pascal, discs for the BBC Micro, tapes for the Spectrum and adventures, wherever they are on the card.
 #pragma once
 #include "fat.h"
 
 struct Shortcut {
     std::string name, path;                          // path: "GAMES/TETRIS.EXE"
-    enum Kind { DOS, BASIC, PASCAL, MICRO, STORY, APP, OPL } kind = DOS;
+    enum Kind { DOS, BASIC, PASCAL, MICRO, STORY, APP, OPL, SPECTRUM } kind = DOS;
 };
 std::vector<Shortcut> shortcuts(Fat& own);
 bool kindOf(const std::string& word, Shortcut::Kind& kind);          // "PASCAL" and so on. False if it isn't one
