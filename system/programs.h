@@ -6,7 +6,7 @@
 
 struct Shortcut {
     std::string name, path;                          // path: "GAMES/TETRIS.EXE"
-    enum Kind { DOS, BASIC, PASCAL, MICRO, STORY, APP } kind = DOS;
+    enum Kind { DOS, BASIC, PASCAL, MICRO, STORY, APP, OPL } kind = DOS;
 };
 std::vector<Shortcut> shortcuts(Fat& own);
 bool kindOf(const std::string& word, Shortcut::Kind& kind);          // "PASCAL" and so on. False if it isn't one

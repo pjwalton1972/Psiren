@@ -3,7 +3,7 @@
 **[psiren-os.com](https://psiren-os.com)** has pictures, instructions, and Psiren running in your browser.
 
 A new system for the **Psion Series 5mx**, the pocket computer from 1999. It runs on the bare machine, with no EPOC under it: notes, a diary, contacts,
-a word processor, a spreadsheet, email, the web, SSH, BBC BASIC, Pascal, a BBC Micro, text adventures and DOS.
+a word processor, a spreadsheet, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, text adventures and DOS.
 
 **It hasn't been tried on a real 5mx yet.** You can use it without one, [in your browser](https://psiren-os.com/try.html), or in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
 
@@ -17,7 +17,7 @@ It was called *Pocket for the 5mx* until December 2026, when it was part of Kilo
 ## What's in it
 
 There's a home screen of two pages (tap the arrow, or go off the edge with the arrow keys),
-**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, **email**, **BBC BASIC**, **Pascal**, a **BBC Micro**,
+**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, **email**, **BBC BASIC**, **Pascal**, **OPL**, a **BBC Micro**,
 **text adventures**, the **web**, a **terminal** for SSH, telnet and serial, and **DOS**: a 200LX of its own, with a PC processor written in ARM code, and FreeDOS.
 
 The diary is one iCalendar file, `DIARY\DIARY.ICS`, so other calendars can import it, and an `.ics` exported from one can be put there instead. Whatever
@@ -107,6 +107,20 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
   there's a variable for everything on it, and the program has a procedure for each thing that can happen. `Shopping` and `Bill` are examples (*Help, Get the examples*, if they aren't there). More is under [Making apps](#making-apps).
 * **What's different**: a `Real` is 8 bytes and so is a `Double`, so files of records from a PC may not match. Sums are done in 32 bits, though an `Integer` is still 16. Pointers are 4 bytes and there's no 64 KB limit on
   anything. Arrays are checked unless there's a `{$R-}`. `//` begins a note, as in Delphi. What's only for a PC (`asm`, `inline`, `Mem`, `Port`, `Intr`) isn't there. `PSIREN` is defined, for `{$IFDEF PSIREN}`.
+
+### OPL
+
+*OPL*, on the home screen's second page, is the language that Psions had built in: Psiren has its own, which works as the Series 5's does. The original isn't in here, and nothing of Psion's is.
+
+* **Programs that were made on a Series 5 run here**, as `.OPO` files and as `.APP` ones: put them in the card's `OPL` folder, with whatever files go with them. What Psiren makes is in the same format, so *Program, Make an .OPO*
+  should make something that runs on a Psion with its own software too.
+* **Ctrl+R** runs what you're writing, and if something goes wrong it says what and goes to the line. Ctrl+T looks for mistakes, Ctrl+M makes an [app](#apps) of it, and Ctrl+Esc stops a program that won't stop by itself. Programs can be plain text (`.OPL`),
+  and the files that the Psion's own Program editor made can be opened as well.
+* **It has** text and graphics windows, the pen, menus, dialogs, sprites, bitmaps, procedures in other files, the toolbar, and databases with their SQL-like searches. The OPXs are Date, Bmp, Buffer and part of System and SystInfo. `Const.oph` and the rest can be included with nothing to install.
+  *Sketch*, *Books* and *Stars* are examples, there the first time you open it (or *Help, Get the examples*).
+* **What it doesn't have**: Series 3 programs, printing, sound files, other OPXs, `.SIS` installers, and programs in C++, which need EPOC. `C:` and `D:` are both the card. Databases are kept in a simpler way: the Psion's own can be read, and if one's changed the old one is kept beside it, as `.old`.
+
+How `.OPO` files are laid out was learnt from [OpoLua](https://github.com/inseven/opolua), and it's been checked with OpoLua's example programs: 58 of them come out of this translator the same as out of a Psion's, to the byte.
 
 ### Making apps
 
@@ -381,9 +395,9 @@ same menu while it sets itself up. Then C: is that disk and D: is your files. *W
 FreeDOS's own; Windows 95's needs a 386. MS-DOS and PC DOS can't see FAT32, so choose *Only 2 GB* when the card is made ready if you want D: in those.
 
 To put it on a real 5mx, write `Psiren card.img` to a CompactFlash card (this wipes the card), open the card on the Psion's
-System screen and tap `PSIREN.EXE`. **It takes over the whole machine, so everything on the Psion's C: is lost**; copy what you
+System screen, tap `PSIREN.EXE` to choose it and again to open it, and give it up to half a minute. **It takes over the whole machine, so everything on the Psion's C: is lost**; copy what you
 want to keep to another card first. The reset button brings EPOC back. `PSIREN.LDD` is a device driver as far as EPOC knows, and takes over
-when EPOC sets it up. In the emulator that works with every Series 5mx, 5mx PRO and MC218 ROM tried that starts here at all (14 versions).
+when EPOC sets it up. (It's packed, as EPOC won't load one of much over 3 MB.) In the emulator that works with every Series 5mx, 5mx PRO and MC218 ROM tried that starts here at all (14 versions).
 
 | | |
 |---|---|
@@ -393,7 +407,7 @@ when EPOC sets it up. In the emulator that works with every Series 5mx, 5mx PRO 
 | Calculator | Type a sum and press Enter: `12.50*3+20%`, `sqrt(2)`, `2 pi`, `sin 30`. Up brings one back, and `ans` is the last answer |
 | Diary | *Agenda*, printed under the screen, opens it. Type to add something: `10:30 Dentist` and `10:30-11:15 Dentist` both work. Enter opens a day or changes an entry, Ctrl+D deletes, Ctrl+T is today, and Fn with up and down is a week or a month |
 | Link | Beside *Set up*. Joins it to [Psiren Link](#psiren-link) on a computer, by the cable or by WiFi. Tab changes which |
-| Programs | Shortcuts to DOS programs, BBC discs, adventures, and programs that you've written in BASIC or Pascal. Menu adds one, and a tap or Enter runs it |
+| Programs | Shortcuts to DOS programs, BBC discs, adventures, and programs that you've written in BASIC, Pascal or OPL. Menu adds one, and a tap or Enter runs it |
 | DOS | Menu and a number: F1 to F10. Menu and Enter: disks, floppies and other kinds of DOS. Menu and Esc: home |
 
 `system/build.sh OUT` makes it all (with `arm-none-eabi-g++`), in `OUT.files`, and with `app` after that, it goes in `assets` to be released. `build/psion - image CARD.img run 100

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 // The home screen on a bare Psion Series 5mx: the time, and what there is to use.
 #include "apps.h"
+#include "opl.h"
 #include "alarms.h"
 #include "../pc/extras.h"
 #include "bbc.h"
@@ -56,9 +57,9 @@ using namespace ui;
 Fat card, pocketPart;                            // the part for files, and Psiren's own if it has one
 Fat& own() { return pocketPart.ready() ? pocketPart : card; }
 DiaryFile dates(card);
-enum { NOTES, DIARY, PEOPLE, MAIL, WORDS, SHEET, WEB, TERM, SUMS, BASIC, PASCAL, PC, MINE, MICRO, STORY, ITEMS, SET_UP = ITEMS, LINK, ALL, CLOCK_PAGE = ALL, PEN_PAGE, SERVER_PAGE, BUTTONS, SPACE_PAGE, PLACES };
-const char* const NAMES[ALL] = {"Notes", "Diary", "Contacts", "Email", "Words", "Sheet", "Web", "Terminal", "Calculator", "BBC BASIC", "Pascal", "DOS", "Programs", "RetroBeeb Mini", "Adventures", "Set up", "Link"};
-constexpr int GOES[PLACES] = {GO_NOTES, GO_DIARY, GO_CONTACTS, GO_MAIL, GO_WORDS, GO_SHEET, GO_WEB, GO_TERM, GO_SUMS, GO_BASIC, GO_PASCAL, GO_DOS, GO_PROGRAMS, GO_MICRO, GO_STORY, -1, GO_LINK, GO_CLOCK, -1, -1, GO_BUTTONS, -1};
+enum { NOTES, DIARY, PEOPLE, MAIL, WORDS, SHEET, WEB, TERM, SUMS, BASIC, PASCAL, PC, MINE, MICRO, STORY, OPL, ITEMS, SET_UP = ITEMS, LINK, ALL, CLOCK_PAGE = ALL, PEN_PAGE, SERVER_PAGE, BUTTONS, SPACE_PAGE, PLACES };
+const char* const NAMES[ALL] = {"Notes", "Diary", "Contacts", "Email", "Words", "Sheet", "Web", "Terminal", "Calculator", "BBC BASIC", "Pascal", "DOS", "Programs", "RetroBeeb Mini", "Adventures", "OPL", "Set up", "Link"};
+constexpr int GOES[PLACES] = {GO_NOTES, GO_DIARY, GO_CONTACTS, GO_MAIL, GO_WORDS, GO_SHEET, GO_WEB, GO_TERM, GO_SUMS, GO_BASIC, GO_PASCAL, GO_DOS, GO_PROGRAMS, GO_MICRO, GO_STORY, GO_OPL, -1, GO_LINK, GO_CLOCK, -1, -1, GO_BUTTONS, -1};
 constexpr int SIDE = 184, COLUMNS = 3, ROWS = 3, PAGE = COLUMNS * ROWS, ROW = 70, FIRST = 2, STRIP = FIRST + ROWS * ROW + 1, ACROSS = (W - SIDE - 6) / COLUMNS;
 constexpr int FIRST_YEAR = 2026, LAST_YEAR = 2079;
 int chosen = 0, page = 0;                            // of the home screen's two: everyday things, and then programming and programs
@@ -211,10 +212,11 @@ void item(int n) {
             for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { frame(x + 1 + i * 19, y + 9 + j * 19, 17, 17, 3); frame(x + 2 + i * 19, y + 10 + j * 19, 15, 15, 3); fill(x + 6 + i * 19, y + 14 + j * 19, 7, 7, i == j ? 3 : 2); }
             break;
         }
-        case BASIC: case PASCAL:
-            about = !card.ready() ? "Needs a card" : n == BASIC ? "Acorn's own, for ARM" : "Made into ARM code";
+        case BASIC: case PASCAL: case OPL:
+            about = !card.ready() ? "Needs a card" : n == BASIC ? "Acorn's own, for ARM" : n == OPL ? "The Psion's own" : "Made into ARM code";
             frame(x + 1, y + 8, 36, 37, 3); frame(x + 2, y + 9, 34, 35, 3);
             if (n == BASIC) { ui::text(x + 9, y + 7, "10", SMALL); ui::text(x + 9, y + 24, "20", SMALL); fill(x + 26, y + 16, 7, 2, 2); fill(x + 26, y + 33, 5, 2, 2); }
+            else if (n == OPL) { ui::text(x + 1 + (36 - width("OPL", SMALL)) / 2, y + 10, "OPL", SMALL); fill(x + 7, y + 30, 24, 2, 2); fill(x + 7, y + 36, 16, 2, 2); }
             else ui::text(x + 1 + (36 - width("{ }", BOLD)) / 2, y + 14, "{ }", BOLD);
             break;
         case MICRO:                                  // one from the front: its keys, with the ten for functions along the top
@@ -403,14 +405,16 @@ int app_(const char* path, bool studio = false) {
     const size_t cut = p.rfind('/');
     std::string d;
     app::App a;
-    if (app::isApp(p) ? card.read(cut == p.npos ? "" : p.substr(0, cut), p.substr(cut + 1), d, app::BEFORE) && app::head(d, a) && a.language == 'B' : !p.compare(0, 6, "BASIC/")) return basic(path, studio);
+    const bool own_ = app::isApp(p) && card.read(cut == p.npos ? "" : p.substr(0, cut), p.substr(cut + 1), d, app::BEFORE) && app::head(d, a);
+    if (own_ ? a.language == 'B' : !app::isApp(p) && !p.compare(0, 6, "BASIC/")) return basic(path, studio);
+    if (own_ ? a.language == 'O' : app::isApp(p) || !p.compare(0, 4, "OPL/")) return oplHere(card, path, studio);
     return pascalHere(card, path, studio);
 }
 
 void open(int n) {
     for (;;) {
         if (n < ALL) chosen = n;
-        if ((n == NOTES || n == MAIL || n == WORDS || n == SHEET || n == DIARY || n == PEOPLE || n == PC || n == MINE || n == LINK || n == WEB || n == TERM || n == BASIC || n == PASCAL || n == MICRO || n == STORY || n == SERVER_PAGE || n == SPACE_PAGE) && !card.ready()) {
+        if ((n == NOTES || n == MAIL || n == WORDS || n == SHEET || n == DIARY || n == PEOPLE || n == PC || n == MINE || n == LINK || n == WEB || n == TERM || n == BASIC || n == PASCAL || n == MICRO || n == STORY || n == OPL || n == SERVER_PAGE || n == SPACE_PAGE) && !card.ready()) {
             findCard();
             if (!card.ready()) { ask(std::string(n >= ALL ? "This" : NAMES[n]) + (n == PEOPLE || n == NOTES ? " need a card" : " needs a card"), "Put a CompactFlash card in and try again.", "OK"); draw(); return; }
         }
@@ -426,7 +430,7 @@ void open(int n) {
             case PC: extras(); dos(own(), card); findCard(); break;
             case MINE:
                 for (Shortcut s; then = 0, chooseProgram(own(), card, s, then);) {
-                    if (s.kind == Shortcut::APP) then = app_(s.path.c_str()); else if (s.kind == Shortcut::BASIC) then = basic(s.path.c_str()); else if (s.kind == Shortcut::PASCAL) then = pascalHere(card, s.path.c_str()); else if (s.kind == Shortcut::MICRO) then = micro(card, s.path.c_str()); else if (s.kind == Shortcut::STORY) then = tales(card, s.path.c_str()); else { extras(); dos(own(), card, s.path.c_str()); findCard(); then = 0; if (!card.ready()) break; }
+                    if (s.kind == Shortcut::APP) then = app_(s.path.c_str()); else if (s.kind == Shortcut::OPL) then = oplHere(card, s.path.c_str()); else if (s.kind == Shortcut::BASIC) then = basic(s.path.c_str()); else if (s.kind == Shortcut::PASCAL) then = pascalHere(card, s.path.c_str()); else if (s.kind == Shortcut::MICRO) then = micro(card, s.path.c_str()); else if (s.kind == Shortcut::STORY) then = tales(card, s.path.c_str()); else { extras(); dos(own(), card, s.path.c_str()); findCard(); then = 0; if (!card.ready()) break; }
                     settle();
                     if (then && then != GO_HOME) break;
                 }
@@ -439,6 +443,7 @@ void open(int n) {
             case PASCAL: then = pascalHere(card); break;
             case MICRO: then = micro(card); break;
             case STORY: then = tales(card); break;
+            case OPL: then = oplHere(card); break;
             case SET_UP: {
                 static const Item I[] = {{"What the printed buttons do", BUTTONS + 1}, {"Clock", CLOCK_PAGE + 1}, {"Pen, if taps miss", PEN_PAGE + 1}, {"Connections", SERVER_PAGE + 1}, {"The card's free space", SPACE_PAGE + 1}};
                 const int k = menu(I, 5).key;
@@ -453,7 +458,7 @@ void open(int n) {
                     const Shortcut s = toStart;
                     toStart = {};
                     settle();
-                    then = s.kind == Shortcut::APP ? app_(s.path.c_str()) : s.kind == Shortcut::BASIC ? basic(s.path.c_str()) : pascalHere(card, s.path.c_str());
+                    then = s.kind == Shortcut::APP ? app_(s.path.c_str()) : s.kind == Shortcut::OPL ? oplHere(card, s.path.c_str()) : s.kind == Shortcut::BASIC ? basic(s.path.c_str()) : pascalHere(card, s.path.c_str());
                     settle();
                     if (then && then != GO_HOME) break;
                 }

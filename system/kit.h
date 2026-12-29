@@ -49,6 +49,7 @@ public:
     void hide(int form);
     bool any() const { return !shown.empty(); }
     int top() const { return shown.empty() ? 0 : shown.back(); }
+    int focused() const { return at(top()) ? at(top())->focus : 0; }
 
     void take(const ui::Event& e);                   // something that someone's done
     void tick();                                     // the time's gone by

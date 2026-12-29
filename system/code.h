@@ -17,6 +17,7 @@ public:
     int here = -1;                                   // one to show in black
     bool marked(int l) const;
     void mark(int l);                                // or takes it off again
+    bool opl = false;                                // whose words are heavier: that, or Pascal
     int size = 0;                                    // which of the terminal's four letters
     void set(std::string s, size_t cursor = 0);
     void place(int top, int bottom);                 // where on the screen, right across it

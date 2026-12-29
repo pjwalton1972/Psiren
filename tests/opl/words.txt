@@ -1,0 +1,17 @@
+Squares 1 4 9 16 25
+KILOBYTE Kilo byte lo 8 5
+5.5 8 two
+0.333333333333 3.33333333333 1E+20 1.41421356237 -2 3 3.5 1024 117.5
+3.142    3.142 3 1.23E+04 1234.5 FFFFFFFF FF ****
+210000 -1 -1 2 7 2 7
+36524 2 Tue Dec 53 Tue 29 Dec 2026 10:10:00
+9 3 6 3 2.1380899353
+14 12.5 -1 2.5
+-8 Divide by zero Error in words\MAIN
+File does not exist
+-33
+3 2 1 down
+two
+ababab!6565
+yes
+[-112 String too long in MAIN]

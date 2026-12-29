@@ -1,0 +1,40 @@
+REM Sums, words, arrays, procedures and errors.
+INCLUDE "Const.oph"
+PROC main:
+  GLOBAL shared%, names$(3,10)
+  LOCAL a%(5), i%, s$(20), t, l&, big$(255)
+  WHILE i% < 5 : i% = i% + 1 : a%(i%) = i% * i% : ENDWH
+  PRINT "Squares"; : i% = 1 : DO : PRINT , a%(i%); : i% = i% + 1 : UNTIL i% > 5 : PRINT
+  s$ = "Kilobyte" : PRINT UPPER$(s$), LEFT$(s$, 4), RIGHT$(s$, 4), MID$(s$, 3, 2), LEN(s$), LOC(s$, "BYTE")
+  names$(2) = "two" : shared% = 7 : PRINT add:(2, 3.5, "x"), shared%, names$(2)
+  t = 1.0 / 3 : PRINT t, 10 * t, 1E20, SQR(2), INT(-2.7), 7 / 2, 7.0 / 2, 2 ** 10, 100 + 17.5%
+  PRINT FIX$(PI, 3, 8), FIX$(PI, 3, -8), NUM$(2.5, 4), SCI$(12345.678, 2, 10), GEN$(1234.5, 7), HEX$(-1), HEX$(255), FIX$(123456, 2, 4)
+  l& = 70000 : PRINT l& * 3, l& > 5, NOT 0, 6 AND 3, 6 OR 3, ABS(-2), IABS(-7)
+  PRINT DAYS(1, 1, 2000), DOW(29, 12, 2026), DAYNAME$(DOW(29, 12, 2026)), MONTH$(12), WEEK(29, 12, 2026), DATIM$
+  PRINT MAX(3, 9, 4), MIN(3, 9, 4), SUM(1, 2, 3), MEAN(1, 2, 6), STD(2, 4, 4, 4, 5, 5, 7, 9)
+  PRINT EVAL("2+3*4"), VAL("12.5"), KTrue%, @("ad" + "d"):(1, 1.5, "y")
+  ONERR oops::
+  i% = 1 / 0
+  PRINT "never"
+oops::
+  ONERR OFF
+  PRINT ERR, ERR$(ERR), ERRX$
+  TRAP RAISE -33 : PRINT ERR$(ERR)
+  TRAP OPEN "nothing", A, a$ : PRINT ERR
+  deep:(3)
+  VECTOR 2 : one, two : ENDV
+  PRINT "neither"
+one:: : PRINT "one"
+two:: : PRINT "two"
+  PRINT REPT$("ab", 3) + CHR$(33) ; ASC("A") ; %A
+  IF s$ = "no" : PRINT "no" : ELSEIF s$ = "Kilobyte" : PRINT "yes" : ELSE : PRINT "else" : ENDIF
+  big$ = REPT$("x", 255)
+  big$ = big$ + "y"
+ENDP
+PROC add:(x%, y, z$)
+  shared% = shared% + 1
+  RETURN x% + y
+ENDP
+PROC deep:(n%)
+  IF n% : PRINT n%, : deep:(n% - 1) : ELSE : PRINT "down" : ENDIF
+ENDP

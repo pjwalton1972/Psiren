@@ -1,0 +1,111 @@
+REM SPDX-License-Identifier: GPL-3.0-or-later
+REM Copyright (C) 2026 Pete Walton
+REM The toolbar down the right of the screen that OPL programs share: LOADM "Z:\System\Opl\Toolbar.opo". It does what the Series 5's did.
+PROC TBarLink:(link$)
+  GLOBAL TbWidth%, TbVis%, TbMenuSym%, TbWinId%, TbBtFlags%(8), tbT$(8,40), tbK$(8,2), tbS%(8), tbB&(8), tbM&(8), tbP%, tbIn%, tbH%, tbN$(255), tbF%(3), tbG%(3)
+  TbWidth% = 70 : TbMenuSym% = $800 : tbG%(1) = 255 : tbG%(2) = 255 : tbG%(3) = 255
+  @(link$):
+ENDP
+PROC TBarInit:(title$, w%, h%)
+  TBarInitC:(title$, w%, h%, 1)
+ENDP
+PROC TBarInitNonStd:(title$, w%, h%, wide%)
+  TbWidth% = wide% : TBarInitC:(title$, w%, h%, 1)
+ENDP
+PROC TBarInitC:(title$, w%, h%, mode%)
+  LOCAL was%
+  was% = gIDENTITY : tbH% = h% : tbN$ = title$
+  TbWinId% = gCREATE(w% - TbWidth%, 0, TbWidth%, h%, 0, mode%)
+  tbAll:
+  gUSE was%
+ENDP
+PROC tbAll:
+  LOCAL i%
+  gCOLOR tbF%(1), tbF%(2), tbF%(3) : gCOLORBACKGROUND tbG%(1), tbG%(2), tbG%(3)
+  gAT 0, 0 : gFILL TbWidth%, tbH%, 1 : gBOX TbWidth%, tbH%
+  tbName:
+  gAT 12, tbH% - 56 : gCLOCK ON, 6
+  i% = 1 : WHILE i% <= 8 : tbDraw:(i%) : i% = i% + 1 : ENDWH
+ENDP
+PROC tbName:
+  LOCAL a%
+  gFONT 268435953 + 2 : gSTYLE 1 : a% = 3
+  IF gTWIDTH(tbN$) > TbWidth% - 2 : a% = 2 : ENDIF
+  gAT 1, 16 : gPRINTB tbN$, TbWidth% - 2, a%, 4, 3 : gAT 0, 0 : gBOX TbWidth%, 25 : gSTYLE 0
+ENDP
+PROC TBarSetTitle:(name$)
+  LOCAL was%
+  was% = gIDENTITY : tbN$ = name$ : gUSE TbWinId% : tbName: : gUSE was%
+ENDP
+PROC tbDraw:(i%)
+  LOCAL s%
+  IF tbK$(i%) = "" : RETURN : ENDIF
+  s% = tbS%(i%)
+  IF i% = tbP% AND tbIn% : s% = s% + 1 : ENDIF
+  IF TbBtFlags%(i%) AND 4 : s% = s% + 1 : ENDIF
+  IF s% > 2 : s% = 2 : ENDIF
+  gUSE TbWinId% : gFONT 268435955 : gAT 0, 24 + (i% - 1) * 37
+  IF tbB&(i%) : gBUTTON tbT$(i%), 2, TbWidth%, 38, s%, tbB&(i%), tbM&(i%) : ELSE : gBUTTON tbT$(i%), 2, TbWidth%, 38, s% : ENDIF
+ENDP
+PROC TBarButt:(short$, i%, text$, state%, bit&, mask&, flags%)
+  LOCAL was%
+  was% = gIDENTITY : tbK$(i%) = short$ : tbT$(i%) = text$ : tbS%(i%) = state% : tbB&(i%) = bit& : tbM&(i%) = mask& : TbBtFlags%(i%) = flags%
+  tbDraw:(i%) : gUSE was%
+ENDP
+PROC TBarOffer%:(win&, type&, x&, y&)
+  LOCAL i%, was%, k$(2), go%
+  IF tbP%
+    i% = tbAt%:(x&, y&) : was% = gIDENTITY
+    IF win& <> TbWinId% : i% = 0 : ENDIF
+    IF type& = 1
+      go% = tbP% : tbP% = 0 : tbDraw:(go%) : gUSE was%
+      IF i% = go% AND ((TbBtFlags%(i%) AND 6) <> 6)
+        k$ = tbK$(i%)
+        IF k$ <= "Z" : k$ = "S" + k$ : ENDIF
+        @%("cmd" + k$):
+      ENDIF
+    ELSEIF type& = 6 AND (i% = tbP%) <> tbIn%
+      tbIn% = (i% = tbP%) : tbDraw:(tbP%) : gUSE was%
+    ENDIF
+    RETURN -1
+  ENDIF
+  IF win& <> TbWinId% OR TbWinId% = 0 : RETURN 0 : ENDIF
+  IF type& = 0
+    i% = tbAt%:(x&, y&)
+    IF i% : tbP% = i% : tbIn% = -1 : was% = gIDENTITY : tbDraw:(i%) : gUSE was% : ENDIF
+  ENDIF
+  RETURN -1
+ENDP
+PROC tbAt%:(x&, y&)
+  LOCAL i&
+  IF x& < 0 OR x& >= TbWidth% OR y& < 24 : RETURN 0 : ENDIF
+  i& = (y& - 24) / 37 + 1
+  IF i& > 8 : RETURN 0 : ENDIF
+  IF tbK$(i&) = "" : RETURN 0 : ENDIF
+  RETURN i&
+ENDP
+PROC TBarLatch:(n%)
+  LOCAL i%, was%
+  was% = gIDENTITY : i% = n%
+  WHILE i% > 1 AND (TbBtFlags%(i%) AND $30) > $10 : i% = i% - 1 : ENDWH
+  DO
+    IF i% <> n% AND (TbBtFlags%(i%) AND 4) : TbBtFlags%(i%) = TbBtFlags%(i%) - 4 : tbDraw:(i%) : ENDIF
+    i% = i% + 1
+    IF i% > 8 : BREAK : ENDIF
+  UNTIL (TbBtFlags%(i%) AND $30) <= $10
+  IF (TbBtFlags%(n%) AND 4) = 0 : TbBtFlags%(n%) = TbBtFlags%(n%) OR 4 : tbDraw:(n%) : ENDIF
+  gUSE was%
+ENDP
+PROC TBarShow:
+  LOCAL was%
+  was% = gIDENTITY : gUSE TbWinId% : gORDER TbWinId%, 1 : gVISIBLE ON : TbVis% = -1 : TbMenuSym% = $2800 : gUSE was%
+ENDP
+PROC TBarHide:
+  LOCAL was%
+  was% = gIDENTITY : gUSE TbWinId% : gVISIBLE OFF : TbVis% = 0 : TbMenuSym% = $800 : gUSE was%
+ENDP
+PROC TBarColor:(a%, b%, c%, d%, e%, f%)
+  LOCAL was%
+  tbF%(1) = a% : tbF%(2) = b% : tbF%(3) = c% : tbG%(1) = d% : tbG%(2) = e% : tbG%(3) = f%
+  IF TbWinId% : was% = gIDENTITY : gUSE TbWinId% : tbAll: : gUSE was% : ENDIF
+ENDP

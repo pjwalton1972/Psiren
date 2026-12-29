@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* In the first 8 MB of memory, which every 5mx has in one piece. */
 ENTRY(_start)
-MEMORY { ram : ORIGIN = 0xC0020000, LENGTH = 7M }
+MEMORY { ram : ORIGIN = 0xC0020000, LENGTH = 0x7C0000 }
 SECTIONS {
     .text : { *(.start) *(.text*) *(.rodata*) *(.glue*) *(.v4_bx) KEEP(*(.init)) KEEP(*(.fini)) } > ram
     .ARM.exidx : { __exidx_start = .; *(.ARM.exidx*) *(.ARM.extab*) __exidx_end = .; } > ram

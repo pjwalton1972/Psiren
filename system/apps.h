@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // An app, all in one file: NAME.APP, in the card's APPS. Psiren Studio makes them, and so do Pascal and BASIC here.
-//   PSIAPP01, what it's in (P or B), whether there's an icon, how many files (2 bytes), and the icon: 24 by 24 dots, as the screen has them.
+//   PSIAPP01, what it's in (P, B, or O for OPL), whether there's an icon, how many files (2 bytes), and the icon: 24 by 24 dots, as the screen has them.
 //   Then each file: how long its name is (1 byte), its name, how long it is (4 bytes), and what's in it.
-// Pascal's is the made program (.KPP) first, and then what it was made from, for when Psiren's compiler has changed. BASIC's program is first.
+// Pascal's is the made program (.KPP) first, and then what it was made from, for when Psiren's compiler has changed. BASIC's program is first. OPL's is the made one (.OPO) first, and then its text.
 #pragma once
 #include <cstdint>
 #include <cstring>
@@ -46,7 +46,7 @@ inline std::string pack(const App& a) {
 }
 // The beginning of one is enough for its icon.
 inline bool head(const std::string& s, App& a) {
-    if (s.size() < size_t(BEFORE) || memcmp(s.data(), MAGIC, 8) || (s[8] != 'P' && s[8] != 'B')) return false;
+    if (s.size() < size_t(BEFORE) || memcmp(s.data(), MAGIC, 8) || (s[8] != 'P' && s[8] != 'B' && s[8] != 'O')) return false;
     a.language = s[8]; a.hasIcon = s[9] & 1; a.files.clear();
     memcpy(a.icon, s.data() + 12, ICON);
     return true;

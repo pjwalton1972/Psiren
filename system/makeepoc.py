@@ -46,10 +46,17 @@ def e32(uids, code, text, flags, entry, exports=(), imports=()):
     return h + whole + section
 
 dos = open(sys.argv[1], 'rb').read()
-dos += b'\0' * (-len(dos) % 4)
+with tempfile.TemporaryDirectory() as t:
+    subprocess.run(['g++', '-O2', '-std=c++20', '-o', t + '/pack', os.path.join(here, 'pack.cpp')], check=True)
+    subprocess.run([t + '/pack', sys.argv[1], t + '/packed'], check=True)
+    packed = open(t + '/packed', 'rb').read()
+built = dos.find(b'KBBUILT ')                          # said in plain as well, for whoever wants to know which this is
+note = dos[built:built + 25] if built >= 0 else b''
+note = b'\0' * (-len(packed) % 4) + note; note += b'\0' * (-(len(packed) + len(note)) % 4)
 exe, n = assemble('starter.S')
 ldd, m = assemble('driver.S')
-ldd = ldd[:m['length']] + struct.pack('<I', len(dos)) + ldd[m['length'] + 4:m['image']] + dos
+ldd = ldd[:m['length']] + struct.pack('<II', len(packed), len(dos)) + ldd[m['length'] + 8:m['image']] + packed + note
+if len(ldd) > 2900000: sys.exit('PSIREN.LDD is %d bytes: EPOC on a 5mx refuses one of 3.2 million' % len(ldd))
 os.makedirs(sys.argv[2], exist_ok=True)
 open(os.path.join(sys.argv[2], 'PSIREN.EXE'), 'wb').write(e32((0x1000007A, 0, 0), exe, n['imports'], 2, 0, imports=[('EUSER.DLL', 2)]))
 open(os.path.join(sys.argv[2], 'PSIREN.LDD'), 'wb').write(e32((0x10000079, 0x100000AE, 0), ldd, len(ldd), 3, 0, exports=[m['create']]))

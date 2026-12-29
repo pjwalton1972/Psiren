@@ -40,6 +40,20 @@ uint8_t CodeEditor::read(int l, uint8_t in, std::vector<uint8_t>* looks) const {
     const size_t first = i, e = endOf(l);
     if (looks) looks->assign(e - i, 0);
     auto look = [&](size_t a, size_t b, uint8_t v) { if (looks) for (; a < b; a++) (*looks)[a - first] = v; };
+    if (opl) {          // REM goes on to the end, and its words are its own
+        static const char* const WORDS[] = {"AND", "BREAK", "CONST", "CONTINUE", "DECLARE", "DO", "ELSE", "ELSEIF", "ENDIF", "ENDP", "ENDV", "ENDWH", "EXTERNAL", "GLOBAL", "GOTO", "IF", "INCLUDE", "LOCAL", "NOT", "ONERR", "OR", "PROC", "RETURN", "TRAP", "UNTIL", "VECTOR", "WHILE"};
+        while (i < e) {
+            const size_t a = i;
+            if (text[i] == '"') { i++; while (i < e && text[i] != '"') i++; i += i < e; continue; }
+            if (!letter(text[i])) { i++; continue; }
+            while (i < e && letter(text[i])) i++;
+            std::string w = text.substr(a, i - a); for (char& c : w) if (c >= 'a' && c <= 'z') c -= 32;
+            if (w == "REM") { look(a, i = e, Screen::DIM); break; }
+            if (i < e && strchr("%&$:", text[i])) continue;
+            for (const char* k : WORDS) if (w == k) look(a, i, Screen::BOLD);
+        }
+        return 0;
+    }
     while (i < e) {
         const size_t a = i;
         if (in) {

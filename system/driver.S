@@ -4,9 +4,11 @@
 @ Instead it takes the machine over, puts what follows it (made by build.sh) at the address it's linked
 @ for and starts it. Nothing here knows where it is, or which version of EPOC this is.
 @ How: real memory is added to EPOC's own page tables, uncached and at their real
-@ addresses. DOS is copied to somewhere there that nobody we still need is using, and with it the last
-@ few instructions, which turn the MMU off and copy it down to where it goes.
+@ addresses. What follows is copied to somewhere there that nobody we still need is using, and with it the
+@ last few instructions, which leave EPOC's page tables behind and unpack it to where it goes. It's packed
+@ (as a block of LZ4) as EPOC won't load a driver of much more than 3 MB.
         .equ    TARGET, 0xC0020000
+        .equ    TABLE, 0xC001C000               @ our own page table, while it's being unpacked
         .equ    KERNEL, 0x40000000              @ EPOC's own data: 0x14 along is where its page table is
         .text
         .arm
@@ -54,7 +56,10 @@ create: stmfd   sp!, {r4-r11, lr}
         add     r7, r6, #0x2000
         mov     r7, r7, lsr #12
         @ Somewhere for it: r8, which must be clear of what's being copied and of the page tables.
-        ldr     r8, =0xC0300000                 @ (every 5mx has the first 8 MB in one piece)
+        ldr     r8, =0xC0800000                 @ (every 5mx has the first 8 MB in one piece: from as far up as it'll fit, down)
+        sub     r8, r8, r7, lsl #12
+        bic     r8, r8, #0xFF00
+        bic     r8, r8, #0xFF
 place:  mov     r9, r5                          @ DOS, wherever each page of it is
 2:      mov     r0, r9
         bl      real
@@ -107,10 +112,12 @@ place:  mov     r9, r5                          @ DOS, wherever each page of it 
         ldr     r1, =TARGET
         mov     pc, r9
 
-move:   add     r8, r8, #0x10000
-        ldr     r0, =0xC0700000
+move:   sub     r8, r8, #0x10000
+        ldr     r0, =TARGET                     @ (it has to be above all of what it'll be when it's unpacked)
+        ldr     r1, whole
+        add     r0, r0, r1
         cmp     r8, r0
-        blo     place
+        bhs     place
         msr     cpsr_c, r11                     @ nowhere: can't happen
 refuse: mov     r0, #0                          @ no device, so EPOC reports that it hasn't any memory
         ldmfd   sp!, {r4-r11, lr}
@@ -149,7 +156,7 @@ clash:  sub     r0, r0, r8
         cmp     r0, r7
         mov     pc, lr
 
-@ This runs from the copy: r8 = DOS, r9 = its end, r1 = where it goes
+@ This runs from the copy: r8 = what's packed, r6 = how long that is, r1 = where it goes
 last:   mov     r0, #0x70                       @ no MMU or cache
         mcr     p15, 0, r0, c1, c0, 0
         mov     r0, r0
@@ -157,15 +164,73 @@ last:   mov     r0, #0x70                       @ no MMU or cache
         mov     r0, #0
         mcr     p15, 0, r0, c7, c7, 0
         mcr     p15, 0, r0, c8, c7, 0
-        mov     r2, r1
-8:      ldr     r3, [r8], #4
-        str     r3, [r2], #4
-        cmp     r8, r9
-        blo     8b
+        add     r9, r8, r6                      @ exactly
+        ldr     r0, =TABLE                      @ everything where it really is, with memory cached: it's much quicker
+        mov     r2, #0
+9:      mov     r3, r2, lsl #20
+        orr     r3, r3, #0xC00
+        orr     r3, r3, #0x012
+        mov     r4, r2, lsr #8
+        cmp     r4, #0xC
+        orreq   r3, r3, #0x00C
+        str     r3, [r0, r2, lsl #2]
+        add     r2, r2, #1
+        cmp     r2, #4096
+        bne     9b
+        mcr     p15, 0, r0, c2, c0, 0
+        mov     r0, #1
+        mcr     p15, 0, r0, c3, c0, 0
+        mov     r0, #0x7D
+        mcr     p15, 0, r0, c1, c0, 0
+        mov     r0, r0
+        mov     r0, r0
+        mov     r2, r1                          @ r2 = where it's got to
+token:  ldrb    r4, [r8], #1
+        movs    r5, r4, lsr #4                  @ how many bytes that are as they are
+        beq     3f
+        cmp     r5, #15
+        bne     2f
+1:      ldrb    r3, [r8], #1
+        add     r5, r5, r3
+        cmp     r3, #255
+        beq     1b
+2:      ldrb    r3, [r8], #1
+        strb    r3, [r2], #1
+        subs    r5, r5, #1
+        bne     2b
+3:      cmp     r8, r9                          @ the last has only those
+        bhs     5f
+        ldrb    r3, [r8], #1                    @ and then some from before: how far back, and how many
+        ldrb    r6, [r8], #1
+        orr     r3, r3, r6, lsl #8
+        sub     r7, r2, r3
+        and     r5, r4, #15
+        cmp     r5, #15
+        add     r5, r5, #4
+        bne     4f
+1:      ldrb    r3, [r8], #1
+        add     r5, r5, r3
+        cmp     r3, #255
+        beq     1b
+4:      ldrb    r3, [r7], #1
+        strb    r3, [r2], #1
+        subs    r5, r5, #1
+        bne     4b
+        b       token
+5:      ldr     r0, [r8, #-4]!                  @ (let what's been written get there)
+        mov     r0, #0x70
+        mcr     p15, 0, r0, c1, c0, 0
+        mov     r0, r0
+        mov     r0, r0
+        mov     r0, #0
+        mcr     p15, 0, r0, c7, c7, 0
+        mcr     p15, 0, r0, c8, c7, 0
         mov     pc, r1
+        .ltorg
 lastend:
         .ltorg
-        .global length, image
-length: .word   0
+        .global length, whole, image
+length: .word   0                               @ packed, with nothing after it
+whole:  .word   0                               @ and not
         .balign 4
 image:

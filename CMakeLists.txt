@@ -147,6 +147,17 @@ add_test(NAME makebasicforms COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos
 set_tests_properties(makebasicforms PROPERTIES FIXTURES_SETUP basicforms)
 add_test(NAME basicforms COMMAND psion - image basicforms.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 250 type "4\n" run 100 key 0x11 type "5\n" run 60 key 0x11 type "8\n" run 100 files)
 set_tests_properties(basicforms PROPERTIES PASS_REGULAR_EXPRESSION "10  BASIC/L.TXT.*26  STUDIO.OUT|26  STUDIO.OUT.*10  BASIC/L.TXT" FIXTURES_REQUIRED basicforms)
+# OPL, here: what a program prints, compared with what a Series 5 prints. And on the Psion, with a dialog of everything and what came of it.
+add_executable(opl tests/opl.cpp system/opl/compiler.cpp system/opl/machine.cpp system/opl/base.cpp system/opl/draw.cpp system/outlines.cpp system/ui.cpp system/zip.cpp system/calendar.cpp system/alarms.cpp)
+target_compile_definitions(opl PRIVATE SOURCE="${CMAKE_SOURCE_DIR}")
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/oplcard/OPL)
+add_test(NAME opl COMMAND sh -c "$<TARGET_FILE:opl> oplcard ${CMAKE_SOURCE_DIR}/tests/opl/words.opl | diff - ${CMAKE_SOURCE_DIR}/tests/opl/words.txt")
+add_test(NAME opldrawing COMMAND opl oplcard ${CMAKE_SOURCE_DIR}/tests/opl/drawing.opl x x x)
+add_test(NAME makeopl COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 opl.img OPL=${CMAKE_SOURCE_DIR}/tests/opl/dialogs.opl)
+set_tests_properties(makeopl PROPERTIES FIXTURES_SETUP opl)
+add_test(NAME opldialogs COMMAND psion - image opl.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 210 180 run 80 tap 100 60 run 80 chord 0x46 0x22 run 200 key 0x30 run 100
+    type "Hush" run 100 key 0x30 run 100 key 0x50 run 40 key 0x30 run 80 key 0x30 run 100 key 0x30 run 100 files)
+set_tests_properties(opldialogs PROPERTIES PASS_REGULAR_EXPRESSION "36  OPL/out.txt" FIXTURES_REQUIRED opl)
 # Programs from plain text and back, as BASIC does it.
 add_executable(tokens tests/tokens.cpp)
 add_test(NAME tokens COMMAND tokens ${BASICTEST})

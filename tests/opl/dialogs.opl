@@ -1,0 +1,40 @@
+REM Every kind of thing that's in a dialog, on the Psion. (Psiren's CMakeLists.txt fills it in.)
+INCLUDE "Const.oph"
+PROC Main:
+  LOCAL c%, n&, f, d&, t&, s$(20), p$(8), k%, r%, m&(20)
+  c% = 2 : n& = 12 : f = 1.5 : d& = DAYS(28, 12, 2026) : t& = 34200 : s$ = "Ann" : k% = 0
+  dINIT "Everything"
+  dCHOICE c%, "Pick", "Red,Green,Blue"
+  dLONG n&, "Whole", 1, 99
+  dFLOAT f, "Real", 0, 10
+  dDATE d&, "Date", 0, DAYS(31, 12, 2049)
+  dTIME t&, "Time", 0, 0, 86399
+  dEDIT s$, "Name", 12
+  dCHECKBOX k%, "Tick"
+  dBUTTONS "Cancel", -(KdBUTTONEsc% OR $300), "Done", KdBUTTONEnter%
+  r% = DIALOG
+  dINIT "Secret"
+  dXINPUT p$, "Password"
+  dTEXT "", "In the middle", 2
+  dTEXT "", "At the right", 1
+  dBUTTONS "OK", 13
+  DIALOG
+  dINIT "Which?"
+  dTEXT "One", "", $402
+  dTEXT "Two", "", $402
+  k% = k% + DIALOG * 100
+  dINIT
+  dTEXT "", "No title, no buttons"
+  k% = k% + DIALOG * 1000
+  TRAP DELETE "out.txt"
+  LOPEN "out.txt"
+  LPRINT r%, c%, n&, f, DATETOSECS(2026, 1, 1, 0, 0, 0) > 0, t&, s$, k%, p$
+  LCLOSE
+  ALERT("Finished", GEN$(c%, 3), "Good")
+ENDP
+PROC KdBUTTONEsc%:
+  RETURN 27
+ENDP
+PROC KdBUTTONEnter%:
+  RETURN 13
+ENDP

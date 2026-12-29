@@ -26,6 +26,26 @@ Zork I, II and III (Psiren), copyright 2025 Microsoft, are under the MIT licence
 
 Level 9's games (Psiren), copyright 2025 Level 9 Computing, are under the Apache License 2.0, which is with them in assets/stories/LEVEL9.TXT. They're as Level 9 has published them, but that Gnome Ranger was mended from several damaged copies, and checked against a whole one. Their pictures are Level 9's as well; the licence doesn't name them, and LEVEL9.TXT says where each came from. The rights in the games' designs are Level 9's. Source: https://github.com/MikeTheTechie/Level9-Public. What plays them is partly from Level 9's own interpreter there, and partly from the Level 9 interpreter by Glen Summers, David Kinder, Alan Staniforth, Simon Baldwin and Dieter Baron (GPL v2 or later): https://github.com/DavidKinder/Level9
 
+OPL (Psiren) was written from what OpoLua (https://github.com/inseven/opolua) has found out about Psion's language, and has its tables of names and numbers. Copyright (c) 2021-2026 Jason Morley and Tom Sutcliffe, under the MIT licence:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 How Scott Adams's and Magnetic Scrolls's games work was learnt from ScottFree by Alan Cox and from Magnetic by Niclas Karlsson, David Kinder, Stefan Meier and Paul David Doherty (both GPL v2 or later). None of those games are included, and Psiren isn't connected with anyone who made them.
 
 BBC Micro ROMs (Psiren)

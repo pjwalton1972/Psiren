@@ -307,7 +307,7 @@ private:
                 if (p.size() < 3 || p[1].empty() || !kindOf(p[0], x.kind) || !split(p[2]) || !files.open(folder, name, w)) { no("That program isn't there"); return; }
                 x.name = p[1]; x.path = p[2];
                 if (m[0] == 'S') { if (addShortcut(own, x)) answer('K'); else no("The list of programs is full, or the card is"); return; }
-                if (x.kind != Shortcut::PASCAL && x.kind != Shortcut::BASIC && x.kind != Shortcut::APP) { no("Only Pascal and BASIC programs can be started from there"); return; }
+                if (x.kind != Shortcut::PASCAL && x.kind != Shortcut::BASIC && x.kind != Shortcut::APP && x.kind != Shortcut::OPL) { no("Only Pascal, BASIC and OPL programs can be started from there"); return; }
                 stop();
                 toStart = x;
                 answer('K');

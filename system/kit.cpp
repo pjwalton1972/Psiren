@@ -158,8 +158,9 @@ void Kit::drawForm(int who) {
         fill(0, 0, W, H, 0);
         ui::text(10, 0, fitted(f.text, W - 100, BOLD), BOLD); ui::text(W - 14 - width(c), 0, c); invert(0, 0, W, BAR - 1);
     } else {
-        fill(x + 4, y - BAR + 4, w, h + BAR, 2); fill(x, y - BAR, w, h + BAR, 0); frame(x, y - BAR, w, h + BAR, 3); frame(x + 1, y - BAR + 1, w - 2, h + BAR - 2, 3);
-        ui::text(x + 10, y - BAR, fitted(f.text, w - 20, BOLD), BOLD); invert(x + 2, y - BAR + 2, w - 4, BAR - 4);
+        const int bar = f.n[READ_ONLY] ? 4 : BAR;     // (one with no title has no bar for it)
+        fill(x + 4, y - bar + 4, w, h + bar, 2); fill(x, y - bar, w, h + bar, 0); frame(x, y - bar, w, h + bar, 3); frame(x + 1, y - bar + 1, w - 2, h + bar - 2, 3);
+        if (bar == BAR) ui::text(x + 10, y - BAR, fitted(f.text, w - 20, BOLD), BOLD), invert(x + 2, y - BAR + 2, w - 4, BAR - 4);
     }
     for (int i = who + 1; i <= who + f.parts; i++) { Part& p = *at(i); p.dirty = false; if (p.editor) p.editor->again(); if (p.n[VISIBLE] || still) drawPart(p, f.focus == i && who == top() && !still); }
 }
