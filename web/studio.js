@@ -45,6 +45,9 @@ const size = kind => { const k = NAMES.indexOf(kind); return [core._usual(k, 0),
 const BASIC = []; for (let i = 0, w; (w = said(core._word(i))); i++) BASIC.push(w);
 const basicWord = s => BASIC.find(w => s.startsWith(w));      // one of BASIC's words that a name begins with, which it would take it for
 const EXAMPLES = []; for (let i = 0, n; (n = said(core._example(i, 0))); i++) EXAMPLES.push([n, said(core._example(i, 1))]);
+// Their icons: 24 lines of 24, . for paper, - and + for the greys, and # for ink. That's how one's kept in a project too, as NAME.icn.
+const ICONS = { Shopping: '......................../....################..../....#++++++++++++++#..../....#++++++++++++++#..../....#++++++++++++++#..../....#..............#..../....#....#.........#..../....#.#.#..........#..../....#..#..#######..#..../....#..............#..../....#....#.........#..../....#.#.#..........#..../....#..#..#######..#..../....#..............#..../....#....#.........#..../....#.#.#..........#..../....#..#..#######..#..../....#..............#..../....#..............#..../....#.+++..........#..../....#.+.+.#######..#..../....#.+++..........#..../....################..../........................', Bill: '......................../...##################.../...#----------------#.../...#----------------#.../...#----------------#.../...#................#.../...#................#.../...#..+++++++..###..#.../...#................#.../...#................#.../...#..+++++++..###..#.../...#................#.../...#................#.../...#..############..#.../...#................#.../...#.........#####..#.../...#.........#####..#.../...#................#.../...##################.../...###..##..##..##..#.../...#..##..##..##..##..../......................../......................../........................', Taps: '......................../...................#..../..................#.#.../.................#...#../................#.+...#./...............#.+.#.#../..............#.+...#.../.............#.+...#..../............#.+...#...../......----.#.+...#....../....--....#.+...#......./...-......#....#......../..-...++++#...#........./..-..+...#..##........../.-..+..#####..-........./.-..+.####.+..-........./.-..+.####.+..-........./.-..+..##..+..-........./..-..+....+..-........../..-...++++...-........../...-........-.........../....--....--............/......----............../........................', Curves: '......................../......................../......................../.###.....++......--...../#...#...+..+....-..-...#/.....#.+....+..-....-..#/.....#.+.....+-......-#./......#......+-......-#./......#......-+......#../.....+.#.....-+......#-./.....+.#....-..+....#.-./....+..#....-..+....#..-/-...+...#...-..+...#...-/.-..+...#..-....+..#..../.-.+.....#.-....+.#...../.-.+.....#-......+#...../..+.......#......+#...../..+.......#......#+...../.+.-.....-.#.....#+...../.+.-....-..#....#..+..../+...-..-....#..#...+...+/.....--......##.....+++./......................../........................', Tea: '......................../.......+...+...+......../.......+...+...+......../......+...+...+........./......+...+...+........./.......+...+...+......../......+...+...+........./......................../......................../...##############......./...##############......./...##############.##..../...################.#.../...#------------#..#.#../...#------------#...##../...#------------#...##../...#------------#..#.#../...#------------###.#.../...#------------#.##..../...#------------#......./...#------------#......./...##############......./.##################...../........................', Dice: '......................../......................../.....##############...../...##..............##.../...#................#.../..#.................-#../..#...###......###..-#../..#...###......###..-#../..#...###......###..-#../..#.................-#../..#.......####......-#../..#.......####......-#../..#.......####......-#../..#.......####......-#../..#.................-#../..#...###......###..-#../..#...###......###..-#../..#...###......###..-#../..#.................-#../...#................#.../...##--------------##.../.....##############...../......................../........................' };
+for (const [n, t] of Object.entries(ICONS)) EXAMPLES.push([`${n}.icn`, `${t.replace(/\//g, '\n')}\n`]);
 
 // ---- a form, as text and as what's on it. Comments stay with whatever they come after
 function read(text) {
@@ -81,11 +84,12 @@ const bare = p => KINDS[p.kind] && KINDS[p.kind].bare;
 
 // ---- the project: its files, which are what's undone and kept
 const STORE = 'psiren-studio';
+const ICON = 24;
 let project = { name: 'MyApp', files: {} }, formName = '', fileName = '', form = null, chosen = [], mistake = null, wrongForm = '';
 const past = [], ahead = []; let lastKind = '', lastTime = 0;
 const isBas = n => /\.bas$/i.test(n), inBasic = () => isBas(mainFile() || '');
-const isForm = n => /\.frm$/i.test(n), base = n => n.replace(/\.[^.]*$/, '');
-const forms = () => Object.keys(project.files).filter(isForm), codes = () => Object.keys(project.files).filter(n => !isForm(n));
+const isForm = n => /\.frm$/i.test(n), isIcon = n => /\.icn$/i.test(n), base = n => n.replace(/\.[^.]*$/, '');
+const forms = () => Object.keys(project.files).filter(isForm), codes = () => Object.keys(project.files).filter(n => !isForm(n) && !isIcon(n));
 const bare_ = s => s.replace(/\W/g, '\\$&');
 const mainFile = () => { const c = codes(); return c.find(n => same(base(n), project.name)) || c.find(n => isBas(n) ? /\bPROCform\b|^\s*LIBRARY\b/m.test(project.files[n]) : !/^\s*(unit)\b/i.test(quiet(project.files[n]))) || c[0]; };
 const holds = f => inBasic() ? codes().find(n => new RegExp(`PROCform\\("${bare_(base(f))}(\\.frm)?"`, 'i').test(project.files[n])) || mainFile() : codes().find(n => new RegExp(`\\{\\$R\\s+(${base(f).replace(/\W/g, '\\$&')}|\\*)\\.frm\\s*\\}`, 'i').test(project.files[n]) && (!/\{\$R\s+\*/i.test(project.files[n]) || same(base(n), base(f)) || new RegExp(`\\{\\$R\\s+${base(f).replace(/\W/g, '\\$&')}\\.`, 'i').test(project.files[n]))) || mainFile();
@@ -102,7 +106,7 @@ function back(from, to) {
   to.push(moment()); const m = from.pop(); lastKind = '';
   project.files = { ...m.files }; formName = m.formName; fileName = m.fileName; chosen = m.chosen;
   $('text').value = project.files[fileName] || ''; $('text').setSelectionRange(...m.at);
-  changed();
+  badge(); changed();
 }
 let keepIn = 0;
 // They're kept in this browser: or by Psiren Link, if it's Link that this has come from.
@@ -140,7 +144,7 @@ function load(name, files, o = {}) {
   fileName = o.file in files ? o.file : mainFile() || Object.keys(files)[0] || '';
   chosen = formName ? [0] : [];
   $('text').value = project.files[fileName] || ''; $('text').scrollTop = $('text').scrollLeft = 0; $('text').setSelectionRange(0, 0);
-  $('called').textContent = name; $('hint').textContent = '';
+  $('called').textContent = name; $('hint').textContent = ''; badge();
   if (!formName && body.dataset.view === 'form' && !wide.matches) view('code');
   changed();
 }
@@ -392,7 +396,7 @@ function settings() {
     }
   }
   if (chosen.some(c => c)) l.push(make('div', { class: 'acts' }, make('button', { text: 'Another', onclick: () => { copy(); paste(); } }), many ? null : make('button', { text: 'In front', title: 'Last to be drawn, and last with Tab', onclick: () => edit(null, () => { const [x] = form.parts.splice(i, 1); form.parts.push(x); chosen = [form.parts.length - 1]; }) }), many ? null : make('button', { text: 'Behind', title: 'First to be drawn, and first with Tab', onclick: () => edit(null, () => { const [x] = form.parts.splice(i, 1); form.parts.splice(1, 0, x); chosen = [1]; }) }), make('button', { text: 'Remove', onclick: remove })));
-  else if (!many && forms().length > 1) l.push(make('div', { class: 'acts' }, make('button', { text: 'Remove this form', onclick: async () => { if (await ask('Remove this form?', `${formName} goes from the project.`, 'Remove it')) dropFile(formName); } })));
+  else if (!many) l.push(make('div', { class: 'acts' }, make('button', { text: iconOf() ? 'Change the app\'s icon' : 'Draw an icon for the app', onclick: drawIcon }), forms().length < 2 ? null : make('button', { text: 'Remove this form', onclick: async () => { if (await ask('Remove this form?', `${formName} goes from the project.`, 'Remove it')) dropFile(formName); } })));
   // What's being typed in stays as it is: only the rest is new.
   const a = document.activeElement, at = box.contains(a) && a.matches('input:not([type=checkbox]), textarea') ? [...box.querySelectorAll('input, textarea, select')].indexOf(a) : -1;
   if (at >= 0 && box.dataset.of === `${formName} ${p.kind} ${i}`) return;
@@ -622,16 +626,35 @@ function view(v) {
 document.querySelectorAll('.views button').forEach(b => { b.onclick = () => { shutBook_(); view(b.dataset.to); if (b.dataset.to === 'psion' && up) machine.focus(); }; });
 wide.addEventListener('change', () => { if (wide.matches && body.dataset.view === 'code') view('form'); });
 const made = () => { const p = core._made(), n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
-const kpp = () => inBasic() ? mainFile() : `${base(mainFile())}.KPP`;
-const HOME = () => inBasic() ? 'BASIC' : 'PASCAL';
+const HOME = () => inBasic() ? 'BASIC' : 'PASCAL', APPS = 'APPS', appName = () => `${project.name}.APP`;
 const bytes_ = p => { const n = core._madeSize(); return core.HEAPU8.slice(p, p + n); };
-// Everything that has to be on the card for it to run.
-const parts = () => inBasic() ? Object.entries(project.files).map(([n, t]) => [n, isBas(n) ? lend([t], p => bytes_(core._basicMade(p))) : onCard(t, n)]) : [[kpp(), made()]];
+// What goes in the app: in BASIC the program first, and then its forms and libraries. In Pascal it's the made program, and then what it's made from, in case Psiren's compiler has changed since.
+function app() {
+  const main = mainFile(), order = [main, ...codes().filter(n => n !== main), ...forms()], data = n => isBas(n) ? lend([project.files[n]], p => bytes_(core._basicMade(p))) : onCard(project.files[n], n);
+  const files = [...inBasic() ? [] : [[`${base(main)}.KPP`, made()]], ...order.map(n => [n, data(n)])], icon = dotsOf(iconOf());
+  const out = [new TextEncoder().encode(`PSIAPP01${inBasic() ? 'B' : 'P'}`), Uint8Array.of(icon ? 1 : 0, files.length & 255, files.length >> 8)], small = new Uint8Array(ICON * ICON / 4);
+  if (icon) icon.forEach((v, i) => { small[i >> 2] |= v << (i & 3) * 2; });
+  out.push(small);
+  for (const [n, b] of files) { const t = new TextEncoder().encode(n); out.push(Uint8Array.of(t.length), t, Uint8Array.of(b.length, b.length >> 8, b.length >> 16, b.length >>> 24), b); }
+  const all_ = new Uint8Array(out.reduce((a, b) => a + b.length, 0)); let at = 0; for (const b of out) { all_.set(b, at); at += b.length; }
+  return all_;
+}
+// What's in one, as [name, bytes], with its icon as text.
+function unapp(b, name) {
+  const no = () => new Error(`${name} is damaged, or isn't an app`), get = n => { if (at + n > b.length) throw no(); at += n; return b.subarray(at - n, at); }; let at = 0;
+  if (said_(get(8)) !== 'PSIAPP01') throw no();
+  const [language, has, lo, hi] = get(4), small = get(ICON * ICON / 4), l = [];
+  for (let n = lo | hi << 8; n; n--) { const t = said_(get(get(1)[0])), z = get(4); l.push([t, get((z[0] | z[1] << 8 | z[2] << 16 | z[3] << 24) >>> 0).slice()]); }
+  const f = l.filter(([n]) => !/\.kpp$/i.test(n)); if (!f.length || !/[PB]/.test(String.fromCharCode(language))) throw no();
+  if (has & 1) f.push([`${base(f[0][0])}.icn`, new TextEncoder().encode(textOf(Array.from({ length: ICON * ICON }, (_, i) => small[i >> 2] >> (i & 3) * 2 & 3)))]);
+  return f;
+}
+const said_ = b => new TextDecoder().decode(b);
 function run() {
   shutBook_();
   if (!check()) { $('state').click(); return; }
   keep(true);
-  const r = { psiren: 'run', path: `${HOME()}/${kpp()}`, files: parts().map(([name, data]) => ({ folder: HOME(), name, data })) };
+  const r = { psiren: 'run', path: `${APPS}/${appName()}`, files: [{ folder: APPS, name: appName(), data: app() }] };
   $('none').hidden = true; machine.hidden = false; $('how').textContent = ''; view('psion');
   if (up) machine.contentWindow.postMessage(r, location.origin);
   else { waiting = r; if (!machine.src) machine.src = 'run.html'; }
@@ -689,8 +712,8 @@ async function menu() {
   const p = all(), item = (t, small, f) => make('button', { onclick: () => { then = f; shut(''); } }, t, small ? make('small', { text: small }) : null);
   const mine = Object.entries(p).sort((a, b) => b[1].when - a[1].when);
   await box('Projects',
-    make('h3', { text: 'This one' }), make('div', { class: 'list' }, item('Send it to the Psion', link ? 'By its cable or WiFi' : 'With Psiren Link', send), item('Change its name', '', renameProject), item(`Save it to this ${here()}`, 'A zip of ordinary files, to keep or to give to someone', save), item('Get the finished program', inBasic() ? `A zip of what goes in BASIC on the Psion's card` : `${kpp()}: it goes in PASCAL on the Psion's card`, finished)),
-    make('h3', { text: 'Start' }), make('div', { class: 'list' }, item('New app in Pascal', 'With a form to put things on', () => begin(true)), item('New app in BASIC', 'The same, with its code in BBC BASIC', () => begin(true, true)), item('New program without a form', 'In Pascal, for text or your own drawing', () => begin(false)), item('New BASIC program without a form', 'The same in BBC BASIC', () => begin(false, true)), item(`Open from this ${here()}\u2026`, '.zip, or .pas or .bas and .frm files together', () => $('pick').click()), link ? item('Open from the Psion\u2026', psion.connected ? 'What\'s in PASCAL and BASIC on its card' : 'When it\'s connected', bring) : null),
+    make('h3', { text: 'This one' }), make('div', { class: 'list' }, item('Send it to the Psion', link ? 'By its cable or WiFi' : 'With Psiren Link', send), item('Change its name', '', renameProject), make('button', { class: 'pic', onclick: () => { then = drawIcon; shut(''); } }, make('span', {}, iconOf() ? 'Change its icon' : 'Draw an icon for it', make('small', { text: 'It\'s shown beside the app in Programs on the Psion' })), picture(dotsOf(iconOf()))), item(`Save it to this ${here()}`, 'A zip of ordinary files, to keep or to give to someone', save), item('Get the finished app', `All in one file, ${appName()}, to put on a Psion or give to someone`, finished)),
+    make('h3', { text: 'Start' }), make('div', { class: 'list' }, item('New app in Pascal', 'With a form to put things on', () => begin(true)), item('New app in BASIC', 'The same, with its code in BBC BASIC', () => begin(true, true)), item('New program without a form', 'In Pascal, for text or your own drawing', () => begin(false)), item('New BASIC program without a form', 'The same in BBC BASIC', () => begin(false, true)), item(`Open from this ${here()}\u2026`, 'An app, a .zip, or .pas or .bas and .frm files together', () => $('pick').click()), link ? item('Open from the Psion\u2026', psion.connected ? 'Any app or program on its card' : 'When it\'s connected', bring) : null),
     make('h3', { text: 'Examples' }), make('div', { class: 'list' }, ...[...new Set(EXAMPLES.map(([f]) => base(f)))].map(n => item(n, { Shopping: 'A list that\'s kept on the card', Bill: 'Buttons, choices and drawing', Taps: 'Follows the pen', Curves: 'Drawing on the whole screen', Tea: 'In BASIC: a timer, and a bar that fills', Dice: 'In BASIC: its own graphics, in a PaintBox' }[n], () => { const f = p[n]; load(n, f ? f.files : inExample(n), f); keep(true); }))),
     mine.length > 1 ? make('h3', { text: 'Yours' }) : null, mine.length > 1 ? make('div', { class: 'list' }, ...mine.filter(([n]) => n !== project.name).map(([n, v]) => make('div', { class: 'two' }, item(n, new Date(v.when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), () => { load(n, v.files, v); keep(true); }), make('button', { text: 'Remove', 'aria-label': `Remove ${n}`, onclick: () => { then = async () => { if (await ask(`Remove ${n}?`, `It goes from ${link ? 'Psiren Link' : 'this browser'}, and can't be brought back.`, 'Remove it')) dropProject(n); menu(); }; shut(''); } })))) : null,
     make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
@@ -708,6 +731,74 @@ async function renameProject() {
   const f = {}; for (const [k, t] of Object.entries(project.files)) f[same(base(k), was) ? n + k.slice(was.length) : k] = isForm(k) ? t : isBas(k) ? t.replace(new RegExp(`(PROCform\\(")${was}((?:\\.frm)?")`, 'gi'), `$1${n}$2`).replace(new RegExp(`^(\\s*REM\\s*>\\s*)${was}\\b`, 'i'), `$1${n}`) : t.replace(new RegExp(`(\\{\\$R\\s+)${was}(\\.frm)`, 'gi'), `$1${n}$2`).replace(new RegExp(`^(\\s*program\\s+)${was}\\b`, 'i'), `$1${n}`);
   dropProject(was);
   load(n, f); keep(true);
+}
+
+// ---- the app's icon: 24 by 24 dots in the Psion's four shades, kept in the project as text
+const SHADES = ['#99aa88', '#6e7b61', '#333a2e', '#101410'], SHADE_NAMES = ['Paper', 'Light grey', 'Dark grey', 'Black'];
+function iconOf() { const n = Object.keys(project.files).find(isIcon); return n ? project.files[n] : ''; }
+function dotsOf(t) {
+  const d = Array(ICON * ICON).fill(0); let any = false;
+  t.split('\n').filter(l => l.trim()).slice(0, ICON).forEach((l, y) => [...l.trim()].slice(0, ICON).forEach((c, x) => { const v = Math.max(0, '.-+#'.indexOf(c)); d[y * ICON + x] = v; any = any || v > 0; }));
+  return any ? d : null;
+}
+function textOf(d) { let s = ''; for (let y = 0; y < ICON; y++) s += `${d.slice(y * ICON, y * ICON + ICON).map(v => '.-+#'[v]).join('')}\n`; return s; }
+function paint(c, d, k = 1, dark) { const g = c.getContext('2d'); d.forEach((v, i) => { g.fillStyle = SHADES[dark ? 3 - v : v]; g.fillRect(i % ICON * k, Math.floor(i / ICON) * k, k, k); }); }
+function picture(d, dark) { if (!d) return null; const c = make('canvas', { width: ICON, height: ICON, class: 'icon', 'aria-hidden': 'true' }); paint(c, d, 1, dark); return c; }
+function badge() { const c = picture(dotsOf(iconOf())); $('badge').replaceChildren(...c ? [c] : []); }
+async function drawIcon() {
+  let d = dotsOf(iconOf()) || Array(ICON * ICON).fill(0), shade = 3, tool = 'pen', at = -1, X = 11, Y = 11, seen = false; const was = [], K = 12;
+  const c = make('canvas', { width: ICON * K, height: ICON * K, class: 'dots', tabindex: '0', role: 'application', 'aria-label': 'The icon, 24 dots each way. The arrow keys move, and Space fills in a dot.' }), g = c.getContext('2d');
+  const small = make('canvas', { width: ICON, height: ICON, class: 'icon' }), picked = make('canvas', { width: ICON, height: ICON, class: 'icon' }), where = make('p', { role: 'status', class: 'unseen' });
+  const undo = make('button', { text: 'Undo', onclick: () => { d = was.pop() || d; show(); } });
+  const show = () => {
+    paint(c, d, K); g.fillStyle = '#6e7b6155';
+    for (let i = 1; i < ICON; i++) { g.fillRect(i * K, 0, 1, ICON * K); g.fillRect(0, i * K, ICON * K, 1); }
+    g.fillStyle = '#101410aa'; g.fillRect(ICON / 2 * K, 0, 1, ICON * K); g.fillRect(0, ICON / 2 * K, ICON * K, 1);
+    if (seen) { g.strokeStyle = '#e86a2c'; g.lineWidth = 2; g.strokeRect(X * K + 1, Y * K + 1, K - 2, K - 2); }
+    paint(small, d); paint(picked, d, 1, true); undo.disabled = !was.length;
+  };
+  const change = f => { was.push([...d]); if (was.length > 100) was.shift(); f(); show(); };
+  const put = (x, y) => { if (x >= 0 && y >= 0 && x < ICON && y < ICON) d[y * ICON + x] = shade; };
+  const line = (a, b) => { const x = a % ICON, y = Math.floor(a / ICON), u = b % ICON, v = Math.floor(b / ICON), n = Math.max(Math.abs(u - x), Math.abs(v - y), 1); for (let i = 0; i <= n; i++) put(Math.round(x + (u - x) * i / n), Math.round(y + (v - y) * i / n)); };
+  const flood = i => { const old = d[i], l = [i]; if (old === shade) return; while (l.length) { const j = l.pop(), x = j % ICON; if (d[j] !== old) continue; d[j] = shade; if (x) l.push(j - 1); if (x < ICON - 1) l.push(j + 1); if (j >= ICON) l.push(j - ICON); if (j < ICON * (ICON - 1)) l.push(j + ICON); } };
+  const dot = e => { const r = c.getBoundingClientRect(), n = v => Math.max(0, Math.min(ICON - 1, Math.floor(v * ICON))); return n((e.clientY - r.top) / r.height) * ICON + n((e.clientX - r.left) / r.width); };
+  c.onpointerdown = e => { if (e.button) return; e.preventDefault(); c.focus({ preventScroll: true }); seen = false; at = dot(e); if (tool === 'fill') { change(() => flood(at)); at = -1; return; } c.setPointerCapture(e.pointerId); change(() => line(at, at)); };
+  c.onpointermove = e => { if (at < 0) return; const to = dot(e); if (to !== at) { line(at, to); at = to; show(); } };
+  c.onpointerup = c.onpointercancel = () => { at = -1; };
+  c.onkeydown = e => {
+    const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (m) { X = Math.max(0, Math.min(ICON - 1, X + m[0])); Y = Math.max(0, Math.min(ICON - 1, Y + m[1])); }
+    else if (e.key === ' ') change(() => tool === 'fill' ? flood(Y * ICON + X) : put(X, Y));
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') undo.click(); else return;
+    e.preventDefault(); seen = true; where.textContent = `${X + 1} across, ${Y + 1} down: ${SHADE_NAMES[d[Y * ICON + X]].toLowerCase()}`; show();
+  };
+  const choice = (list, now, pick) => { const l = list.map(([v, t, colour]) => make('button', { text: colour ? '' : t, title: t, 'aria-label': t, 'aria-pressed': String(v === now), onclick: () => { l.forEach(b => b.setAttribute('aria-pressed', String(b === l[list.findIndex(([x]) => x === v)]))); pick(v); } })); list.forEach(([, , colour], i) => { if (colour) l[i].style.background = colour; }); return l; };
+  const move = (x, y) => change(() => { const o = [...d]; d = o.map((_, i) => o[(Math.floor(i / ICON) - y + ICON) % ICON * ICON + (i % ICON - x + ICON) % ICON]); });
+  // From a picture: made small, and its darks and lights spread over the four shades.
+  const from = make('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+    const f = from.files[0]; from.value = ''; if (!f) return;
+    try {
+      const b = await createImageBitmap(f), k = document.createElement('canvas'); let n = ICON * 8; k.width = k.height = n; const q = k.getContext('2d', { willReadFrequently: true });
+      const z = Math.min(n / b.width, n / b.height), w = b.width * z, h = b.height * z; q.imageSmoothingQuality = 'high'; q.drawImage(b, (n - w) / 2, (n - h) / 2, w, h);
+      // Round it there's what's in its corner, or paper if that's clear.
+      const [R, G, B, A] = q.getImageData(Math.ceil((n - w) / 2) + 1, Math.ceil((n - h) / 2) + 1, 1, 1).data; q.globalCompositeOperation = 'destination-over'; q.fillStyle = A > 200 ? `rgb(${R},${G},${B})` : '#fff'; q.fillRect(0, 0, n, n);
+      const p = q.getImageData(0, 0, n, n).data, l = Array(ICON * ICON).fill(0); for (let i = 0; i < n * n; i++) l[Math.floor(i / n / 8) * ICON + Math.floor(i % n / 8)] += (p[i * 4] * .3 + p[i * 4 + 1] * .59 + p[i * 4 + 2] * .11) / 64;
+      const lo = Math.min(...l), hi = Math.max(...l), wide_ = Math.max(hi - lo, 1); change(() => { d = l.map(v => 3 - Math.min(3, Math.floor((v - lo) / wide_ * 4))); });
+    } catch { where.className = ''; where.textContent = "That picture can't be read."; }
+  } });
+  show();
+  const kept = await box('The app\'s icon', make('div', { class: 'drawing' }, c, make('div', { class: 'with' },
+    make('div', { class: 'shades', role: 'group', 'aria-label': 'Shade' }, ...choice(SHADE_NAMES.map((t, i) => [i, t, SHADES[i]]), 3, v => { shade = v; })),
+    make('div', { class: 'tools', role: 'group', 'aria-label': 'Tool' }, ...choice([['pen', 'Pen'], ['fill', 'Fill']], 'pen', v => { tool = v; })),
+    make('div', { class: 'tools' }, undo, make('button', { text: 'Clear', onclick: () => change(() => d.fill(0)) })),
+    make('div', { class: 'tools', role: 'group', 'aria-label': 'Move it all' }, ...[['\u2190', 'left', -1, 0], ['\u2191', 'up', 0, -1], ['\u2193', 'down', 0, 1], ['\u2192', 'right', 1, 0]].map(([t, n, x, y]) => make('button', { text: t, 'aria-label': `Move it ${n}`, title: `Move it ${n}`, onclick: () => move(x, y) }))),
+    make('button', { text: 'Use a picture\u2026', onclick: () => from.click() }),
+    make('div', { class: 'seen' }, small, picked, make('small', { text: 'As it is on the Psion, and when it\'s chosen' })))), where, from,
+    make('div', { class: 'yes' }, make('button', { text: 'Keep it', onclick: () => shut('y') }), make('button', { text: 'Cancel', onclick: () => shut('') })));
+  if (kept !== 'y') return;
+  const t = d.some(v => v) ? textOf(d) : ''; if (t === iconOf()) return;
+  before(); const f = Object.keys(project.files).find(isIcon); if (f) delete project.files[f]; if (t) project.files[`${project.name}.icn`] = t;
+  badge(); changed();
 }
 
 // ---- files. They're saved as they go on the Psion's card, in a zip with nothing squashed
@@ -739,23 +830,25 @@ async function unzip(b) {
   return l;
 }
 const save = () => down(zip(Object.entries(project.files).map(([n, t]) => [n, onCard(t, n)])), `${project.name}.zip`);
-function finished() { if (!check()) { tell("There's a mistake in it", $('state').textContent); return; } down(inBasic() ? zip(parts()) : made(), inBasic() ? `${base(kpp())} for the Psion.zip` : kpp()); }
+function finished() { if (!check()) { tell("There's a mistake in it", $('state').textContent); return; } down(app(), appName()); }
 function unbasic(b) { const p = core._room(b.length || 1); core.HEAPU8.set(b, p); try { return said(core._basicText(p, b.length)).replace(/\n+$/, '\n'); } finally { core._done(p); } }
 function widened(b, name) { if (isBas(name || '')) return unbasic(b); b = b.filter(x => x); const p = core._room(b.length + 1); core.HEAPU8.set(b, p); core.HEAPU8[p + b.length] = 0; try { return said(core._widen(p)); } finally { core._done(p); } }
+const inside = async (name, b) => /\.zip$/i.test(name) ? (await Promise.all((await unzip(b)).map(([n, d]) => /\.app$/i.test(n) ? unapp(d, n) : [[n, d]]))).flat() : /\.app$/i.test(name) ? unapp(b, name) : [[name, b]];
 async function open(list) {
   const f = {};
-  try { for (const x of list) { const b = new Uint8Array(await x.arrayBuffer()); for (const [n, d] of /\.zip$/i.test(x.name) ? await unzip(b) : [[x.name, b]]) if (/\.(pas|frm|inc|bas)$/i.test(n)) f[n] = widened(d, n); } } catch (e) { tell("It can't be opened", `${e.message || e}.`); return; }
+  try { for (const x of list) { const b = new Uint8Array(await x.arrayBuffer()); for (const [n, d] of await inside(x.name, b)) if (/\.(pas|frm|inc|bas|icn)$/i.test(n)) f[n] = widened(d, n); } } catch (e) { tell("It can't be opened", `${e.message || e}.`); return; }
   await took(f);
 }
 // What a BASIC program asks for: its forms, and its libraries.
 const asks = s => [...[...s.matchAll(/PROCform\(\s*"([^"]+)"/g)].map(m => `${m[1].replace(/\.frm$/i, '')}.frm`), ...[...s.matchAll(/\bLIBRARY\s*"([^"]+)"/g)].filter(m => !/^forms(\.bas)?$/i.test(m[1])).map(m => `${m[1].replace(/\.bas$/i, '')}.bas`)];
 // Files that have come from somewhere, as a project. sent: what they're like on the Psion, if that's where.
+const sameFiles = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(n => a[n] === b[n]);
 async function took(f, main, sent) {
-  const c = Object.keys(f).filter(n => !isForm(n)); main = main || c.find(n => isBas(n) && /\bPROCform\(/.test(f[n])) || c.find(n => !isBas(n) && /\bprogram\b/i.test(quiet(f[n]).slice(0, 2000))) || c[0];
-  if (!main) { tell('There\'s no program there', 'Choose a .zip from here, or a .pas or .bas file with any .frm files that go with it.'); return; }
+  const c = Object.keys(f).filter(n => !isForm(n) && !isIcon(n)); main = main || c.find(n => isBas(n) && /\bPROCform\(/.test(f[n])) || c.find(n => !isBas(n) && /\bprogram\b/i.test(quiet(f[n]).slice(0, 2000))) || c[0];
+  if (!main) { tell('There\'s no program there', 'Choose an app or a .zip from here, or a .pas or .bas file with any .frm files that go with it.'); return; }
   const lacks = isBas(main) ? asks(f[main]).filter(n => isForm(n) && !Object.keys(f).some(k => same(k, n))).map(base) : [...f[main].matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)].map(m => m[1] === '*' ? base(main) : m[1]).filter(n => !Object.keys(f).some(k => same(k, `${n}.frm`)));
   const old = all(), n = base(main).replace(/\W/g, ''), k = Object.keys(old).find(x => same(x, n));
-  const name = k && JSON.stringify(old[k].files) !== JSON.stringify(f) ? (await ask(`You already have ${k}`, 'Put this in place of it? If not, it opens beside it.', 'In place of it') ? k : free(n)) : k || n || 'Opened';
+  const name = k && !sameFiles(old[k].files, f) ? (await ask(`You already have ${k}`, 'Put this in place of it? If not, it opens beside it.', 'In place of it') ? k : free(n)) : k || n || 'Opened';
   load(name, f, { sent }); keep(true); view(formName ? 'form' : 'code');
   if (lacks.length) tell('Its form is missing', `Open it again, and choose ${lacks.map(x => `${x}.frm`).join(' and ')} as well as the program.`);
 }
@@ -780,12 +873,12 @@ async function onPsion(ON = HOME()) {                                 // what's 
   return (await api(`list?path=${ON}`, null, 'GET')).filter(e => !e.folder);
 }
 const mark = e => `${e.size} ${e.when}`, named = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0];
-let withFiles = true;
+let withFiles = false;
 async function send() {
   if (!check()) { await tell("There's a mistake in it", $('state').textContent); return; }
   if (!link) {
     await box('Send it to the Psion', make('p', { text: 'Psiren Link has Studio in it too. From there, an app goes straight to the Psion by its cable or WiFi, and starts.' }),
-      make('p', { text: 'To take this one there, save it from Projects here, and open it from Projects in Link. Or get the finished program, and put it on the Psion\'s card.' }),
+      make('p', { text: 'To take this one there, choose Get the finished app in Projects, and open it from Projects in Link. Or copy it to APPS on the Psion\'s card, and add it to Programs with the Menu key there.' }),
       make('div', { class: 'yes' }, make('button', { text: 'About Psiren Link', onclick: () => { keep(true); location.href = 'link.html'; } }), make('button', { text: 'Close', onclick: () => shut('') })));
     return;
   }
@@ -805,46 +898,47 @@ async function send() {
   };
   start.onclick = () => go(true); only.onclick = () => go(false);
   addEventListener('psion', show); show();
-  await box('Send it to the Psion', how, inBasic() ? null : make('label', { class: 'tick' }, files, 'The Pascal files too, to change on the Psion or bring back here'), make('div', { class: 'yes' }, start, only, make('button', { text: 'Close', onclick: () => shut('') })));
+  await box('Send it to the Psion', how, make('label', { class: 'tick' }, files, `Its separate files too, in ${HOME()}, to change on the Psion itself`), make('div', { class: 'yes' }, start, only, make('button', { text: 'Close', onclick: () => shut('') })));
   removeEventListener('psion', show);
 }
 async function sending(starts, sure) {
-  const ON = HOME(), there = await onPsion(), l = [...withFiles && !inBasic() ? Object.entries(project.files).map(([n, t]) => [n, onCard(t, n)]) : [], ...parts()], end = l[l.length - 1][0];
+  const own = `${APPS}/${appName()}`, l = [[own, app()], ...withFiles ? Object.entries(project.files).map(([n, t]) => [`${HOME()}/${n}`, isBas(n) ? lend([t], p => bytes_(core._basicMade(p))) : onCard(t, n)]) : []];
+  const look = async () => [...(await onPsion(APPS)).map(e => ({ ...e, path: `${APPS}/${e.name}` })), ...withFiles ? (await onPsion()).map(e => ({ ...e, path: `${HOME()}/${e.name}` })) : []];
   // Something of that name that isn't as it was left: it may have been changed on the Psion, or be something else altogether.
-  const strange = l.map(([n]) => there.find(e => same(e.name, n))).filter(e => e && project.sent[e.name.toLowerCase()] !== mark(e)).map(e => e.name);
+  const there = await look(), strange = l.map(([n]) => there.find(e => same(e.path, n))).filter(e => e && project.sent[e.path.toLowerCase()] !== mark(e)).map(e => e.name);
   if (strange.length && !sure) throw Object.assign(new Error(`${named(strange)} ${strange.length > 1 ? 'are' : 'is'} on the Psion already, and may have been changed there. Put ${strange.length > 1 ? 'these in their' : 'this in its'} place?`), { sure: true });
   const when = Date.now();
-  for (const [n, b] of l) await api(`put?path=${encodeURIComponent(`${ON}/${n}`)}&when=${when}${n === end ? '&last=1' : ''}`, new Blob([b]), 'PUT');
-  for (const e of await onPsion()) if (l.some(([n]) => same(n, e.name))) project.sent[e.name.toLowerCase()] = mark(e);
+  for (const [n, b] of l) await api(`put?path=${encodeURIComponent(n)}&when=${when}${n === l[l.length - 1][0] ? '&last=1' : ''}`, new Blob([b]), 'PUT');
+  for (const e of await look()) if (l.some(([n]) => same(n, e.path))) project.sent[e.path.toLowerCase()] = mark(e);
   keep(true);
-  const x = { kind: ON, name: project.name, path: `${ON}/${kpp()}` };
-  try { await api('shortcut', x); } catch (e) { if (!/too old/i.test(e.message)) throw e; return `It's in ${ON} on the Psion. A newer Psiren there would put it in Programs too`; }
+  const x = { kind: 'APP', name: project.name, path: own };
+  try { await api('shortcut', x); } catch (e) { if (!/too old|isn't there/i.test(e.message)) throw e; return `It's in ${APPS} on the Psion, but needs the newest Psiren there to run`; }
   if (starts) await api('start', x);
   return starts ? `It's started on ${psion.name}, and it's in Programs there` : `It's in Programs on ${psion.name}`;
 }
 async function bring() {
   if (!psion.connected) { await tell("No Psion's connected", 'Tap Link on its home screen, and try again.'); return; }
-  const all_ = {}; try { for (const w of ['PASCAL', 'BASIC']) all_[w] = await onPsion(w); } catch (e) { await tell("Its card can't be read", e.message); return; }
-  const l = Object.entries(all_).flatMap(([on, f]) => f.filter(e => (on === 'BASIC' ? /\.bas$/i : /\.pas$/i).test(e.name)).map(e => ({ ...e, on }))).sort((a, b) => a.name.localeCompare(b.name));
-  if (!l.length) { await tell("There's nothing there", 'There are no programs in PASCAL or BASIC on the Psion.'); return; }
+  const all_ = {}; try { for (const w of [APPS, 'PASCAL', 'BASIC']) all_[w] = await onPsion(w); } catch (e) { await tell("Its card can't be read", e.message); return; }
+  const l = Object.entries(all_).flatMap(([on, f]) => f.filter(e => (on === APPS ? /\.app$/i : on === 'BASIC' ? /\.bas$/i : /\.pas$/i).test(e.name)).map(e => ({ ...e, on }))).sort((a, b) => a.name.localeCompare(b.name));
+  if (!l.length) { await tell("There's nothing there", 'There are no programs in APPS, PASCAL or BASIC on the Psion.'); return; }
   let pick = null;
-  await box('Open from the Psion', make('div', { class: 'list' }, ...l.map(e => make('button', { onclick: () => { pick = e; shut(''); } }, base(e.name), make('small', { text: `${e.on === 'BASIC' ? 'BASIC' : 'Pascal'}${all_[e.on].some(x => same(x.name, `${base(e.name)}.frm`)) ? ', with a form' : ''}` })))), make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
+  await box('Open from the Psion', make('div', { class: 'list' }, ...l.map(e => make('button', { onclick: () => { pick = e; shut(''); } }, base(e.name), make('small', { text: e.on === APPS ? 'An app' : `${e.on === 'BASIC' ? 'BASIC' : 'Pascal'}${all_[e.on].some(x => same(x.name, `${base(e.name)}.frm`)) ? ', with a form' : ''}` })))), make('div', { class: 'yes' }, make('button', { text: 'Close', onclick: () => shut('') })));
   if (!pick) return;
   const ON = pick.on, there = all_[ON];
   try {                                                  // it, and whatever it asks for
-    const f = {}, sent = {}, want = [pick.name];
+    const f = {}, sent = {}, want = [pick.name], fetch_ = async e => { const r = await fetch(`/api/get?path=${encodeURIComponent(`${ON}/${e.name}`)}`); if (!r.ok) throw new Error((await r.json()).error); const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== e.size) throw new Error(`${e.name} didn't all come`); return b; };
+    if (ON === APPS) { for (const [n, d] of unapp(await fetch_(pick), pick.name)) f[n] = widened(d, n); await took(f, Object.keys(f)[0], { [`${APPS}/${pick.name}`.toLowerCase()]: mark(pick) }); return; }
     while (want.length) {
       const n = want.shift(), e = there.find(x => same(x.name, n)); if (!e || e.name in f) continue;
-      const r = await fetch(`/api/get?path=${encodeURIComponent(`${ON}/${e.name}`)}`); if (!r.ok) throw new Error((await r.json()).error);
-      const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== e.size) throw new Error(`${e.name} didn't all come`);
-      const s = f[e.name] = widened(b, e.name); sent[e.name.toLowerCase()] = mark(e);
+      const b = await fetch_(e);
+      const s = f[e.name] = widened(b, e.name); sent[`${ON}/${e.name}`.toLowerCase()] = mark(e);
       if (isForm(e.name)) continue;
       if (isBas(e.name)) { want.push(...asks(s)); continue; }
       for (const m of s.matchAll(/\{\$R\s+([\w*]+)\.frm\s*\}/gi)) want.push(`${m[1] === '*' ? base(e.name) : m[1]}.frm`);
       for (const m of s.matchAll(/\{\$I\s+([\w.]+)\s*\}/gi)) want.push(m[1].includes('.') ? m[1] : `${m[1]}.pas`);
       for (const m of quiet(s).matchAll(/\buses\b([^;]*);/gi)) want.push(...m[1].split(',').map(u => `${u.trim()}.pas`));
     }
-    const k = there.find(e => same(e.name, `${base(pick.name)}.KPP`)); if (k) sent[k.name.toLowerCase()] = mark(k);
+    const i = there.find(e => same(e.name, `${base(pick.name)}.icn`)); if (i) f[i.name] = widened(await fetch_(i), i.name);
     await took(f, pick.name, sent);
   } catch (e) { await tell("It didn't come", e.message); }
 }

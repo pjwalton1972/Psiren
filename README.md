@@ -96,8 +96,8 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
 * **Ctrl+R** makes it and runs it. If there's a mistake, the cursor goes to it and the line at the bottom says what it is. The same goes for something that goes wrong while it's running, such as a number
   that's outside an array. **Ctrl+K** only looks for mistakes. **Ctrl+C**, or the Menu key, stops a program, even one that's going round and round.
 * **Ctrl+T** goes through it a line at a time, with every variable and what's in it underneath. **Ctrl+B** marks a line, and then it runs until it gets there.
-* **Programs** are plain text in the card's `PASCAL` folder, saved as you leave or run them, so those from a PC can be copied there. *Compile, Make a program file* makes a `.KPP`, which starts straight away and has
-  none of the text in it. *Programs* on the home screen can have shortcuts to either.
+* **Programs** are plain text in the card's `PASCAL` folder, saved as you leave or run them, so those from a PC can be copied there. *Compile, Make an app of it* puts it all in [one file](#apps),
+  which starts straight away. *Programs* on the home screen can have shortcuts to either. (A `.KPP`, which it used to make, still runs.)
 * **Units**: `Crt`, on a screen of 80 by 25 with its colours as greys, `Dos`, and your own, which are looked for beside the program and then in `PASCAL`.
 * **`Graph`** draws on 640 by 240 with all of Turbo Pascal's lines, shapes, fills and letters, though every font but the first is a bigger version of it. It needs no `.BGI` file. Ask it for `GetMaxX` and `GetMaxY`, as nothing's 480 dots high here.
 * **`Psiren`** (which was `Pocket`, and still answers to that) is for programs that look like Psiren's own: its letters, boxes, menus, questions and the pen. `WaitEvent` stops the processor until there's something to do, which is kind to the battery. It has `WaitEvent`, `GetEvent`, `FillBox`,
@@ -112,7 +112,7 @@ into ARM code on the Psion itself, in under half a second for a few hundred line
 
 **[Psiren Studio](https://psiren-os.com/studio.html)** is the easy way: a web page where you drag buttons, lists and so on to a form, double-click one to write what it does, and press Run to have it on an emulated 5mx beside
 you. The form is drawn by Psiren's own code and checked by its own compiler, built for the browser (`web/studio.cpp`), so it looks there as it will on the Psion. It can't compile BASIC, so there it only looks for what's plainly wrong. Projects are kept in the browser, and *Save it to this computer*
-gives the files described here, in a zip. *Get the finished program* gives a `.KPP` for the card's `PASCAL` folder. The same Studio is in [Psiren Link](#psiren-link), where *Send* has it on a real Psion.
+gives the files described here, in a zip. *Get the finished app* gives [one file](#apps) for the card's `APPS` folder. The same Studio is in [Psiren Link](#psiren-link), where *Send* has it on a real Psion.
 
 It does BBC BASIC as well as Pascal: [In BASIC](#in-basic) has what's different. **F1** there, or the question mark, is a handbook with every command of both, and examples that have all been tried.
 
@@ -164,8 +164,15 @@ that's given a smaller `Width` and `Height` is a box in the middle, shown with `
 | `MenuItem` | Something in the menu that the Menu key brings up. `Key=G` is Ctrl+G. `OnClick` |
 
 `Forms` has `ShowMessage`, `Confirm`, `InputBox`, `IntToStr`, `StrToInt`, `FloatToStr`, `StrToFloat`, `FixedToStr`, `UpperCase`, `LowerCase` and `Trim` too. Tab and the arrow keys go round a form by themselves, everything works
-with the pen or the keys, and the processor stops whenever there's nothing to do. *Make a program file* puts the form in with the program, so one `.KPP` is all there is to give to anyone. Objects can have a `property`, as in Delphi,
+with the pen or the keys, and the processor stops whenever there's nothing to do. *Make an app of it* puts the forms in with the program. Objects can have a `property`, as in Delphi,
 in any program.
+
+#### Apps
+
+An app is one file, `NAME.APP`, in the card's `APPS` folder: the program, its forms, its units or libraries, and an icon for *Programs*. Studio makes them, and so do Pascal (*Compile, Make an app of it*) and BASIC (*Make an app of it*, from the Menu key) on
+the Psion. Pascal's has the made program in it and also what it was made from, so that a newer Psiren can make it again if it has to: the text of a program can be read by anyone who has the app. What an app keeps is still in `PASCAL` or `BASIC` on the card.
+
+The icon is 24 by 24 dots in four shades. Studio draws it. Beside a program it's a text file, `NAME.icn`: 24 lines of 24, with `.` for paper, `-` and `+` for the greys and `#` for ink. What's inside an app is described in [apps.h](system/apps.h).
 
 #### In BASIC
 

@@ -12,6 +12,7 @@
 #include "screen.h"
 #include "pascal/letters.h"
 #include "pascal/kept.h"
+#include "apps.h"
 #include "pascal/examples.h"
 #include "pascal/runtime.h"
 #include <algorithm>
@@ -383,11 +384,12 @@ Outside* running = nullptr;
 
 // ------------------------------------------------ making a program, and keeping it once it's made
 
-struct Source { Fat* card; std::string folder; std::string open; const std::string* text; };          // open: the one that's being written, which is newer here than on the card
+struct Source { Fat* card; std::string folder; std::string open; const std::string* text; const app::App* packed = nullptr; };         // open: the one that's being written, which is newer here than on the card
 
 bool find(void* w, const std::string& name, std::string& text) {
     Source& s = *static_cast<Source*>(w);
     if (s.text && lower(name) == lower(s.open)) { text = narrowed(*s.text, false); return true; }
+    if (s.packed) { const std::string* t = app::file(*s.packed, name); if (t) text = narrowed(widened(*t), false); return t; }          // all in one file: that's all there is
     std::string f, n;
     std::string p = name;
     std::replace(p.begin(), p.end(), '\\', '/');
@@ -454,7 +456,7 @@ const Choice FILE_[] = {{"New", NEW, "Ctrl+N"}, {"Open\u2026", OPEN_IT, "Ctrl+O"
 const Choice EDIT[] = {{"Undo", UNDO, "Ctrl+Z"}, {"Do it again", REDO, "Ctrl+Y"}, {"Cut", CUT, "Ctrl+X", true}, {"Copy", COPY, "Ctrl+C"}, {"Paste", PASTE, "Ctrl+V"}, {"All of it", ALL_OF_IT, "Ctrl+A"}};
 const Choice SEARCH[] = {{"Find\u2026", FIND, "Ctrl+F"}, {"Find the next", FIND_NEXT, "Ctrl+G"}, {"Replace\u2026", REPLACE, "Ctrl+H"}, {"Go to line\u2026", GO_LINE, "Ctrl+L", true}};
 const Choice RUNS[] = {{"Run", RUN, "Ctrl+R"}, {"Run with some words\u2026", RUN_WITH}, {"What it last showed", SCREEN, "Ctrl+U", true}};
-const Choice COMPILES[] = {{"Check for mistakes", CHECK, "Ctrl+K"}, {"Make a program file", MAKE, "Ctrl+M"}};
+const Choice COMPILES[] = {{"Check for mistakes", CHECK, "Ctrl+K"}, {"Make an app of it", MAKE, "Ctrl+M"}};
 const Choice DEBUG[] = {{"Start, a line at a time", STEP, "Ctrl+T"}, {"Mark this line, to stop at", MARK, "Ctrl+B", true}, {"Take all the marks off", NO_MARKS}};
 const Choice OPTIONS[] = {{"Bigger letters", BIGGER, "+"}, {"Smaller letters", SMALLER, "\u2013"}, {"Caps Lock", CAPS, "Fn+Tab", true}};
 const Choice HELPS[] = {{"Keys", KEYS}, {"What's in the units", UNITS}, {"Get the examples", SAMPLES}, {"About this Pascal", ABOUT}};
@@ -615,10 +617,26 @@ private:
             case MAKE: {
                 auto p = made();
                 if (!p || !keep()) break;
-                const std::string n = (place.name.empty() ? std::string("Untitled") : place.name.substr(0, place.name.rfind('.'))) + MADE_END;
-                if (!card.write(place.folder, n, packed(*p), now().dos)) { say("It couldn't be saved: the card may be full, or have come out", true); break; }
+                const std::string name = place.name.empty() ? std::string("Untitled") : place.name.substr(0, place.name.rfind('.')), n = name + ".APP";
+                app::App a;
+                std::string t;
+                a.files.emplace_back(name + MADE_END, packed(*p));
+                for (auto& f : p->files) { std::string in, x; split(f, in, x); for (const std::string& w : {both(place.folder, in), std::string(FOLDER)}) if (card.read(w, x, t)) { if (!app::file(a, x)) a.files.emplace_back(x, t); break; } }
+                for (size_t f = 1; f < a.files.size(); f++) for (size_t i = 0; (i = a.files[f].second.find("{$", i)) != t.npos;) {          // and its forms
+                    i += 2;
+                    const std::string& from = a.files[f].second;
+                    if ((from[i] | 32) != 'r' || from[i + 1] != ' ') continue;
+                    std::string x = from.substr(i + 2, from.find('}', i) - i - 2), in;
+                    x.erase(0, std::min(x.find_first_not_of(' '), x.size())); while (x.ends_with(' ')) x.pop_back();
+                    if (x.empty()) continue;
+                    if (x.compare(0, 1, "*") == 0) x = a.files[f].first.substr(0, a.files[f].first.rfind('.')) + x.substr(1);
+                    if (!app::file(a, x)) for (const std::string& w : {place.folder, std::string(FOLDER)}) if (card.read(w, x, in)) { a.files.emplace_back(x, in); break; }
+                }
+                if (card.read(place.folder, name + ".ICN", t)) a.hasIcon = app::icon(t, a.icon);
+                card.makeFolder("APPS", now().dos);
+                if (!card.write("APPS", n, app::pack(a), now().dos)) { say("It couldn't be saved: the card may be full, or have come out", true); break; }
                 head();
-                say(n + " is on the card. My programs can start it");
+                say(n + " is in APPS on the card. My programs can start it");
                 break;
             }
             case BIGGER: if (code.size < 3) { code.size++; code.again(); } break;
@@ -812,14 +830,23 @@ int pascalHere(Fat& card, const char* run, bool studio) {
     pascal::Program p;
     int then = 0;
     if (!card.read(folder, name, s)) { ask("It can't be read", "The card may have come out, or the file's too big.", "OK"); return 0; }
-    if (lower(name).ends_with(".pas")) {
+    // An app has it made already, and if this Psiren's compiler isn't the one that made it, what it was made from.
+    app::App a;
+    if (app::isApp(name)) {
+        if (!app::unpack(s, a) || a.language != 'P') { ask("It can't be run", "The file's damaged, or needs a newer Psiren.", "OK"); return 0; }
+        folder = FOLDER; name = a.files[0].first; s = std::move(a.files[0].second); a.files.erase(a.files.begin());
+        card.makeFolder(FOLDER, now().dos);              // (where what it keeps will go)
+        if (!unpack(s, p)) for (auto& f : a.files) if (lower(f.first).ends_with(".pas")) { name = f.first; s = f.second; break; }
+    }
+    if (!p.code.empty()) {}
+    else if (lower(name).ends_with(".pas")) {
         pascal::Mistake m;
-        Source from{&card, folder, "", nullptr};
+        Source from{&card, folder, "", nullptr, a.files.empty() ? nullptr : &a};
         fill(0, 0, W, H, 0);
         ui::text((W - width("Compiling\u2026", BOLD)) / 2, 106, "Compiling\u2026", BOLD);
         if (!make(name, narrowed(widened(s), false), p, m, from)) { ask("There's a mistake in it", m.file + ", line " + std::to_string(m.line) + ": " + m.why, "OK"); return 0; }
     } else if (!unpack(s, p)) { ask("It can't be run", "It was made by another version of Psiren. Open it in Pascal and make it again.", "OK"); return 0; }
-    s = std::string();
+    s = std::string(); a = {};
     forStudio = studio;
     go(card, p, run, "", folder, then);
     return then;

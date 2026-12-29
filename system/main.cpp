@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 // The home screen on a bare Psion Series 5mx: the time, and what there is to use.
+#include "apps.h"
 #include "alarms.h"
 #include "../pc/extras.h"
 #include "bbc.h"
@@ -396,6 +397,16 @@ int basic(const char* run, bool studio = false) {                             //
     return then;
 }
 
+// An app, or a program of either's own: which it is, is in the file.
+int app_(const char* path, bool studio = false) {
+    const std::string p = path;
+    const size_t cut = p.rfind('/');
+    std::string d;
+    app::App a;
+    if (app::isApp(p) ? card.read(cut == p.npos ? "" : p.substr(0, cut), p.substr(cut + 1), d, app::BEFORE) && app::head(d, a) && a.language == 'B' : !p.compare(0, 6, "BASIC/")) return basic(path, studio);
+    return pascalHere(card, path, studio);
+}
+
 void open(int n) {
     for (;;) {
         if (n < ALL) chosen = n;
@@ -415,7 +426,7 @@ void open(int n) {
             case PC: extras(); dos(own(), card); findCard(); break;
             case MINE:
                 for (Shortcut s; then = 0, chooseProgram(own(), card, s, then);) {
-                    if (s.kind == Shortcut::BASIC) then = basic(s.path.c_str()); else if (s.kind == Shortcut::PASCAL) then = pascalHere(card, s.path.c_str()); else if (s.kind == Shortcut::MICRO) then = micro(card, s.path.c_str()); else if (s.kind == Shortcut::STORY) then = tales(card, s.path.c_str()); else { extras(); dos(own(), card, s.path.c_str()); findCard(); then = 0; if (!card.ready()) break; }
+                    if (s.kind == Shortcut::APP) then = app_(s.path.c_str()); else if (s.kind == Shortcut::BASIC) then = basic(s.path.c_str()); else if (s.kind == Shortcut::PASCAL) then = pascalHere(card, s.path.c_str()); else if (s.kind == Shortcut::MICRO) then = micro(card, s.path.c_str()); else if (s.kind == Shortcut::STORY) then = tales(card, s.path.c_str()); else { extras(); dos(own(), card, s.path.c_str()); findCard(); then = 0; if (!card.ready()) break; }
                     settle();
                     if (then && then != GO_HOME) break;
                 }
@@ -442,7 +453,7 @@ void open(int n) {
                     const Shortcut s = toStart;
                     toStart = {};
                     settle();
-                    then = s.kind == Shortcut::BASIC ? basic(s.path.c_str()) : pascalHere(card, s.path.c_str());
+                    then = s.kind == Shortcut::APP ? app_(s.path.c_str()) : s.kind == Shortcut::BASIC ? basic(s.path.c_str()) : pascalHere(card, s.path.c_str());
                     settle();
                     if (then && then != GO_HOME) break;
                 }
@@ -466,7 +477,7 @@ void studio() {
     if (!card.ready() || !card.read("", "STUDIO.RUN", s, 200) || s.empty()) return;
     card.remove("", "STUDIO.RUN");
     card.remove("", "STUDIO.OUT");
-    const int then = s.compare(0, 6, "BASIC/") ? pascalHere(card, s.c_str(), true) : basic(s.c_str(), true);
+    const int then = app_(s.c_str(), true);
     settle();
     if (const int n = int(std::find(GOES, GOES + PLACES, then) - GOES); then && n < PLACES) open(n); else { findCard(); draw(); }
 }

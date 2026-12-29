@@ -15,7 +15,7 @@
 <header>
   <a class="home" href="index.html" aria-label="Psiren's home page"><img src="icon.svg" alt="" width="28" height="28"></a>
   <h1>Studio</h1>
-  <button id="project" aria-haspopup="dialog"><span id="called"></span> <i aria-hidden="true">&#9662;</i></button>
+  <button id="project" aria-haspopup="dialog"><span id="badge"></span><span id="called"></span> <i aria-hidden="true">&#9662;</i></button>
   <div class="views" role="tablist" aria-label="What to look at">
     <button role="tab" data-to="form">Form</button><button role="tab" data-to="code">Code</button><button role="tab" data-to="psion">Psion</button>
   </div>
@@ -53,7 +53,7 @@
 </aside>
 <p id="hint" role="status"></p>
 <dialog id="ask"></dialog>
-<input id="pick" type="file" multiple accept=".pas,.bas,.frm,.inc,.zip,.txt" hidden>
+<input id="pick" type="file" multiple accept=".pas,.bas,.frm,.inc,.icn,.app,.zip,.txt" hidden>
 <noscript><p>Studio needs JavaScript.</p></noscript>
 <script src="studiocore.js"></script>
 <script src="handbook.js"></script>

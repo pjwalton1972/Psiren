@@ -80,6 +80,8 @@ def program(way):                            # what Psiren Studio does: sends on
         for what in ('shortcut', 'start'):
             try: api(what, x | bad); assert False, bad
             except urllib.error.HTTPError as e: assert e.code == 409
+    if 'APPS' not in [e['name'] for e in api('list?path=', method='GET')]: api('folder', {'path': 'APPS'})
+    put('APPS/Try.APP', 'PSIAPP01'); api('shortcut', {'kind': 'APP', 'name': 'Try', 'path': 'APPS/Try.APP'})
     api('start', x)
     t = time.time()
     while api('state?seen=-1', method='GET')['connected']: assert time.time() - t < 20, 'it went to start it'

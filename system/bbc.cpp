@@ -8,6 +8,7 @@
 #include "forms.h"
 #include "hardware.h"
 #include "kit.h"
+#include "apps.h"
 #include "pascal/kept.h"
 #include "basic/examples.h"
 #include "basic/tokens.h"
@@ -53,6 +54,7 @@ struct Wrong { uint32_t number = 0; const char* why = nullptr; };
 class Machine {
 public:
     std::string guest;                               // the program that it was started to run
+    app::App packed;                                 // and if that's an app, everything that's in it
     bool studio = false;                             // Psiren Studio's waiting to hear how it goes
     explicit Machine(Fat& f) : card(f) {}
     static Machine* self;
@@ -145,7 +147,12 @@ private:
         memset(hw::screen, 0, size_t(hw::LINE * hw::HEIGHT));
         if (std::vector<Fat::Entry> l; card.ready() && !card.list(FOLDER, l)) { card.makeFolder(FOLDER, now().dos); examples(); }
         std::string s;
-        if (!guest.empty()) type("CHAIN \"" + guest + "\"\r");
+        if (app::isApp(guest)) {
+            const size_t cut = guest.rfind('/');
+            if (!card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), s, Fat::BIGGEST) || !app::unpack(s, packed)) { packed = {}; ask("It can't be run", "The file's damaged, or needs a newer Psiren.", "OK"); }
+            else type("CHAIN \"" + thin(packed.files[0].first) + "\"\r");
+        }
+        else if (!guest.empty()) type("CHAIN \"" + guest + "\"\r");
         else if (card.ready() && card.read(FOLDER, LAST, s) && s.size() > 2) { type("LOAD \"" + std::string(LAST) + "\"\r"); starting = true; mute(true); }
         settle();
         return true;
@@ -197,7 +204,7 @@ private:
         const std::string s(reinterpret_cast<const char*>(at), n);
         std::string was;
         // One that was only run from the home screen doesn't take the place of the one that was being written.
-        if (!guest.empty()) { const size_t cut = guest.rfind('/'); if (n <= 2 || lower(guest).ends_with(".txt") || (card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), was, 2) && !basic::made(was)) || (card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), was) && was == s)) return; }
+        if (!guest.empty()) { const size_t cut = guest.rfind('/'); if (n <= 2 || app::isApp(guest) || lower(guest).ends_with(".txt") || (card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), was, 2) && !basic::made(was)) || (card.read(cut == guest.npos ? "" : guest.substr(0, cut), guest.substr(cut + 1), was) && was == s)) return; }
         if (n <= 2) { if (card.read(FOLDER, LAST, was)) card.remove(FOLDER, LAST); return; }
         if (card.read(FOLDER, LAST, was) && was == s) return;
         card.write(FOLDER, LAST, s, now().dos);
@@ -532,12 +539,51 @@ private:
 
 #include "basic/forms.inc"
 
-    enum { SAMPLES = 0x12FFFF, RUN_IT = 0x130000, STOP_IT, EDIT_IT, OPEN_IT, SAVE_IT, NEW_IT, TURN, LOCK, BIG, SMALL_ };
+    // The program that's here, with its forms and libraries, as one file.
+    void makeApp() {
+        uint32_t at;
+        const uint32_t n = program(at);
+        if (n <= 2) { ask("There's no program", "Open one first, or write one.", "OK"); return; }
+        std::string name = place.name == LAST ? "" : place.name.substr(0, place.name.rfind('.'));
+        if (name.empty()) {                              // what it calls itself: REM > Tea
+            const std::string l = basic::listing(std::string(reinterpret_cast<const char*>(at), n)).substr(0, 60);
+            const size_t r = l.find("REM"), g = l.find('>');
+            if (r != l.npos && g != l.npos && g < l.find('\n')) { name = trimmed(l.substr(g + 1, l.find('\n') - g - 1)); if (const size_t d = name.rfind('.'); d != name.npos) name.erase(d); }
+        }
+        if (!askWords("Make an app of it", "What to call it", name) || trimmed(name).empty()) return;
+        name = trimmed(name);
+        for (char& c : name) if (uint8_t(c) < 32 || strchr("/\\:*?\"<>|", c)) c = '_';
+        app::App a;
+        a.language = 'B';
+        a.files.emplace_back(name + ".bas", std::string(reinterpret_cast<const char*>(at), n));
+        std::string folder, nm, d;
+        uint32_t sz = 0; bool isFolder = false;
+        for (size_t f = 0; f < a.files.size(); f++) {
+            if (lower(a.files[f].first).ends_with(".frm")) continue;
+            const std::string s = basic::listing(a.files[f].second);
+            for (const char* w : {"PROCform(\"", "LIBRARY \"", "LIBRARY\""}) for (size_t i = 0; (i = s.find(w, i)) != s.npos;) {
+                i += strlen(w);
+                std::string x = wideName(s.substr(i, s.find('"', i) - i));
+                const bool form = w[0] == 'P';
+                if (!form && lower(x) == "forms") continue;
+                if (form && !lower(x).ends_with(".frm")) x += ".frm";
+                if (app::file(a, x, ".bas")) continue;
+                if (!find(x, folder, nm, sz, isFolder) || isFolder || !card.read(folder, nm, d, Fat::BIGGEST)) { ask("Something's missing", "It needs " + x + ", which isn't on the card.", "OK"); return; }
+                a.files.emplace_back(form ? x : lower(x).ends_with(".bas") ? x : x + ".bas", form ? d : basic::program(d));
+            }
+        }
+        if (find(name + ".icn", folder, nm, sz, isFolder) && !isFolder && card.read(folder, nm, d)) a.hasIcon = app::icon(d, a.icon);
+        card.makeFolder("APPS", now().dos);
+        if (!card.write("APPS", name + ".APP", app::pack(a), now().dos)) ask("It couldn't be made", "The card may be full, or have come out.", "OK");
+        else ask("It's made", name + ".APP is in APPS on the card. My programs can start it, from its menu.", "OK");
+    }
+
+    enum { APP_IT = 0x12FFFE, SAMPLES, RUN_IT = 0x130000, STOP_IT, EDIT_IT, OPEN_IT, SAVE_IT, NEW_IT, TURN, LOCK, BIG, SMALL_ };
     void menuHere() {
         std::vector<Item> I;
         const bool still = atPrompt && !muted;
         draw();
-        if (still) { I = {{"Run it", RUN_IT}, {"Edit it", EDIT_IT}, {"Open a program\u2026", OPEN_IT}, {"Save it\u2026", SAVE_IT}, {"Start a new one", NEW_IT}, {"Get the examples", SAMPLES}}; } else I = {{"Stop (Escape)", STOP_IT}};
+        if (still) { I = {{"Run it", RUN_IT}, {"Edit it", EDIT_IT}, {"Open a program\u2026", OPEN_IT}, {"Save it\u2026", SAVE_IT}, {"Start a new one", NEW_IT}, {"Make an app of it\u2026", APP_IT}, {"Get the examples", SAMPLES}}; } else I = {{"Stop (Escape)", STOP_IT}};
         I.push_back({"Copy the screen's words", 'c', true});
         I.push_back({vdu.light() ? "White on black" : "Black on white", TURN});
         if (still) I.push_back(vdu.columns() > 40 ? Item{"Bigger letters", BIG} : Item{"Smaller letters", SMALL_});
@@ -548,6 +594,7 @@ private:
         switch (e.key) {
             case RUN_IT: type("RUN\r"); break;
             case SAMPLES: ask("The examples", examples() ? "Tea and Dice are in BASIC now. Open one, and run it." : "They're all there already: Tea and Dice, in BASIC.", "OK"); break;
+            case APP_IT: makeApp(); break;
             case STOP_IT: escape(); break;
             case EDIT_IT: type("EDIT\r"); break;
             case BIG: type("MODE 49\r"); break;
@@ -636,13 +683,23 @@ private:
         const bool ours = n == "@E";
         if (library && (what == 5 || what == 255)) {  // LIBRARY's, which can be plain text, or ours
             if (what == 255 && !wanted.empty()) std::swap(d, wanted);          // it asked how big it is first
-            else if (!this->ours(n, d)) { others = true; if (find(n, folder, nm, sz, isFolder) && !isFolder && card.read(folder, nm, d, Fat::BIGGEST)) d = basic::program(d); }
+            else if (this->ours(n, d)) {}
+            else if (const std::string* p = app::file(packed, n, ".bas")) { others = true; d = basic::program(*p); }
+            else { others = true; if (find(n, folder, nm, sz, isFolder) && !isFolder && card.read(folder, nm, d, Fat::BIGGEST)) d = basic::program(d); }
             if (d.empty()) { library = false; if (what == 5) { g.r[0] = 0; return; } fail(0xD6, "File not found"); return; }
             g.r[0] = 1; g.r[4] = uint32_t(d.size());
             if (what == 5) { std::swap(d, wanted); return; }
             library = false;
             if (!good(g.r[2]) || !good(g.r[2] + uint32_t(d.size()))) { fail(0, "No room"); return; }
             memcpy(reinterpret_cast<void*>(g.r[2]), d.data(), d.size());
+            return;
+        }
+        // What's in an app is there before anything on the card.
+        if (const std::string* p = what == 5 || what == 255 ? app::file(packed, n, ".bas") : nullptr) {
+            g.r[0] = 1; g.r[4] = uint32_t(p->size());
+            if (what == 255 && (!good(g.r[2]) || !good(g.r[2] + uint32_t(p->size())))) { fail(0, "No room"); return; }
+            if (what == 255) memcpy(reinterpret_cast<void*>(g.r[2]), p->data(), p->size());
+            g.r[2] = 0xFFF00000 | kind(n, *p) << 8; g.r[3] = 0; g.r[5] = 3;
             return;
         }
         const bool there = ours ? haveEdited : (what == 5 || what == 6 || what == 255 || what == 12 || what == 14 || what == 16 || what == 17 || what == 13 || what == 15 || what <= 4 || what == 18) && find(n, folder, nm, sz, isFolder);

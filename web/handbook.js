@@ -47,11 +47,25 @@ If you change something's name in Studio, the code is changed to match.
 
 = Getting it on to a Psion | send link transfer card kpp shortcut
 *Send* puts the app on the Psion, adds it to *Programs* there, and starts it if you like. It's done by Psiren Link, on a computer or an Android phone, which has Studio in it too. On the website, Send says how to get there.
-By hand: choose *Projects* and *Get the finished program*.
+By hand: choose *Projects* and *Get the finished app*, which gives one file. Put it in the APPS folder on the Psion's card, and add it to *Programs* with the Menu key there.
+It needs Psiren 0.2.19 or newer on the Psion.
+
+= Giving an app to someone | share app file finished copy friend source
+*Projects, Get the finished app* puts everything in one .APP file: the program, its forms, its libraries or units, and its icon. That's all that anyone needs.
+On a Psion, it goes in the APPS folder on the card. In Studio, *Open* in Projects has it apart again, to look at or change.
+What it was written as is inside it, so anyone who has the app can read it. That's also how it goes on working if a newer Psiren needs it made again.
+What the app keeps on the card isn't in the file, so each person has their own.
 [pascal]
-It's one .KPP file with the form inside it. Put it in the PASCAL folder on the Psion's card, and add it to *Programs* with the Menu key there.
+The Psion can make one too: *Compile, Make an app of it*, in Pascal there.
 [basic]
-It's a zip. Put what's in it in the BASIC folder on the Psion's card, and add the program to *Programs* with the Menu key there.
+The Psion can make one too: *Make an app of it*, from the Menu key in BASIC there.
+[all]
+
+= An icon for your app | picture draw dots logo programs
+Choose *Projects* and *Draw an icon for it*. It's 24 dots each way, in the Psion's four shades, and it's shown beside the app's name in *Programs* on the Psion.
+Draw with the mouse, the pen or a finger. *Fill* does everything of one shade that's joined together. *Use a picture* makes one from a photo or a drawing: something bold and simple works best.
+From the keyboard, the arrow keys move and Space fills in a dot.
+An app without an icon has the first letter of its name instead.
 
 = When something's wrong | mistake error debug stop line
 [pascal]

@@ -150,6 +150,19 @@ set_tests_properties(basicforms PROPERTIES PASS_REGULAR_EXPRESSION "10  BASIC/L.
 # Programs from plain text and back, as BASIC does it.
 add_executable(tokens tests/tokens.cpp)
 add_test(NAME tokens COMMAND tokens ${BASICTEST})
+# Apps in one file. BASIC's does what it did above, with everything out of the app, and Pascal's is made again and stops at line 8.
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/packed_/1 ${CMAKE_BINARY_DIR}/packed_/2)
+add_executable(packed tests/packed.cpp)
+add_test(NAME packed COMMAND packed ${BASICTEST} ${CMAKE_BINARY_DIR}/packed_)
+set_tests_properties(packed PROPERTIES FIXTURES_SETUP packed)
+foreach(n 1 2)
+    add_test(NAME makepacked${n} COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 packed${n}.img packed_/${n}/STUDIO.RUN APPS=packed_/FORMTEST.APP APPS=packed_/LATE.APP)
+    set_tests_properties(makepacked${n} PROPERTIES FIXTURES_REQUIRED packed FIXTURES_SETUP packedcard${n})
+endforeach()
+add_test(NAME packedbasic COMMAND psion - image packed1.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 250 type "4\n" run 100 key 0x11 type "5\n" run 60 key 0x11 type "8\n" run 100 files)
+set_tests_properties(packedbasic PROPERTIES PASS_REGULAR_EXPRESSION "10  BASIC/L.TXT.*26  STUDIO.OUT|26  STUDIO.OUT.*10  BASIC/L.TXT" FIXTURES_REQUIRED packedcard1)
+add_test(NAME packedpascal COMMAND psion - image packed2.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 250 files)
+set_tests_properties(packedpascal PROPERTIES PASS_REGULAR_EXPRESSION "[3-9][0-9]  STUDIO.OUT" FIXTURES_REQUIRED packedcard2)
 # Studio's handbook: its Pascal is compiled, and its BASIC's run, all in one program that says if anything went wrong.
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/handbook_)
 add_executable(handbook tests/handbook.cpp system/pascal/compiler.cpp)

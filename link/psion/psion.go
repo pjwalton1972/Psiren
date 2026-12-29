@@ -362,7 +362,7 @@ func (p *Psion) one(kind byte, s string) error {
 func (p *Psion) MakeFolder(f string) error    { return p.one('M', f) }
 func (p *Psion) Rename(from, to string) error { return p.one('R', from+"\n"+to) }
 
-// Shortcut puts a program on the Psion's Programs page, unless it's there already. kind is PASCAL, BASIC, DOS, MICRO or STORY.
+// Shortcut puts a program on the Psion's Programs page, unless it's there already. kind is APP, PASCAL, BASIC, DOS, MICRO or STORY.
 func (p *Psion) Shortcut(kind, name, file string) error {
 	return p.one('S', kind+"\t"+name+"\t"+file)
 }

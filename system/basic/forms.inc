@@ -159,7 +159,8 @@ LOCAL @%
         static char no[200];
         auto fault = [&](const std::string& s) { snprintf(no, sizeof no, "%s", thin(s).c_str()); fail(0xD6, no); };
         if (!lower(n).ends_with(".frm")) n += ".frm";
-        if (!find(n, folder, nm, sz, isFolder) || isFolder || !card.read(folder, nm, d)) { fault("The form isn't there: " + n); return; }
+        if (const std::string* p = app::file(packed, n)) { d = *p; nm = n; }
+        else if (!find(n, folder, nm, sz, isFolder) || isFolder || !card.read(folder, nm, d)) { fault("The form isn't there: " + n); return; }
         d = kept::widened(d);
         if (!forms) { forms = std::make_unique<kit::Kit>(); forming(); }
         if (!drawn) { drawn = std::make_unique<uint8_t[]>(size_t(hw::LINE * hw::HEIGHT)); vdu.show(drawn.get(), true); }
