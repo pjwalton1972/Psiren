@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 #include "programs.h"
 #include "apps.h"
+#include "games.h"
 #include "opl/draw.h"
 #include "forms.h"
 #include <algorithm>
@@ -95,8 +96,10 @@ bool addShortcut(Fat& own, const Shortcut& s) {
 }
 
 bool chooseProgram(Fat& own, Fat& files, Shortcut& s, int& go) {
-    enum { RUN = 1, DOS, BASIC, PASCAL, MICRO, STORY, APP, OPL, NAME, EARLIER, LATER, GONE };
+    enum { RUN = 1, DOS, BASIC, PASCAL, MICRO, STORY, APP, OPL, GAMES, NAME, EARLIER, LATER, GONE };
     std::vector<Shortcut> l = shortcuts(own);
+    // The first time, there are some games to begin with.
+    if (std::string s1; l.empty() && !own.read("", LISTED, s1)) { l = games::put(files); put(own, l); }
     int top = 0;
     // The icons of those on this page. One that hasn't its own has the first letter of its name.
     struct Look { int k = -1; bool own = false; uint8_t dots[app::ICON]; } looks[PAGE];
@@ -172,12 +175,13 @@ bool chooseProgram(Fat& own, Fat& files, Shortcut& s, int& go) {
         if (e.kind != Event::KEY || !e.key) continue;
         int k = e.key;
         if (k == DO_MENU || (k == ENTER && l.empty())) {
-            static const Item I[] = {{"Add an app\u2026", APP}, {"Add a DOS program\u2026", DOS}, {"Add a BASIC program\u2026", BASIC}, {"Add a Pascal program\u2026", PASCAL}, {"Add a BBC disc\u2026", MICRO}, {"Add an OPL program\u2026", OPL}, {"Add an adventure\u2026", STORY}, {"Run it", RUN}, {"Change its name\u2026", NAME}, {"Move it up", EARLIER}, {"Move it down", LATER}, {"Take it off the list", GONE}};
-            k = menu(I, l.empty() ? 7 : 12).key;
+            static const Item I[] = {{"Add an app\u2026", APP}, {"Add a DOS program\u2026", DOS}, {"Add a BASIC program\u2026", BASIC}, {"Add a Pascal program\u2026", PASCAL}, {"Add a BBC disc\u2026", MICRO}, {"Add an OPL program\u2026", OPL}, {"Add an adventure\u2026", STORY}, {"Get the games", GAMES}, {"Run it", RUN}, {"Change its name\u2026", NAME}, {"Move it up", EARLIER}, {"Move it down", LATER}, {"Take it off the list", GONE}};
+            k = menu(I, l.empty() ? 8 : 13).key;
             bool changed = false;
             switch (k) {
                 case RUN: if (run()) return true; continue;
                 case DOS: case BASIC: case PASCAL: case MICRO: case STORY: case APP: case OPL: { Shortcut x; if (l.size() < MOST && look(files, Shortcut::Kind(k - DOS), x)) { l.push_back(x); chosen = int(l.size()) - 1; changed = true; } break; }
+                case GAMES: for (const Shortcut& g : games::put(files)) { bool there = false; for (const Shortcut& x : l) there |= x.kind == g.kind && big(x.path) == big(g.path); if (!there && l.size() < MOST) { l.push_back(g); chosen = int(l.size()) - 1; } } changed = true; break;
                 case NAME: changed = askWords("My programs", "What to call it", l[size_t(chosen)].name); break;
                 case EARLIER: case LATER: { const int to = chosen + (k == LATER ? 1 : -1); if (to >= 0 && to < n) { std::swap(l[size_t(chosen)], l[size_t(to)]); chosen = to; changed = true; } break; }
                 case GONE: l.erase(l.begin() + chosen); changed = true; break;

@@ -13,6 +13,7 @@
 #include "pascal/letters.h"
 #include "pascal/kept.h"
 #include "apps.h"
+#include "games.h"
 #include "pascal/examples.h"
 #include "pascal/runtime.h"
 #include <algorithm>
@@ -643,7 +644,7 @@ private:
             case SMALLER: if (code.size) { code.size--; code.again(); } break;
             case CAPS: caps = !caps; say(caps ? "Caps Lock is on" : "Caps Lock is off"); break;
             case KEYS: case UNITS: case ABOUT: help(d); draw(); break;
-            case SAMPLES: { int n = 0; for (auto& e : EXAMPLES) { std::string t; if (!card.read(FOLDER, e.name, t) && card.write(FOLDER, e.name, narrowed(e.text, true), now().dos)) n++; } say(n ? "They're in PASCAL now: Shopping and Bill have forms" : "They're all there already, in PASCAL"); break; }
+            case SAMPLES: { int n = 0; for (auto& e : EXAMPLES) { std::string t; if (!card.read(FOLDER, e.name, t) && card.write(FOLDER, e.name, narrowed(e.text, true), now().dos)) n++; } n += games::sources(card, FOLDER); say(n ? "They're in PASCAL now: Shopping and Bill have forms, and there are games" : "They're all there already, in PASCAL"); break; }
         }
         return true;
     }
@@ -836,7 +837,7 @@ int pascalHere(Fat& card, const char* run, bool studio) {
         if (!app::unpack(s, a) || a.language != 'P') { ask("It can't be run", "The file's damaged, or needs a newer Psiren.", "OK"); return 0; }
         folder = FOLDER; name = a.files[0].first; s = std::move(a.files[0].second); a.files.erase(a.files.begin());
         card.makeFolder(FOLDER, now().dos);              // (where what it keeps will go)
-        if (!unpack(s, p)) for (auto& f : a.files) if (lower(f.first).ends_with(".pas")) { name = f.first; s = f.second; break; }
+        if (!unpack(s, p) && !lower(name).ends_with(".pas")) for (auto& f : a.files) if (lower(f.first).ends_with(".pas")) { name = f.first; s = f.second; break; }
     }
     if (!p.code.empty()) {}
     else if (lower(name).ends_with(".pas")) {
@@ -845,6 +846,12 @@ int pascalHere(Fat& card, const char* run, bool studio) {
         fill(0, 0, W, H, 0);
         ui::text((W - width("Compiling\u2026", BOLD)) / 2, 106, "Compiling\u2026", BOLD);
         if (!make(name, narrowed(widened(s), false), p, m, from)) { ask("There's a mistake in it", m.file + ", line " + std::to_string(m.line) + ": " + m.why, "OK"); return 0; }
+        if (app::isApp(run)) {                           // and next time it won't have to
+            const std::string made = name.substr(0, name.rfind('.')) + MADE_END;
+            if (!app::file(a, name)) a.files.insert(a.files.begin(), {name, s});
+            a.files.insert(a.files.begin(), {made, packed(p)});
+            std::string in, n; split(run, in, n); card.write(in, n, app::pack(a), now().dos);
+        }
     } else if (!unpack(s, p)) { ask("It can't be run", "It was made by another version of Psiren. Open it in Pascal and make it again.", "OK"); return 0; }
     s = std::string(); a = {};
     forStudio = studio;

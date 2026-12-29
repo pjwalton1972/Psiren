@@ -220,6 +220,16 @@ Everything on the form is a number, with its own name and a `%`, and `OnClick=Gr
 
 A name can't begin with one of BASIC's words in capitals, such as `ENDButton`. A mistake while it's running shows its line, and leaves you at BASIC's prompt with the program there to put right.
 
+### Patience, FreeCell and Minesweeper
+
+They're on *Programs*, on the home screen's second page, the first time you open it (or *Menu, Get the games*).
+
+* **Patience and FreeCell**: tap a card and it goes where it can, or drag it. *Undo* goes back as far as you like, *Hint* shows something worth doing, and a game is kept as you play, so it's there next time. Patience turns one card at a time or three. FreeCell's deals
+  have the same numbers as everyone else's, so number 1 is number 1. With no pen, a number moves what's at the end of that column, Space turns some more cards over, `W` plays the one that's showing, and `U`, `H` and `N` are the buttons.
+* **Mines** has three sizes. Tap to open a square, and hold the pen on one for a flag. The first tap is always safe.
+
+They're ordinary apps, to show what can be made: Patience and FreeCell are Pascal, and share their cards, and Mines is OPL. *Help, Get the examples*, in either, has the programs to read and change.
+
 ### RetroBeeb Mini
 
 *RetroBeeb Mini* is a BBC Micro: a Model B with 32 KB, BASIC II and Acorn's 1770 disc system, and its ROMs come with Psiren. Its 6502 is written in ARM code. In the emulator, which counts the

@@ -3,6 +3,7 @@
 #include "opl.h"
 #include "alarms.h"
 #include "apps.h"
+#include "games.h"
 #include "code.h"
 #include "fat.h"
 #include "files.h"
@@ -402,7 +403,7 @@ private:
         case BIGGER: if (code.size < 3) { code.size++; code.again(); } break; case SMALLER: if (code.size) { code.size--; code.again(); } break;
         case CAPS: caps = !caps; say(caps ? "Caps Lock is on" : "Caps Lock is off"); break;
         case KEYS: case ABOUT: help(d); draw(); break;
-        case SAMPLES: { int n = 0; for (auto& e : opl::EXAMPLES) { std::string t; if (!card.read(FOLDER, e.name, t) && card.write(FOLDER, e.name, kept(e.text, true), now().dos)) n++; } say(n ? "They're in OPL now: Sketch, Books and Stars" : "They're all there already, in OPL"); break; }
+        case SAMPLES: { int n = 0; for (auto& e : opl::EXAMPLES) { std::string t; if (!card.read(FOLDER, e.name, t) && card.write(FOLDER, e.name, kept(e.text, true), now().dos)) n++; } n += games::sources(card, FOLDER); say(n ? "They're in OPL now: Sketch, Books, Stars and Mines" : "They're all there already, in OPL"); break; }
         }
         return true;
     }
@@ -446,6 +447,10 @@ int oplHere(Fat& card, const char* run, bool studio) {
         opl::About b; opl::Mistake w; Source from{&card, folder, packed ? &a : nullptr}; std::string m;
         if (!opl::compile(opl::psion(name), opl::psion(shown(s)), m, b, w, find, &from)) { ask("There's a mistake in it", opl::utf(w.file) + ", line " + std::to_string(w.line) + ": " + opl::utf(w.why), "OK"); return 0; }
         s = std::move(m);
+        if (packed) {                                    // and next time it won't have to be
+            const std::string made = name.substr(0, name.rfind('.')) + ".opo"; std::string in, n; split(run, in, n);
+            a.files.insert(a.files.begin(), {made, s}); card.write(in, n, app::pack(a), now().dos); name = made; path = folder + "/" + name;
+        }
     }
     forStudio = studio;
     const opl::Ending e = play(card, path, std::move(s), packed ? &a : nullptr, then);

@@ -110,7 +110,9 @@ Link        Joins this to Psiren Link on a Windows, Mac or Linux
             one of their own (Ctrl+U in either)
             It can also back the card up, and bring Psiren up to date
 Programs    Your own shortcuts to DOS, BASIC, Pascal and OPL programs. Menu adds
-            one from the card, then a tap or Enter starts it
+            one from the card, then a tap or Enter starts it. Patience,
+            FreeCell and Minesweeper are there to begin with. Tap a card and
+            it goes where it can, or drag it. Hold the pen down for a flag
 To go back to EPOC: press the reset button.
 
 To update Psiren: join it to Psiren Link, which says when there's a

@@ -1,0 +1,358 @@
+REM Minesweeper. Tap to open, and hold the pen down a moment to put a flag there.
+INCLUDE "Const.oph"
+CONST KFlag% = 10
+CONST KCover% = 11
+CONST KBang% = 12
+CONST KWrong% = 13
+
+PROC Mines:
+  GLOBAL m%(600), open%(600), q%(600)
+  GLOBAL w%, h%, z%, mines%, left%, covered%, over%, began&, flags%, tiles%, cx%, cy%, keys%
+  GLOBAL gone%, near%(8), level%, best&(3)
+  Remembered:
+  RANDOMIZE Now&:
+  gFONT KFontArialNormal13&
+  NewGame:
+  Play:
+  Remember:
+ENDP
+
+REM ---- a game
+
+PROC NewGame:
+  LOCAL i%, y%, x%
+  IF tiles% : gCLOSE tiles% : tiles% = 0 : ENDIF
+  IF level% = 1 : w% = 14 : h% = 9 : z% = 26 : mines% = 15
+  ELSEIF level% = 2 : w% = 25 : h% = 12 : z% = 20 : mines% = 50
+  ELSE w% = 32 : h% = 15 : z% = 16 : mines% = 90
+  ENDIF
+  near%(1) = -w% - 3 : near%(2) = -w% - 2 : near%(3) = -w% - 1 : near%(4) = -1
+  near%(5) = 1 : near%(6) = w% + 1 : near%(7) = w% + 2 : near%(8) = w% + 3
+  i% = 1
+  WHILE i% <= (w% + 2) * (h% + 2) : m%(i%) = 0 : open%(i%) = 1 : i% = i% + 1 : ENDWH
+  y% = 1
+  WHILE y% <= h%
+    x% = 1
+    WHILE x% <= w% : open%(At%:(x%, y%)) = 0 : x% = x% + 1 : ENDWH
+    y% = y% + 1
+  ENDWH
+  left% = mines% : covered% = w% * h% : over% = 0 : began& = 0 : cx% = (w% + 1) / 2 : cy% = (h% + 1) / 2
+  Tiles:
+  gUPDATE OFF : gCLS
+  y% = 0
+  WHILE y% < h%
+    x% = 0
+    WHILE x% < w% : gAT x% * z%, y% * z% : gCOPY tiles%, KCover% * z%, 0, z%, z%, 3 : x% = x% + 1 : ENDWH
+    y% = y% + 1
+  ENDWH
+  Side:
+  gUPDATE ON
+ENDP
+
+PROC At%:(x%, y%)
+  RETURN y% * (w% + 2) + x% + 1
+ENDP
+
+REM The mines go down after the first tap, so that's always safe, and so is what's round it.
+PROC Lay:(first%)
+  LOCAL n%, a%, i%, ok%
+  WHILE n% < mines%
+    a% = At%:(INT(RND * w%) + 1, INT(RND * h%) + 1)
+    ok% = m%(a%) <> 9 AND a% <> first%
+    i% = 1
+    WHILE ok% AND i% <= 8 : IF a% = first% + near%(i%) : ok% = 0 : ENDIF : i% = i% + 1 : ENDWH
+    IF ok%
+      m%(a%) = 9 : n% = n% + 1 : i% = 1
+      WHILE i% <= 8
+        IF m%(a% + near%(i%)) <> 9 : m%(a% + near%(i%)) = m%(a% + near%(i%)) + 1 : ENDIF
+        i% = i% + 1
+      ENDWH
+    ENDIF
+  ENDWH
+  began& = Now&:
+ENDP
+
+PROC Now&:
+  RETURN DATETOSECS(YEAR, MONTH, DAY, HOUR, MINUTE, SECOND)
+ENDP
+
+REM Opens one, and all those beside it if none of them can be a mine, and so on.
+PROC Dig:(a%)
+  LOCAL n%, b%, i%, c%
+  IF open%(a%) : RETURN : ENDIF
+  IF began& = 0 : Lay:(a%) : ENDIF
+  IF m%(a%) = 9 : Lost:(a%) : RETURN : ENDIF
+  n% = 1 : q%(1) = a% : open%(a%) = 1
+  WHILE n%
+    b% = q%(n%) : n% = n% - 1 : covered% = covered% - 1
+    Tile:(b%, m%(b%))
+    IF m%(b%) = 0
+      i% = 1
+      WHILE i% <= 8
+        c% = b% + near%(i%)
+        IF open%(c%) = 0 : open%(c%) = 1 : n% = n% + 1 : q%(n%) = c% : ENDIF
+        i% = i% + 1
+      ENDWH
+    ENDIF
+  ENDWH
+  IF covered% = mines% AND over% = 0 : Won: : ENDIF
+ENDP
+
+REM A tap on a number that has all its flags opens the rest round it.
+PROC Round:(a%)
+  LOCAL i%, n%
+  i% = 1
+  WHILE i% <= 8 : IF open%(a% + near%(i%)) = 2 : n% = n% + 1 : ENDIF : i% = i% + 1 : ENDWH
+  IF n% <> m%(a%) OR n% = 0 : RETURN : ENDIF
+  i% = 1
+  WHILE i% <= 8 AND over% = 0 : Dig:(a% + near%(i%)) : i% = i% + 1 : ENDWH
+ENDP
+
+PROC Flag:(a%)
+  IF open%(a%) = 0 : open%(a%) = 2 : left% = left% - 1 : Tile:(a%, KFlag%)
+  ELSEIF open%(a%) = 2 : open%(a%) = 0 : left% = left% + 1 : Tile:(a%, KCover%)
+  ENDIF
+  Count:
+ENDP
+
+PROC Choose:(x%, y%, flag%)
+  LOCAL a%
+  IF over% : NewGame: : RETURN : ENDIF
+  IF x% < 1 OR y% < 1 OR x% > w% OR y% > h% : RETURN : ENDIF
+  a% = At%:(x%, y%)
+  gUPDATE OFF
+  IF open%(a%) = 1 : Round:(a%)
+  ELSEIF flag% : Flag:(a%)
+  ELSE Dig:(a%)
+  ENDIF
+  gUPDATE ON
+ENDP
+
+PROC Lost:(a%)
+  LOCAL x%, y%, b%
+  over% = 1 : y% = 1
+  WHILE y% <= h%
+    x% = 1
+    WHILE x% <= w%
+      b% = At%:(x%, y%)
+      IF m%(b%) = 9 AND open%(b%) <> 2 : Tile:(b%, 9) : ENDIF
+      IF m%(b%) <> 9 AND open%(b%) = 2 : Tile:(b%, KWrong%) : ENDIF
+      x% = x% + 1
+    ENDWH
+    y% = y% + 1
+  ENDWH
+  Tile:(a%, KBang%)
+  Say:("Bang!", "Tap for", "another")
+ENDP
+
+PROC Won:
+  LOCAL t&, x%, y%, b%
+  t& = MAX(Now&: - began&, 1) : over% = 2 : left% = 0 : y% = 1
+  WHILE y% <= h%
+    x% = 1
+    WHILE x% <= w%
+      b% = At%:(x%, y%)
+      IF m%(b%) = 9 : Tile:(b%, KFlag%) : ENDIF
+      x% = x% + 1
+    ENDWH
+    y% = y% + 1
+  ENDWH
+  Count:
+  IF best&(level%) = 0 OR t& < best&(level%)
+    best&(level%) = t& : Remember: : Say:("All clear!", Took$:(t&), "Your best")
+  ELSE
+    Say:("All clear!", Took$:(t&), "Best " + Took$:(best&(level%)))
+  ENDIF
+ENDP
+
+PROC Took$:(t&)
+  RETURN GEN$(t& / 60, 5) + ":" + RIGHT$("0" + GEN$(t& - t& / 60 * 60, 2), 2)
+ENDP
+
+REM ---- how it looks. Everything that a square can be is drawn once, in a bitmap.
+
+PROC Tiles:
+  LOCAL i%, x%, c%, n%, y%, f&
+  tiles% = gCREATEBIT(z% * 14, z%, 1)
+  f& = KFontArialBold13&
+  IF z% = 26 : f& = KFontArialNormal22& : ELSEIF z% = 20 : f& = KFontArialNormal15& : ENDIF
+  gFONT f& : gSTYLE 1
+  i% = 0 : c% = z% / 2
+  WHILE i% < 14
+    x% = i% * z%
+    IF i% = KFlag% OR i% = KCover% OR i% = KWrong%
+      gCOLOR 170, 170, 170 : gAT x%, 0 : gFILL z%, z%, 0
+      gCOLOR 255, 255, 255 : gAT x%, 0 : gFILL z% - 1, 2, 0 : gAT x%, 0 : gFILL 2, z% - 1, 0
+      gCOLOR 85, 85, 85 : gAT x%, z% - 2 : gFILL z%, 2, 0 : gAT x% + z% - 2, 0 : gFILL 2, z%, 0
+    ELSE
+      gCOLOR 170, 170, 170 : gAT x%, z% - 1 : gFILL z%, 1, 0 : gAT x% + z% - 1, 0 : gFILL 1, z%, 0
+      IF i% = KBang% : gCOLOR 85, 85, 85 : gAT x%, 0 : gFILL z% - 1, z% - 1, 0 : ENDIF
+    ENDIF
+    gCOLOR 0, 0, 0
+    IF i% > 0 AND i% < 9
+      gAT x%, z% / 2 + gTEXTUP%: / 2 : gPRINTB CHR$(48 + i%), z% - 1, 3
+    ELSEIF i% = 9 OR i% = KBang%
+      gAT x% + c% - 1, c% - 1 : gCIRCLE z% / 4, 1
+      gAT x% + c% - 1, 2 : gLINEBY 0, z% - 5 : gAT x% + 2, c% - 1 : gLINEBY z% - 5, 0
+    ELSEIF i% = KFlag% OR i% = KWrong%
+      n% = z% / 5 : y% = -n%
+      gAT x% + c% - n%, 3 : gFILL 2, z% - 8, 0
+      gAT x% + c% - n% - 2, z% - 5 : gFILL n% * 2 + 2, 1, 0
+      WHILE y% <= n%
+        gAT x% + c% - n% + 2, 3 + n% + y% : gFILL (n% + 1 - ABS(y%)) * 2, 1, 0
+        y% = y% + 1
+      ENDWH
+      IF i% = KWrong% : gAT x% + 3, 3 : gLINEBY z% - 7, z% - 7 : gAT x% + z% - 5, 3 : gLINEBY 7 - z%, z% - 7 : ENDIF
+    ENDIF
+    i% = i% + 1
+  ENDWH
+  gUSE 1 : gSTYLE 0
+ENDP
+
+PROC gTEXTUP%:
+  LOCAL i&(48)
+  gINFO32 i&()
+  RETURN i&(5) - i&(3) / 6
+ENDP
+
+PROC Tile:(a%, what%)
+  LOCAL y%
+  y% = (a% - 1) / (w% + 2)
+  gAT (a% - 2 - y% * (w% + 2)) * z%, (y% - 1) * z%
+  gCOPY tiles%, what% * z%, 0, z%, z%, 3
+ENDP
+
+PROC Side:
+  LOCAL i%
+  i% = 1
+  WHILE i% <= 4
+    Press:(i%, i% = 2 AND flags%)
+    i% = i% + 1
+  ENDWH
+  Count:
+ENDP
+
+PROC Press:(i%, down%)
+  LOCAL t$(8)
+  IF i% = 1 : t$ = "New" : ELSEIF i% = 2 : t$ = "Flags" : ELSEIF i% = 3 : t$ = "Menu" : ELSE t$ = "Leave" : ENDIF
+  gFONT KFontArialNormal15&
+  gAT 530, i% * 34 - 30 : gBUTTON t$, 2, 100, 30, down%
+ENDP
+
+PROC Count:
+  gFONT KFontArialNormal15& : gAT 520, 160 : gPRINTB GEN$(left%, 4) + " to find", 120, 3
+ENDP
+
+PROC Say:(a$, b$, c$)
+  gFONT KFontArialBold13& : gAT 520, 186 : gPRINTB a$, 120, 3
+  gFONT KFontArialNormal13& : gAT 520, 206 : gPRINTB b$, 120, 3 : gAT 520, 224 : gPRINTB c$, 120, 3
+ENDP
+
+REM ---- the pen and the keys
+
+PROC Play:
+  LOCAL ev&(16), x%, y%, t&, down%, b%
+  WHILE gone% = 0
+    GETEVENT32 ev&()
+    IF ev&(1) = KEvPtr& AND ev&(3) = 1
+      IF ev&(4) = KEvPtrPenDown&
+        x% = ev&(6) : y% = ev&(7) : t& = ev&(2) : down% = 1
+        IF keys% : Cursor: : keys% = 0 : ENDIF
+        IF x% >= 520
+          down% = 0 : b% = (y% + 30) / 34
+          IF b% >= 1 AND b% <= 4 AND x% >= 530 AND x% < 630 : Button:(b%) : ELSEIF over% : NewGame: : ENDIF
+        ENDIF
+      ELSEIF ev&(4) = KEvPtrPenUp& AND down%
+        down% = 0
+        IF ABS(ev&(6) - x%) + ABS(ev&(7) - y%) < 16
+          Choose:(x% / z% + 1, y% / z% + 1, flags% OR ev&(2) - t& > 350000 OR (ev&(5) AND 6) <> 0)
+        ENDIF
+      ENDIF
+    ELSEIF ev&(1) = KEvCommand&
+      IF LEFT$(GETCMD$, 1) = "X" : gone% = 1 : ENDIF
+    ELSEIF (ev&(1) AND KEvNotKeyMask&) = 0
+      Key:(ev&(1))
+    ENDIF
+  ENDWH
+ENDP
+
+PROC Button:(b%)
+  IF b% = 1 : Press:(1, 1) : NewGame:
+  ELSEIF b% = 2 : flags% = 1 - flags% : Press:(2, flags%)
+  ELSEIF b% = 3 : Options:
+  ELSE gone% = 1
+  ENDIF
+ENDP
+
+REM A square to move about, for when there's no pen.
+PROC Cursor:
+  gAT cx% * z% - z% + 1, cy% * z% - z% + 1 : gINVERT z% - 3, z% - 3
+ENDP
+
+PROC Key:(k&)
+  LOCAL was%, k$(1)
+  IF k& = KKeyMenu32% OR k& = KKeySidebarMenu32% : Options: : RETURN : ENDIF
+  IF k& = KKeyEsc% : gone% = 1 : RETURN : ENDIF
+  was% = keys%
+  IF keys% : Cursor: : keys% = 0 : ENDIF
+  IF k& = KKeyLeftArrow32% : cx% = MAX(cx% - was%, 1) : keys% = 1
+  ELSEIF k& = KKeyRightArrow32% : cx% = MIN(cx% + was%, w%) : keys% = 1
+  ELSEIF k& = KKeyUpArrow32% : cy% = MAX(cy% - was%, 1) : keys% = 1
+  ELSEIF k& = KKeyDownArrow32% : cy% = MIN(cy% + was%, h%) : keys% = 1
+  ELSEIF k& = 32 OR k& = 13 : Choose:(cx%, cy%, 0) : keys% = 1
+  ELSEIF k& > 0 AND k& < 27 : Pick:(k& + 96)
+  ELSEIF k& > 0 AND k& < 256
+    k$ = LOWER$(CHR$(k&))
+    IF k$ = "f" : IF over% = 0 : Choose:(cx%, cy%, 1) : ENDIF : keys% = 1 : ENDIF
+    IF k$ = "n" : NewGame: : ENDIF
+  ENDIF
+  IF keys% : Cursor: : ENDIF
+ENDP
+
+PROC Options:
+  mINIT
+  mCARD "Game", "New", %n, "Best times", -%b, "Leave", %e
+  mCARD "Size", "Small", %1, "Middling", %2, "Large", %3
+  mCARD "Help", "How to play", %h
+  Pick:(MENU)
+ENDP
+
+PROC Pick:(k%)
+  IF k% = %n : NewGame:
+  ELSEIF k% = %e : gone% = 1
+  ELSEIF k% >= %1 AND k% <= %3 : level% = k% - 48 : NewGame:
+  ELSEIF k% = %b
+    dINIT "Best times"
+    dTEXT "Small", Best$:(1) : dTEXT "Middling", Best$:(2) : dTEXT "Large", Best$:(3)
+    dBUTTONS "OK", 13 : DIALOG
+  ELSEIF k% = %h
+    dINIT "How to play"
+    dTEXT "", "Open every square that hasn't a mine. A number is how many are round it."
+    dTEXT "", "Tap to open one. Hold the pen on it, or press Flags first, for a flag."
+    dTEXT "", "Tap a number that has all its flags, and the rest round it open."
+    dTEXT "", "Keys: the arrows, Space to open, F for a flag, and N for another."
+    dBUTTONS "OK", 13 : DIALOG
+  ENDIF
+ENDP
+
+PROC Best$:(i%)
+  IF best&(i%) = 0 : RETURN "None yet" : ENDIF
+  RETURN Took$:(best&(i%))
+ENDP
+
+REM ---- what's kept: which size, and the best times
+
+PROC Remembered:
+  level% = 2
+  IF EXIST("Mines.dat")
+    TRAP OPEN "Mines.dat", A, l%, a&, b&, c&
+    IF ERR = 0 : level% = MAX(1, MIN(3, A.l%)) : best&(1) = A.a& : best&(2) = A.b& : best&(3) = A.c& : CLOSE : ENDIF
+  ENDIF
+ENDP
+
+PROC Remember:
+  TRAP DELETE "Mines.dat"
+  TRAP CREATE "Mines.dat", A, l%, a&, b&, c&
+  IF ERR : RETURN : ENDIF
+  A.l% = level% : A.a& = best&(1) : A.b& = best&(2) : A.c& = best&(3) : APPEND : CLOSE
+ENDP
