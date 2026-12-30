@@ -7,6 +7,7 @@
 #include "document.h"
 #include "fat.h"
 #include "files.h"
+#include "finder.h"
 #include "hardware.h"
 #include "forms.h"
 #include "outlines.h"
@@ -43,13 +44,16 @@ public:
         std::string note;
         spell::load(card);
         for (FilePlace place;;) {
-            const Chosen c = again ? Chosen::FRESH : chooseFile(card, USE, place, go, note);
+            const Opening o = taken();
+            if (!o.name.empty()) place = {o.folder, o.name};
+            const Chosen c = !o.name.empty() ? Chosen::OPEN : again ? Chosen::FRESH : chooseFile(card, USE, place, go, note);
             again = false;
             if (c == Chosen::LEAVE) break;
             file = place;
             if (!open(c == Chosen::FRESH, note)) continue;
             editing = true;
             draw();
+            if (!o.words.empty()) { sought = o.words; same = whole = false; find(true); }
             while (!done) {
                 const Event e = wait();
                 if (e.kind == Event::TICK) tick(); else if (e.kind == Event::KEY) key(e); else if (e.kind != Event::DATA) pen(e);

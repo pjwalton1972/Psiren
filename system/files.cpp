@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 #include "files.h"
 #include "fat.h"
+#include "finder.h"
 #include "psionfile.h"
 #include "ui.h"
 #include <algorithm>
@@ -52,6 +53,7 @@ std::string freshName(Fat& card, const std::string& folder, std::string words, c
 }
 
 Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std::string& note) {
+    if (fromFind && note.empty()) return Chosen::LEAVE;                      // the one that was found is done with
     struct One { FilePlace at; uint32_t when; int kind; std::string name; bool going; };
     std::vector<One> all;
     static int chosen; static const void* of;        // where it was, if it's the same program's

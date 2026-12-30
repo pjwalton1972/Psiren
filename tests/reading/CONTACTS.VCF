@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:Zoë Harbour
+N:Harbour;Zoë;;;
+TEL;TYPE=CELL:07700 900123
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Bill Smith
+N:Smith;Bill;;;
+ORG:Harbour Office
+END:VCARD

@@ -6,13 +6,16 @@
 #include "alarms.h"
 #include "../pc/extras.h"
 #include "bbc.h"
+#include "books.h"
 #include "buttons.h"
+#include "cards.h"
 #include "contacts.h"
 #include "diary.h"
 #include "disks.h"
 #include "dos.h"
 #include "drives5mx.h"
 #include "fat.h"
+#include "finder.h"
 #include "hardware.h"
 #include "linked.h"
 #include "mail.h"
@@ -59,12 +62,12 @@ using namespace ui;
 Fat card, pocketPart;                            // the part for files, and Psiren's own if it has one
 Fat& own() { return pocketPart.ready() ? pocketPart : card; }
 DiaryFile dates(card);
-enum { NOTES, DIARY, PEOPLE, MAIL, WORDS, SHEET, WEB, TERM, SUMS, BASIC, PASCAL, PC, MINE, MICRO, STORY, OPL, SPECTRUM, PDF, ITEMS, SET_UP = ITEMS, LINK, ALL, CLOCK_PAGE = ALL, PEN_PAGE, SERVER_PAGE, BUTTONS, SPACE_PAGE, PLACES };
-const char* const NAMES[ALL] = {"Notes", "Diary", "Contacts", "Email", "Words", "Sheet", "Web", "Terminal", "Calculator", "BBC BASIC", "Pascal", "DOS", "Programs", "RetroBeeb Mini", "Adventures", "OPL", "Spectrum", "PDFs", "Set up", "Link"};
-constexpr int GOES[PLACES] = {GO_NOTES, GO_DIARY, GO_CONTACTS, GO_MAIL, GO_WORDS, GO_SHEET, GO_WEB, GO_TERM, GO_SUMS, GO_BASIC, GO_PASCAL, GO_DOS, GO_PROGRAMS, GO_MICRO, GO_STORY, GO_OPL, GO_SPECTRUM, GO_PDF, -1, GO_LINK, GO_CLOCK, -1, -1, GO_BUTTONS, -1};
-constexpr int SIDE = 184, COLUMNS = 3, ROWS = 3, PAGE = COLUMNS * ROWS, ROW = 70, FIRST = 2, STRIP = FIRST + ROWS * ROW + 1, ACROSS = (W - SIDE - 6) / COLUMNS;
+enum { NOTES, DIARY, PEOPLE, MAIL, WORDS, SHEET, WEB, TERM, SUMS, BOOKS, PDF, INDEX, FIND, MINE, PC, BASIC, PASCAL, OPL, MICRO, SPECTRUM, STORY, ITEMS, SET_UP = ITEMS, LINK, ALL, CLOCK_PAGE = ALL, PEN_PAGE, SERVER_PAGE, BUTTONS, SPACE_PAGE, PLACES };
+const char* const NAMES[ALL] = {"Notes", "Diary", "Contacts", "Email", "Words", "Sheet", "Web", "Terminal", "Calculator", "Books", "PDFs", "Cards", "Find", "Programs", "DOS", "BBC BASIC", "Pascal", "OPL", "RetroBeeb Mini", "Spectrum", "Adventures", "Set up", "Link"};
+constexpr int GOES[PLACES] = {GO_NOTES, GO_DIARY, GO_CONTACTS, GO_MAIL, GO_WORDS, GO_SHEET, GO_WEB, GO_TERM, GO_SUMS, GO_BOOKS, GO_PDF, GO_CARDS, GO_FIND, GO_PROGRAMS, GO_DOS, GO_BASIC, GO_PASCAL, GO_OPL, GO_MICRO, GO_SPECTRUM, GO_STORY, -1, GO_LINK, GO_CLOCK, -1, -1, GO_BUTTONS, -1};
+constexpr int SIDE = 184, COLUMNS = 3, ROWS = 3, PAGE = COLUMNS * ROWS, ROW = 70, FIRST = 2, SHEETS_ = (ITEMS + PAGE - 1) / PAGE, STRIP = FIRST + ROWS * ROW + 1, ACROSS = (W - SIDE - 6) / COLUMNS;
 constexpr int FIRST_YEAR = 2026, LAST_YEAR = 2079;
-int chosen = 0, page = 0;                            // of the home screen's two: everyday things, and then programming and programs
+int chosen = 0, page = 0;                            // of the home screen's: everyday things, then reading, finding and programming, and then old computers
 char freeText[48] = "";
 std::string itsDos;                                  // what DOS starts from, if it isn't FreeDOS
 
@@ -79,7 +82,7 @@ bool sector(uint32_t n, uint8_t* p, bool write) {
 void put32(std::string& s, int32_t v) { for (int i = 0; i < 4; i++) s += char(uint32_t(v) >> i * 8); }
 int32_t get32(const std::string& s, size_t at) { uint32_t v = 0; for (size_t i = 0; i < 4; i++) v |= uint32_t(uint8_t(s[at + i])) << i * 8; return int32_t(v); }
 
-constexpr char MARK[4] = {'K', 'P', 'S', 'D'};
+constexpr char MARK[4] = {'K', 'P', 'S', 'E'};
 bool wasThere = false;
 void findCard() {
     wasThere = hw::cardThere();
@@ -106,7 +109,7 @@ void findCard() {
         int more_ = 3, later = GO_OPL - GO_HOME;
         if (const int m = uint8_t(s[sizeof MARK]); s[3] == 'C' && (m == later + 1 || m == later + 2)) { more_ -= m - later; later = m; }
         const bool older = s[3] == '1';              // from before there was the web, which had nothing on Infrared
-        for (int i = 0; i < ICONS; i++) { uint8_t v = uint8_t(s[sizeof MARK + size_t(i)]); if (older && v != 255 && v >= GO_WEB - GO_HOME) v++; if (older && v == 255 && i == 2) v = GO_WEB - GO_HOME; if (s[3] < '3' && v != 255 && v >= GO_TERM - GO_HOME) v++; if (s[3] < '4' && v != 255 && v >= GO_WORDS - GO_HOME) v += 2; if (s[3] < '4' && i == 6 && v == GO_NOTES - GO_HOME) v = GO_WORDS - GO_HOME; if (s[3] < '5' && i == 7 && v == 255) v = GO_SHEET - GO_HOME; if (s[3] < '6' && v != 255 && v >= GO_MAIL - GO_HOME) v++; if (s[3] < '6' && i == 10 && v == 255) v = GO_MAIL - GO_HOME; if (s[3] < '7' && v != 255 && v >= GO_BASIC - GO_HOME) v++; if (s[3] < '8' && v != 255 && v >= GO_PROGRAMS - GO_HOME) v++; if (s[3] < '9' && v != 255 && v >= GO_LINK - GO_HOME) v++; if (s[3] < 'A' && v != 255 && v >= GO_PASCAL - GO_HOME) v++; if (s[3] < 'B' && v != 255 && v >= GO_MICRO - GO_HOME) v++; if (s[3] < 'C' && v != 255 && v >= GO_STORY - GO_HOME) v++; if (s[3] < 'D' && v != 255 && v >= later) v = uint8_t(v + more_); settings.icon[i] = v < DO_END - GO_HOME ? v : 255; }
+        for (int i = 0; i < ICONS; i++) { uint8_t v = uint8_t(s[sizeof MARK + size_t(i)]); if (older && v != 255 && v >= GO_WEB - GO_HOME) v++; if (older && v == 255 && i == 2) v = GO_WEB - GO_HOME; if (s[3] < '3' && v != 255 && v >= GO_TERM - GO_HOME) v++; if (s[3] < '4' && v != 255 && v >= GO_WORDS - GO_HOME) v += 2; if (s[3] < '4' && i == 6 && v == GO_NOTES - GO_HOME) v = GO_WORDS - GO_HOME; if (s[3] < '5' && i == 7 && v == 255) v = GO_SHEET - GO_HOME; if (s[3] < '6' && v != 255 && v >= GO_MAIL - GO_HOME) v++; if (s[3] < '6' && i == 10 && v == 255) v = GO_MAIL - GO_HOME; if (s[3] < '7' && v != 255 && v >= GO_BASIC - GO_HOME) v++; if (s[3] < '8' && v != 255 && v >= GO_PROGRAMS - GO_HOME) v++; if (s[3] < '9' && v != 255 && v >= GO_LINK - GO_HOME) v++; if (s[3] < 'A' && v != 255 && v >= GO_PASCAL - GO_HOME) v++; if (s[3] < 'B' && v != 255 && v >= GO_MICRO - GO_HOME) v++; if (s[3] < 'C' && v != 255 && v >= GO_STORY - GO_HOME) v++; if (s[3] < 'D' && v != 255 && v >= later) v = uint8_t(v + more_); if (s[3] < 'E' && v != 255 && v >= GO_BOOKS - GO_HOME) v += 3; settings.icon[i] = v < DO_END - GO_HOME ? v : 255; }
         settings.size = std::min<uint8_t>(uint8_t(s[sizeof MARK + ICONS]), 3);
         auto more = [&](size_t n, uint8_t usual) { return s.size() > sizeof MARK + ICONS + n ? uint8_t(s[sizeof MARK + ICONS + n]) : usual; };
         settings.spelling = more(1, 1); settings.basicCaps = more(2, 0); settings.asked = more(3, 0);
@@ -245,6 +248,20 @@ void item(int n) {
             fill(x, y + 20, 38, 17, 0); ui::text(x + 1 + (36 - width("PDF", SMALL)) / 2, y + 18, "PDF", SMALL); invert(x, y + 20, 38, 17);
             fill(x + 10, y + 39, 18, 2, 2);
             break;
+        case BOOKS:                                  // one that's open
+            about = card.ready() ? "EPUB and plain text" : "Needs a card";
+            for (int k = 0; k < 2; k++) { const int l = x + k * 19; frame(l, y + 11, 19, 30, 3); frame(l + 1, y + 12, 17, 28, 3); for (int i = 0; i < 5; i++) fill(l + 5, y + 17 + i * 4, i == 4 && k ? 5 : 9, 1, 2); }
+            fill(x + 17, y + 41, 4, 3, 3); fill(x, y + 42, 38, 2, 3);
+            break;
+        case INDEX:                                  // three, one behind another
+            about = card.ready() ? "Lists of anything" : "Needs a card";
+            for (int k = 2; k >= 0; k--) { const int l = x + k * 4, t = y + 19 - k * 5; fill(l, t, 30, 24, 0); frame(l, t, 30, 24, 3); if (k) continue; frame(l + 1, t + 1, 28, 22, 3); fill(l + 5, t + 6, 13, 2, 3); for (int i = 0; i < 3; i++) fill(l + 5, t + 11 + i * 4, i == 2 ? 12 : 20, 1, 2); }
+            break;
+        case FIND:                                   // a magnifying glass
+            about = card.ready() ? "Anywhere on the card" : "Needs a card";
+            for (int j = -13; j <= 13; j++) for (int i = -13; i <= 13; i++) { const int r = i * i + j * j; if (r <= 169 && r >= 106) fill(x + 15 + i, y + 21 + j, 1, 1, 3); else if (r < 106 && r >= 56 && i < 0 && j < 0) fill(x + 15 + i, y + 21 + j, 1, 1, 2); }
+            for (int k = 0; k < 13; k++) fill(x + 23 + k, y + 30 + k, 4, 4, 3);
+            break;
         case STORY:                                  // which way to go
             about = card.ready() ? "Games made of words" : "Needs a card";
             for (int k = 0; k < 17; k++) { const int half = k / 4; fill(x + 19 - half, y + 9 + k, half * 2 + 1, 1, 3); fill(x + 19 - half, y + 45 - k, half * 2 + 1, 1, 2); fill(x + 1 + k, y + 27 - half, 1, half * 2 + 1, 2); fill(x + 37 - k, y + 27 - half, 1, half * 2 + 1, 2); }
@@ -273,7 +290,7 @@ void item(int n) {
     while (cut && width(about.substr(0, cut), SMALL) > room) cut = about.rfind(' ', cut - 1) == std::string::npos ? 0 : about.rfind(' ', cut - 1);
     const bool two = cut && cut < about.size();
     const bool wide = width(NAMES[n], BOLD) > 102;       // that's all there's room for
-    ui::text(x + 45, y + (two ? 1 : 9) + (wide ? 3 : 0), NAMES[n], wide ? SMALL : BOLD);
+    ui::text(std::min(x + 45, left + w - 3 - width(NAMES[n], wide ? SMALL : BOLD)), y + (two ? 1 : 9) + (wide ? 3 : 0), NAMES[n], wide ? SMALL : BOLD);
     ui::text(x + 45, y + (two ? 20 : 29), two ? about.substr(0, cut) : fitted(about, room, SMALL), SMALL, n == chosen ? 3 : 2);
     if (two) ui::text(x + 45, y + 36, fitted(about.substr(cut + 1), room, SMALL), SMALL, n == chosen ? 3 : 2);
     if (n == chosen) invert(left, top, w, h);
@@ -286,11 +303,16 @@ void draw() {
     for (int i = 0; i < ITEMS; i++) item(i);
     // Which page this is, and an arrow to the other.
     fill(SIDE + 8, STRIP, W - SIDE - 16, 1, 2);
-    for (int i = 0; i < 2; i++) { const int x = SIDE + (W - SIDE) / 2 - 11 + i * 14; frame(x, STRIP + 9, 8, 8, 3); if (i == page) fill(x, STRIP + 9, 8, 8, 3); }
-    const char* to = page ? "Everyday" : "More";
-    const int x = page ? SIDE + 14 : W - 22;
-    for (int k = 0; k < 7; k++) fill(page ? x + k : x + 6 - k, STRIP + 13 - k, 1, k * 2 + 1, 3);
-    ui::text(page ? x + 14 : x - 8 - width(to, SMALL), STRIP + 3, to, SMALL);
+    for (int i = 0; i < SHEETS_; i++) { const int x = SIDE + (W - SIDE) / 2 - 18 + i * 14; frame(x, STRIP + 9, 8, 8, 3); if (i == page) fill(x, STRIP + 9, 8, 8, 3); }
+    static const char* const TO[SHEETS_] = {"Everyday", "Books, programs", "Old computers"};
+    for (int way = -1; way < 2; way += 2) {
+        if (page + way < 0 || page + way >= SHEETS_) continue;
+        const bool back = way < 0;
+        const char* const to = TO[page + way];
+        const int x = back ? SIDE + 14 : W - 22;
+        for (int k = 0; k < 7; k++) fill(back ? x + k : x + 6 - k, STRIP + 13 - k, 1, k * 2 + 1, 3);
+        ui::text(back ? x + 14 : x - 8 - width(to, SMALL), STRIP + 3, to, SMALL);
+    }
 }
 
 void setUpPen() {
@@ -433,9 +455,9 @@ int app_(const char* path, bool studio = false) {
 void open(int n) {
     for (;;) {
         if (n < ALL) chosen = n;
-        if ((n == NOTES || n == MAIL || n == WORDS || n == SHEET || n == DIARY || n == PEOPLE || n == PC || n == MINE || n == LINK || n == WEB || n == TERM || n == BASIC || n == PASCAL || n == MICRO || n == STORY || n == OPL || n == SPECTRUM || n == PDF || n == SERVER_PAGE || n == SPACE_PAGE) && !card.ready()) {
+        if (n != SUMS && n != SET_UP && n != CLOCK_PAGE && n != PEN_PAGE && n != BUTTONS && !card.ready()) {
             findCard();
-            if (!card.ready()) { ask(std::string(n >= ALL ? "This" : NAMES[n]) + (n == PEOPLE || n == NOTES ? " need a card" : " needs a card"), "Put a CompactFlash card in and try again.", "OK"); draw(); return; }
+            if (!card.ready()) { ask(std::string(n >= ALL ? "This" : NAMES[n]) + (n == PEOPLE || n == NOTES || n == BOOKS || n == PDF || n == INDEX || n == STORY || n == MINE ? " need a card" : " needs a card"), "Put a CompactFlash card in and try again.", "OK"); draw(); return; }
         }
         int then = GO_HOME;
         switch (n) {
@@ -465,6 +487,9 @@ void open(int n) {
             case OPL: then = oplHere(card); break;
             case SPECTRUM: then = speccy(card); break;
             case PDF: then = pdfs(card); break;
+            case BOOKS: then = books(card); break;
+            case INDEX: then = cards(card); break;
+            case FIND: then = finder(card, dates); break;
             case SET_UP: {
                 static const Item I[] = {{"What the printed buttons do", BUTTONS + 1}, {"Clock", CLOCK_PAGE + 1}, {"Pen, if taps miss", PEN_PAGE + 1}, {"Connections", SERVER_PAGE + 1}, {"The card's free space", SPACE_PAGE + 1}};
                 const int k = menu(I, 5).key;
@@ -488,6 +513,7 @@ void open(int n) {
             default: then = connections(Linked::ALL); if (!then) then = GO_HOME;
         }
         keepSettings();
+        if (n != FIND && fromFind) { fromFind = false; if ((!then || then == GO_HOME) && lastKey == ESC) then = GO_FIND; }
         settle();
         n = int(std::find(GOES, GOES + PLACES, then) - GOES);
         if (n == PLACES) break;
@@ -541,13 +567,13 @@ int main() {
                 case DOWN: if (chosen < ITEMS) chosen = std::min(chosen + COLUMNS, ITEMS - 1); break;
                 case LEFT: chosen = (chosen + ALL - 1) % ALL; break;
                 case RIGHT: case TAB: chosen = (chosen + 1) % ALL; break;
-                case PAGEUP: chosen = 0; break;
-                case PAGEDOWN: chosen = PAGE; break;
+                case PAGEUP: chosen = chosen < ITEMS ? std::max(0, chosen / PAGE - 1) * PAGE : 0; break;
+                case PAGEDOWN: if (chosen < ITEMS) chosen = std::min(SHEETS_ - 1, chosen / PAGE + 1) * PAGE; break;
                 case ENTER: case ' ': open(chosen); continue;
                 default: for (int i = 1; i <= ALL; i++) if (const int n = (chosen + i) % ALL; k < 128 && (NAMES[n][0] | 32) == (k | 32)) { chosen = n; break; }
             }
         } else if (e.kind == Event::PEN && e.x < SIDE && e.y >= 158 && e.y < 194) { open(e.x < SIDE / 2 ? SET_UP : LINK); continue; }
-        else if (e.kind == Event::PEN && e.x >= SIDE && e.y >= STRIP) chosen = page ? 0 : PAGE;
+        else if (e.kind == Event::PEN && e.x >= SIDE && e.y >= STRIP) chosen = std::clamp(page + (e.x < SIDE + (W - SIDE) / 2 ? -1 : 1), 0, SHEETS_ - 1) * PAGE;
         else if (e.kind == Event::PEN && e.x >= SIDE + 4 && e.x < SIDE + 4 + COLUMNS * ACROSS && e.y >= FIRST) { if (const int n = page * PAGE + (e.y - FIRST) / ROW * COLUMNS + (e.x - SIDE - 4) / ACROSS; n < ITEMS) open(n); continue; }
         if (chosen < ITEMS && chosen / PAGE != page) draw(); else if (was != chosen) { item(was); item(chosen); }
     }

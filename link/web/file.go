@@ -19,15 +19,18 @@ import (
 )
 
 const (
-	FileMost = 1 << 20 // the biggest that Psiren puts on a card this way
-	allMost  = 3 << 20 // out of one zip at once
+	FileMost = 1 << 20  // the biggest that Psiren puts on a card this way
+	bigMost  = 16 << 20 // or, for those that say they can (b), one that goes on it as it comes
+	allMost  = 3 << 20  // out of one zip at once
 	block    = 16384
 )
 
 var (
-	notDOS   = regexp.MustCompile(`[^A-Z0-9_-]`)
-	reserved = regexp.MustCompile(`^(CON|PRN|AUX|NUL|CLOCK|(COM|LPT)\d)$`)
-	control  = regexp.MustCompile(`[\x00-\x1f]`)
+	// Books and documents are zips too, but nobody wants them in pieces.
+	isDocument = regexp.MustCompile(`(?i)\.(epub|docx|xlsx|pptx|odt|ods|odp|apk|jar)$`)
+	notDOS     = regexp.MustCompile(`[^A-Z0-9_-]`)
+	reserved   = regexp.MustCompile(`^(CON|PRN|AUX|NUL|CLOCK|(COM|LPT)\d)$`)
+	control    = regexp.MustCompile(`[\x00-\x1f]`)
 )
 
 // DOSName is one that DOS can have, and that isn't in use.
@@ -93,16 +96,17 @@ type File struct {
 	size           int64
 	inside         []inZip
 	odd            int
+	most           int64
 }
 type inZip struct {
 	dos, full string
 	f         *zip.File
 }
 
-func newFile(name, url string, data []byte, size int64) *File {
+func newFile(name, url string, data []byte, size, most int64) *File {
 	used := map[string]bool{}
-	f := &File{number: number(), name: name, url: url, data: data, size: size, dos: DOSName(name, used, false), folder: DOSName(name, map[string]bool{}, true)}
-	if bytes.HasPrefix(data, []byte("PK")) {
+	f := &File{number: number(), name: name, url: url, data: data, size: size, most: most, dos: DOSName(name, used, false), folder: DOSName(name, map[string]bool{}, true)}
+	if bytes.HasPrefix(data, []byte("PK")) && !isDocument.MatchString(name) {
 		if z, err := zip.NewReader(bytes.NewReader(data), int64(len(data))); err == nil {
 			for _, x := range z.File {
 				n := x.Name
@@ -112,7 +116,7 @@ func newFile(name, url string, data []byte, size int64) *File {
 				if strings.HasSuffix(n, "/") || strings.HasPrefix(n, "__MACOSX/") {
 					continue
 				}
-				if x.UncompressedSize64 > FileMost || x.Flags&1 != 0 || len(f.inside) >= 200 {
+				if int64(x.UncompressedSize64) > most || x.UncompressedSize64 > bigMost || x.Flags&1 != 0 || len(f.inside) >= 200 {
 					f.odd++
 				} else {
 					f.inside = append(f.inside, inZip{DOSName(n, used, false), n, x})
@@ -160,10 +164,10 @@ func (f *File) page() *Got {
 				say("\x01p%s (%d file%s, %s, %s)", link("all", "Put what\u2019s in it on the card, in a folder called "+f.folder), len(f.inside), s, HowBig(total), howLong(total))
 			}
 		}
-		if n <= FileMost {
+		if n <= f.most {
 			say("\x01p%s, as %s (%s)", link("it", "Put "+whole+" on the card"), f.dos, howLong(n))
 		} else {
-			say("\x01pIt\u2019s too big to put on the card whole: the most is 1 MB. Psiren Link can send it from its window.")
+			say("\x01pIt\u2019s too big to put on the card whole: the most is %d MB. Psiren Link can send it from its window.", f.most>>20)
 		}
 		if len(f.inside) > 0 {
 			say("\x012What\u2019s in it")
@@ -187,8 +191,8 @@ const gone = Trouble("That file has gone. Open the page again")
 
 // send has what's wanted go, one file at a time.
 func (f *File) send(what string, add func(kind byte, b []byte)) error {
-	if what == "it" && f.data != nil && len(f.data) <= FileMost {
-		SendFile(add, f.dos, "", "", f.data, 0, 1)
+	if what == "it" && f.data != nil && int64(len(f.data)) <= f.most {
+		SendFile(add, f.dos, "", f.name, f.data, 0, 1)
 		return nil
 	}
 	some, folder := f.inside, f.folder
@@ -207,12 +211,12 @@ func (f *File) send(what string, add func(kind byte, b []byte)) error {
 		if err != nil {
 			return Trouble(i.dos + " can't be read out of the zip")
 		}
-		b, err := io.ReadAll(io.LimitReader(r, FileMost+1))
+		b, err := io.ReadAll(io.LimitReader(r, f.most+1))
 		r.Close()
 		if err != nil {
 			return Trouble(i.dos + " is damaged in the zip")
 		}
-		if len(b) > FileMost {
+		if int64(len(b)) > f.most {
 			return Trouble(i.dos + " is too big")
 		}
 		SendFile(add, i.dos, folder, "", b, n, len(some))

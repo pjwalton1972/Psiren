@@ -29,7 +29,7 @@ void icon(int x, int y, const char* const* rows, int n, int shade = 3);        /
 enum Key : int { NONE = 0, ENTER = 10, TAB = 9, ESC = 27, BACK = 8,
                  UP = 0x110000, DOWN, LEFT, RIGHT, HOME, END, PAGEUP, PAGEDOWN, FORWARD,
                  // What the icons printed round the screen can do: places to go, and then things to do.
-                 GO_HOME, GO_NOTES, GO_DIARY, GO_CONTACTS, GO_SUMS, GO_DOS, GO_CLOCK, GO_BUTTONS, GO_WEB, GO_TERM, GO_WORDS, GO_SHEET, GO_MAIL, GO_BASIC, GO_PROGRAMS, GO_LINK, GO_PASCAL, GO_MICRO, GO_STORY, GO_OPL, GO_SPECTRUM, GO_PDF,
+                 GO_HOME, GO_NOTES, GO_DIARY, GO_CONTACTS, GO_SUMS, GO_DOS, GO_CLOCK, GO_BUTTONS, GO_WEB, GO_TERM, GO_WORDS, GO_SHEET, GO_MAIL, GO_BASIC, GO_PROGRAMS, GO_LINK, GO_PASCAL, GO_MICRO, GO_STORY, GO_OPL, GO_SPECTRUM, GO_PDF, GO_BOOKS, GO_FIND, GO_CARDS,
                  DO_MENU, DO_CLIP, DO_BIGGER, DO_SMALLER, DO_OFF, DO_END };
 inline bool isGo(int key) { return key >= GO_HOME && key < DO_MENU; }
 struct Event {
@@ -44,7 +44,9 @@ extern bool (*watch)();                              // called whenever anything
 extern void (*felt)(uint32_t, uint32_t);              // called with whatever someone does to it
 extern bool sounding;                                // the alarm's sound, while waiting
 Event wait();
+extern int lastKey;                                   // that wait gave
 void poll();                                         // for something long: keys pressed meanwhile are kept for wait
+bool wanted();                                       // whether one of those, or a tap, is there
 extern bool attentive;                               // on the mains, it stays on: there are things to do by itself
 void active();                                       // something's going on, so it isn't being left alone
 void looked();                                       // as poll does, for whoever's already seen the tick

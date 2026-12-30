@@ -3,7 +3,7 @@
 **[psiren-os.com](https://psiren-os.com)** has pictures, instructions, and Psiren running in your browser.
 
 A new system for the **Psion Series 5mx**, the pocket computer from 1999. It runs on the bare machine, with no EPOC under it: notes, a diary, contacts,
-a word processor, a spreadsheet, a PDF reader, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, a ZX Spectrum, text adventures and DOS.
+a word processor, a spreadsheet, ebooks, a PDF reader, a card index, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, a ZX Spectrum, text adventures and DOS.
 
 **It hasn't been tried on a real 5mx yet.** You can use it without one, [in your browser](https://psiren-os.com/try.html), or in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
 
@@ -16,8 +16,8 @@ It was called *Pocket for the 5mx* until December 2026, when it was part of Kilo
 
 ## What's in it
 
-There's a home screen of two pages (tap the arrow, or go off the edge with the arrow keys),
-**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, a reader for **PDFs**, **email**, **BBC BASIC**, **Pascal**, **OPL**, a **BBC Micro**,
+There's a home screen of three pages (tap the arrow, or go off the edge with the arrow keys),
+**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, a reader for **books** and **PDFs**, **cards** for lists of anything, **Find**, which looks through all of it, **email**, **BBC BASIC**, **Pascal**, **OPL**, a **BBC Micro**,
 **text adventures**, the **web**, a **terminal** for SSH, telnet and serial, and **DOS**: a 200LX of its own, with a PC processor written in ARM code, and FreeDOS.
 
 The diary is one iCalendar file, `DIARY\DIARY.ICS`, so other calendars can import it, and an `.ics` exported from one can be put there instead. Whatever
@@ -78,9 +78,31 @@ Words and Sheet open what the Psion's own Word and Sheet saved. They're in the s
 
 How these files are made was worked out by Frodo Looijaard for [psiconv](https://frodo.looijaard.name/project/psiconv). This has been checked with files saved by EPOC itself, on a 5mx in the emulator: over eighty sums come to what Sheet got.
 
+### Books
+
+*Books*, on the home screen's second page, opens `.epub` books, plain text (Project Gutenberg's, say) and `.html`. Put them in `BOOKS` on the card. It lists any in `DOWNLOAD` too, and offers to open one that's just come from a web page or an email. They can be of any size, as only a chapter at a time is read.
+
+* Space goes on, a screen at a time, and into the next chapter. Left and right are the chapter before and after. A tap on the page goes on, too.
+* **Enter has the contents.** Tab finds links, such as notes, and Del comes back from one.
+* `F` finds something in all of the book, `N` finds it again, and `G` goes as far through as you say. `+` and `-`, or the magnifying glasses, change the size of the letters.
+* Pictures are shown in four greys. It remembers your place in every book.
+
+Books bought from Amazon, Apple and most other shops are locked to those shops' own readers, and can't be opened. It says so.
+
+### Cards
+
+*Cards* keeps lists that you design yourself, as EPOC's *Data* did: books, records, recipes, what you've lent to whom. Each set of cards is a `.csv` file in `CARDS` on the card, which any spreadsheet opens, and a `.csv` from anywhere else can go there. The first row has the names.
+
+* Start with one of six kinds. *Menu, What's on each card* adds, renames, moves and deletes parts. Each is words, several lines, a number, a date, or yes or no.
+* Type to find, by anything on the card. Enter opens one, Ctrl+N makes one, Ctrl+D deletes it, and Ctrl+S sorts them.
+
+### Find
+
+*Find* looks for some words in contacts, the diary, notes, cards, documents and sheets, email, and web pages kept on the card, and at the names of books and PDFs. All of the words have to be there, in any order, and capitals and accents make no difference. Enter opens what's found, at the place, and Esc from there comes back to the list. Any key stops it looking. It doesn't look inside books and PDFs: open one and press `F`.
+
 ### PDFs
 
-*PDFs* is on the home screen's second page, and opens any PDF, not only the ones that Words and Sheet make. Put them in `PDFS` on the card. It lists any in `DOWNLOAD`, `WORDS` and `SHEETS` too, and offers to open one that you've just got from a web page or an email.
+*PDFs* opens any PDF, not only the ones that Words and Sheet make. Put them in `PDFS` on the card. It lists any in `DOWNLOAD`, `WORDS` and `SHEETS` too, and offers to open one that you've just got from a web page or an email.
 
 * **The page as it is**, with its pictures, as wide as the screen but without its margins. `+` and `-`, or the magnifying glasses, go closer, or show all of it. Space goes down and on to the next page, and so does a tap. Dragging moves it.
 * **Enter shows just the words**, set out afresh in letters that suit the Psion, with headings, lists and the size of text you like. Enter goes back to the page.
@@ -284,7 +306,7 @@ There's no second processor, shadow memory or speech, and a protected disc needs
 
 ### Spectrum
 
-A 48K ZX Spectrum, on the home screen's second page. Its processor is in ARM code, so in the emulator games run at their proper speed with the Psion's own processor stopped for more than half of the time.
+A 48K ZX Spectrum, on the home screen's third page. Its processor is in ARM code, so in the emulator games run at their proper speed with the Psion's own processor stopped for more than half of the time.
 
 * **Tapes and snapshots** go in the card's `SPECTRUM` folder: `.TAP`, `.TZX`, `.Z80` and `.SNA`, or any of those in a `.ZIP`. Open one and it starts. Ordinary tapes load at once. One with a loader of its own has to be listened to, but that's as fast as the Psion can go.
 * **The arrows** can be the Spectrum's own, a Kempston, Sinclair or Cursor joystick, or any keys you like: Menu, *What the arrows press*. It's remembered for each tape.
@@ -345,6 +367,8 @@ it's tested against an independent version of Noise and against people being awk
 **On the Psion**, type an address or some words to look for. (Where it looks is below.) Tab goes from link to link, Enter opens one, Space reads on and Esc goes back. Menu has bookmarks, and
 *Keep it on the card*, for reading later with nothing plugged in. The port goes off 20 seconds after the last page.
 
+**For later:** Ctrl+K on a link puts it down for later without opening it, and so does Ctrl+K with an address typed on Web's first page, even with nothing plugged in. Ctrl+G there gets all of them, one after another, and hangs up. Then they're on the card, to read anywhere. PDFs and books among them go in `DOWNLOAD`. Each kept page remembers how far you've read.
+
 **Connections:** the Psion remembers every computer that you've joined it to, whether that's Link on a Mac, Link on a phone or the server. *Connections*, in *Link* or under *Set up*, has
 the list. Enter on one uses it for everything. Web and Email go along with that unless you give them one of their own: Ctrl+U in either.
 
@@ -369,7 +393,7 @@ One of them can be chosen to go first, in the same place. Then they're asked one
 An engine that sends SearXNG things that have nothing to do with what was asked, as some do to what they take for a robot, is spotted and those are left out.
 Any that doesn't answer is left alone for ten minutes. What's found is remembered for a day, in memory and not on a disk, and *Look again* at the end of it asks afresh.
 
-Files of up to 1 MB can be downloaded, to `DOWNLOAD` on the card, where DOS can run them and EPOC can find them. The server looks inside a zip, so that you can have
+Files of up to 16 MB can be downloaded, PDFs and books among them (at about 11 KB a second), to `DOWNLOAD` on the card, where DOS can run them and EPOC can find them. The server looks inside a zip, so that you can have
 what's in it, in a folder, or just one of its files. Names are cut to fit DOS, and nothing that's there already is written over. A megabyte takes about a minute and a half.
 
 **A real WiFi modem** (a WiRSa, say) needs to be on your WiFi, at 115200 baud, and a null modem adapter between it and Psion's own cable. If it's at another speed, Psiren tries
@@ -463,6 +487,9 @@ when EPOC sets it up. (It's packed, as EPOC won't load one of much over 3 MB.) I
 | Calculator | Type a sum and press Enter: `12.50*3+20%`, `sqrt(2)`, `2 pi`, `sin 30`. Up brings one back, and `ans` is the last answer |
 | Diary | *Agenda*, printed under the screen, opens it. Type to add something: `10:30 Dentist` and `10:30-11:15 Dentist` both work. Enter opens a day or changes an entry, Ctrl+D deletes, Ctrl+T is today, and Fn with up and down is a week or a month |
 | Link | Beside *Set up*. Joins it to [Psiren Link](#psiren-link) on a computer, by the cable or by WiFi. Tab changes which |
+| Books | Space for more, left and right for chapters, Enter for the contents, Tab for links, F finds, `+` and `-` change the size |
+| Cards | Type to find, Enter opens, Ctrl+N new, Ctrl+D deletes, Ctrl+S sorts. Menu has what's on each card |
+| Find | Some words and Enter. Enter opens one, and Esc comes back |
 | PDFs | Enter changes between the page and just its words. Space for more, left and right turn the page, `+` and `-` change the size, F finds, G goes to a page |
 | Programs | Shortcuts to DOS programs, BBC discs and tapes, Spectrum tapes, adventures, and programs that you've written in BASIC, Pascal or OPL. Menu adds one, and a tap or Enter runs it |
 | DOS | Menu and a number: F1 to F10. Menu and Enter: disks, floppies and other kinds of DOS. Menu and Esc: home |

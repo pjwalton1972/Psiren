@@ -4,6 +4,7 @@ package web
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
@@ -76,6 +77,31 @@ func (c *Chromium) running() *run {
 	return c.run
 }
 
+// pdfsAreFiles has it hand over a PDF as a file, rather than show it: there's no page in it to read, and Psiren has a reader.
+func pdfsAreFiles(folder string) {
+	path := filepath.Join(folder, "Default", "Preferences")
+	all := obj{}
+	if b, err := os.ReadFile(path); err == nil {
+		d := json.NewDecoder(bytes.NewReader(b))
+		d.UseNumber()
+		if d.Decode(&all) != nil {
+			return
+		}
+	}
+	p, _ := all["plugins"].(map[string]any)
+	if p == nil {
+		p = map[string]any{}
+	}
+	if p["always_open_pdf_externally"] == true {
+		return
+	}
+	p["always_open_pdf_externally"] = true
+	all["plugins"] = p
+	if b, err := json.Marshal(all); err == nil && os.MkdirAll(filepath.Dir(path), 0o700) == nil {
+		os.WriteFile(path, b, 0o600)
+	}
+}
+
 func (c *Chromium) ready() (*run, error) {
 	c.starting.Lock()
 	defer c.starting.Unlock()
@@ -94,6 +120,7 @@ func (c *Chromium) ready() (*run, error) {
 	if err != nil {
 		return nil, err
 	}
+	pdfsAreFiles(folder)
 	r := &run{c: c, out: toBrowser, files: filepath.Join(folder, "pocket-files"), next: 1, asked: map[int]chan answer{}, listen: map[string]*chromiumPage{}, fetching: map[string]*download{}, dead: make(chan struct{})}
 	r.cmd = exec.Command(program, append([]string{"--headless=new", "--user-data-dir=" + folder, "--no-first-run", "--no-default-browser-check", "--mute-audio", "--disable-extensions", "--disable-sync",
 		"--disable-background-networking", "--disable-component-update", "--hide-scrollbars", "--window-size=800,1200", "--password-store=basic", "--use-mock-keychain",

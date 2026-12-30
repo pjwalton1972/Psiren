@@ -26,6 +26,7 @@ SETTINGS_PORT = 7756
 # Most websites are told it's Chromium, which it is, and what they send depends on that. These are for old machines alone,
 # and are told what's really asking.
 FILE_MOST = 1 << 20      # the biggest that Psiren can put on a card
+BIG_MOST = 16 << 20     # or, for those that say they can (b), one that goes on it as it comes
 FETCH_MOST = 20 << 20    # and the biggest that's worth fetching, as a zip may have small things in it
 ALL_MOST = 3 << 20       # out of one zip at once
 BLOCK = 16384
@@ -98,6 +99,26 @@ class Trouble(Exception):
 
 # ------------------------------------------------------------ Chromium, by its own debugging messages down a pipe
 
+def pdfs_are_files(folder):
+    """Has Chromium hand over a PDF as a file, rather than show it: there's no page in it to read, and Psiren has a reader."""
+    path = os.path.join(folder, 'Default', 'Preferences')
+    p = {}
+    try:
+        with open(path, encoding='utf-8') as f:
+            p = json.load(f)
+    except (OSError, ValueError):
+        pass
+    if not isinstance(p, dict) or (p.get('plugins') or {}).get('always_open_pdf_externally'):
+        return
+    p.setdefault('plugins', {})['always_open_pdf_externally'] = True
+    try:
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(p, f)
+    except OSError:
+        pass
+
+
 class Chromium:
     def __init__(self, program, folder, extra, fence):
         self.program, self.folder, self.extra, self.fence = program, folder, extra, fence
@@ -109,6 +130,7 @@ class Chromium:
             if self.process and self.process.returncode is None and not self.reader.done():
                 return
             await self.stop()
+            pdfs_are_files(self.folder)
             to_read, to_write = os.pipe()
             from_read, from_write = os.pipe()
 
@@ -226,6 +248,7 @@ class Tab:
         self.c, self.session, self.page, self.used = chromium, None, 0, time.time()
         self.jar, self.home = jar, home     # the file with this Psion's cookies, which no other's pages see; and whether it may open what's at home
         self.got = None
+        self.most = FILE_MOST           # the biggest file that this Psion can have
         self.found = None               # the last page of what was looked for
         self.coming = self.file = None  # a download that has begun, and the last that finished
         self.seen = {}                  # the last few pages' numbers, to open them again for someone who's gone back
@@ -369,7 +392,7 @@ class Tab:
         if self.coming:
             f, self.coming = self.coming, None
             data = await self.c.fetched(f)
-            self.file = File(f['name'], f['url'], data, f['size'])
+            self.file = File(f['name'], f['url'], data, f['size'], self.most)
             self.got = self.file.page()
             self.page = self.file.number
             return
@@ -482,20 +505,22 @@ def howBig(n):
 
 class File:
     """Something that isn't a page: what's said about it, and what can be put on the Psion's card. A zip is opened."""
-    def __init__(self, name, url, data, size):
+    def __init__(self, name, url, data, size, most=FILE_MOST):
+        self.most = most
         self.number = int.from_bytes(os.urandom(4), 'little') | 1
         self.name, self.url, self.data, self.size = name, url, data, size
         used = set()
         self.dos = dosName(name, used)
         self.inside, self.odd = [], 0           # a zip's: their names for DOS and in full, and how big they are
         self.zip = None
-        if data and data[:2] == b'PK':
+        # Books and documents are zips too, but nobody wants them in pieces.
+        if data and data[:2] == b'PK' and not name.lower().endswith(('.epub', '.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp', '.apk', '.jar')):
             try:
                 self.zip = zipfile.ZipFile(io.BytesIO(data))
                 for i in self.zip.infolist():
                     if i.is_dir() or i.filename.startswith('__MACOSX/'):
                         continue
-                    if i.file_size > FILE_MOST or i.flag_bits & 1 or len(self.inside) >= 200:
+                    if i.file_size > most or i.flag_bits & 1 or len(self.inside) >= 200:
                         self.odd += 1
                     else:
                         self.inside.append((dosName(i.filename, used), i.filename, i))
@@ -519,10 +544,10 @@ class File:
             total = sum(i.file_size for _, _, i in self.inside)
             if self.inside and total <= ALL_MOST:
                 body.append('\x01p' + link('all', f'Put what\u2019s in it on the card, in a folder called {self.folder}') + f' ({len(self.inside)} file{"s" * (len(self.inside) > 1)}, {howBig(total)}, {time(total)})')
-            if n <= FILE_MOST:
+            if n <= self.most:
                 body.append('\x01p' + link('it', f'Put {"the zip itself" if self.inside else "it"} on the card') + f', as {self.dos} ({time(n)})')
             else:
-                body.append('\x01pIt\u2019s too big to put on the card whole: the most is 1 MB.')
+                body.append(f'\x01pIt\u2019s too big to put on the card whole: the most is {self.most >> 20} MB.')
             if self.inside:
                 body.append('\x012What\u2019s in it')
                 body += ['\x01A' + link(k, dos) + f'  {howBig(i.file_size)}' + (f'  ({full})' if full.upper() != dos else '') for k, (dos, full, i) in enumerate(self.inside)]
@@ -533,7 +558,7 @@ class File:
 
     def wanted(self, what):
         """What to send: its folder, name and contents, one at a time."""
-        if what == 'it' and self.data is not None and len(self.data) <= FILE_MOST:
+        if what == 'it' and self.data is not None and len(self.data) <= self.most:
             yield 1, '', self.dos, self.data
             return
         some = self.inside if what == 'all' else self.inside[int(what):int(what) + 1] if what.isdigit() else []
@@ -542,10 +567,10 @@ class File:
         for dos, _, i in some:
             try:
                 with self.zip.open(i) as f:
-                    data = f.read(FILE_MOST + 1)
+                    data = f.read(self.most + 1)
             except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError):
                 raise Trouble(f'{dos} is damaged in the zip')
-            if len(data) > FILE_MOST:
+            if len(data) > self.most:
                 raise Trouble(f'{dos} is too big')
             yield len(some), self.folder if what == 'all' else '', dos, data
 
@@ -930,6 +955,7 @@ class Psion:
             tab = await self.server.tab(self.id)
             async with tab.lock:
                 tab.used = time.time()
+                tab.most = BIG_MOST if 'b' in wants else FILE_MOST
                 part = 1
                 if m := re.fullmatch(r'O pocketfile:(\d+)/(\w+)', what):
                     if not tab.file or tab.file.number != int(m.group(1)):
@@ -939,7 +965,7 @@ class Psion:
                     if 'd' not in wants:
                         raise Trouble("This version of Psiren can't save files: there's a newer one")
                     for n, (count, folder, name, data) in enumerate(tab.file.wanted(m.group(2))):
-                        self.add(ord('F'), struct.pack('<IIHH', len(data), zlib.crc32(data), n, count) + name.encode() + b'\0' + folder.encode() + b'\0')
+                        self.add(ord('F'), struct.pack('<IIHH', len(data), zlib.crc32(data), n, count) + name.encode() + b'\0' + folder.encode() + b'\0' + (letters(tab.file.name).encode()[:120] + b'\0' if m.group(2) == 'it' else b''))
                         for at in range(0, len(data), BLOCK):
                             self.add(ord('B'), deflate(data[at:at + BLOCK]))
                         await asyncio.sleep(0)

@@ -5,6 +5,7 @@
 #include "web.h"
 #include "download.h"
 #include "fat.h"
+#include "finder.h"
 #include "hardware.h"
 #include "link.h"
 #include "linked.h"
@@ -31,10 +32,11 @@ struct Kept {                                        // a page as it came
     std::string page;
     std::vector<std::string> pictures;
     int top = 0;
+    std::string file; uint32_t at = 0;               // on the card, and where it's been read to
     int from = 0;                                    // which computer it came by way of, which has its boxes. 0 from the card
     size_t size() const { size_t n = page.size(); for (auto& p : pictures) n += p.size(); return n; }
 };
-struct Place { bool saved; std::string title, where; };          // where: its address, or its file
+struct Place { bool saved; std::string title, where; bool later = false; uint32_t at = 0; int percent = 0; };          // where: its address, or its file. later: it's to be fetched and kept. at: where it's been read to
 
 struct Book {
     std::string me;
@@ -55,13 +57,18 @@ struct Book {
             const size_t c = v.find('\t');
             if (k == "me") me = v;
             else if (k == "pictures") pictures = v != "no";
-            else if ((k == "mark" || k == "page") && c != std::string::npos) places.push_back({k == "page", v.substr(0, c), v.substr(c + 1)});
+            else if ((k == "mark" || k == "page" || k == "later") && c != std::string::npos) {
+                const size_t d = std::min(v.find('\t', c + 1), v.size());
+                Place p{k == "page", v.substr(0, c), v.substr(c + 1, d - c - 1), k == "later"};
+                if (d < v.size()) { p.at = uint32_t(strtoul(v.c_str() + d + 1, nullptr, 10)); const size_t t = v.find('\t', d + 1); if (t != v.npos) p.percent = atoi(v.c_str() + t + 1); }
+                places.push_back(std::move(p));
+            }
         }
         if (me.empty()) { uint32_t n = hw::clock() * 2654435761u ^ hw::ticks(); for (int i = 0; i < 8; i++, n = n >> 4 ^ n * 7919) me += char('a' + n % 16); }
     }
     bool save(Fat& card) const {
         std::string s = "me\t" + me + "\r\npictures\t" + (pictures ? "yes" : "no") + "\r\n";
-        for (auto& p : places) s += (p.saved ? "page\t" : "mark\t") + p.title + "\t" + p.where + "\r\n";
+        for (auto& p : places) s += (p.saved ? "page\t" : p.later ? "later\t" : "mark\t") + p.title + "\t" + p.where + (p.at ? "\t" + std::to_string(p.at) + "\t" + std::to_string(p.percent) : "") + "\r\n";
         const Now t = now();
         card.makeFolder(FOLDER, t.dos);
         return card.write(FOLDER, LIST, s, t.dos);
@@ -82,7 +89,7 @@ public:
         by(l);
         book.load(card);
     }
-    ~Web() { watch = nullptr; link.close(); }
+    ~Web() { leave(); watch = nullptr; link.close(); }
 
     int run(bool asks) {
         watch = heard;
@@ -90,6 +97,11 @@ public:
         draw();
         if (asks) through();
         if (!webAddress.empty()) { const std::string a = std::move(webAddress); webAddress.clear(); open(a, true); }
+        if (const Opening o = taken(); !o.name.empty()) for (size_t i = 0; i < book.places.size(); i++) if (book.places[i].where == o.name) {
+            openPlace(i);
+            if (reading) scroll(page.lineWith(o.words) - 2);
+            break;
+        }
         if (go) return go;
         for (;;) {
             Event e = wait();
@@ -134,7 +146,7 @@ private:
 
     // ---- a page
     Page page;
-    Kept kept;
+    Kept kept, coming;
     std::vector<Kept> past;
     std::vector<std::string> was;                    // what was in the boxes
     int top = 0, on = -1;                            // the first line shown, and which run is chosen
@@ -182,6 +194,70 @@ private:
         foot();
     }
 
+    // ------------------------------------------------ for later
+
+    // What's to be fetched, one after another, and kept on the card.
+    bool queue = false;
+    size_t next_ = 0;                                // which of the places
+    int done_ = 0, wrong_ = 0;
+    std::string fetching;                            // its address
+    int toGet() const { int n = 0; for (auto& p : book.places) n += p.later; return n; }
+    void later(const std::string& title, std::string to) {
+        if (to.compare(0, 4, "http") && to.find("://") != to.npos) { say("Only web pages can be kept for later"); return; }
+        if (std::any_of(book.places.begin(), book.places.end(), [&](const Place& p) { return p.later && p.where == to; })) { say("It's down for later already"); return; }
+        book.places.insert(book.places.begin(), {false, plain(title.empty() ? to : title), plain(to), true});
+        keep();
+        if (!reading) { address.set(""); list(); }
+        say("It's down for later. Ctrl+G, on the first page, gets " + std::string(toGet() == 1 ? "it" : "all " + std::to_string(toGet())));
+    }
+    void getAll() {
+        if (!toGet()) { say("There's nothing to get. Ctrl+K on a link puts it down for later"); return; }
+        next_ = 0; done_ = wrong_ = 0;
+        getNext();
+    }
+    void getNext() {
+        while (next_ < book.places.size() && !book.places[next_].later) next_++;
+        if (next_ >= book.places.size()) {
+            queue = false; link.close(); draw();
+            say((done_ == 1 ? "It's on the card" : std::to_string(done_) + " are on the card") + (wrong_ ? ", and " + std::to_string(wrong_) + " didn't come" : "") + ". There's no need for a connection to read " + (done_ == 1 ? "it" : "them"));
+            return;
+        }
+        fetching = book.places[next_].where; coming = Kept();
+        request("O " + fetching);
+        // It hasn't been asked for if there's no computer to ask.
+        queue = link.busy();
+        if (queue) { status = "Getting " + std::to_string(done_ + wrong_ + 1) + " of " + std::to_string(done_ + wrong_ + toGetFrom()); foot(); }
+    }
+    int toGetFrom() const { int n = 0; for (size_t i = next_; i < book.places.size(); i++) n += book.places[i].later; return n; }
+    // One's come, or it isn't going to.
+    void gotOne(bool good) {
+        if (next_ < book.places.size() && book.places[next_].where == fetching) {
+            if (good && !coming.page.empty()) {
+                std::string s, name; Page p;
+                good = unpack(coming.page, 0, PAGE_MOST, s) && p.parse(s);
+                // It isn't a page but a file, which is wanted on the card as itself.
+                if (good && !p.links.empty() && p.links[0].compare(0, 11, "pocketfile:") == 0) { coming = Kept(); request("O " + p.links[0]); queue = link.busy(); return; }
+                if (p.title == "LOL, you wish") good = false;
+                good = good && put(coming, name);
+                if (good) { Place& x = book.places[next_]; x.later = false; x.saved = true; x.where = name; if (!p.title.empty()) x.title = plain(p.title); }
+            } else if (good) book.places.erase(book.places.begin() + long(next_));                 // it was a file, and that's on the card
+            good ? done_++ : wrong_++;
+            if (good) keep(); else next_++;
+        }
+        coming = Kept();
+        list();
+        getNext();
+    }
+
+    // Where a kept page has been read to.
+    void leave() {
+        if (!reading || kept.file.empty() || page.lines.empty()) return;
+        const uint32_t at = top >= furthest() && top ? uint32_t(page.body.size()) : top ? startOf(top) : 0;
+        const int percent = page.body.empty() || bottom() >= int(page.lines.size()) ? 100 : int(uint64_t(startOf(bottom())) * 100 / page.body.size());
+        for (auto& p : book.places) if (p.saved && p.where == kept.file && (p.at != std::max<uint32_t>(at, 1) || p.percent != percent)) { p.at = std::max<uint32_t>(at, 1); p.percent = percent; keep(); }
+    }
+    uint32_t startOf(int line) const { for (size_t i = size_t(line); i < page.lines.size(); i++) if (page.lines[i].runs && page.runs[page.lines[i].first].size) return page.runs[page.lines[i].first].at; return uint32_t(page.body.size()); }
+
     // ------------------------------------------------ the start
 
     void list() {
@@ -195,8 +271,9 @@ private:
             const Place& p = book.places[size_t(k)];
             // A ribbon, or a page.
             if (p.saved) { frame(14, y + 3, 11, 14, 3); fill(17, y + 7, 5, 1, 3); fill(17, y + 10, 5, 1, 3); fill(17, y + 13, 5, 1, 3); }
+            else if (p.later) { frame(14, y + 3, 11, 14, 2); fill(19, y + 6, 1, 7, 3); for (int j = 0; j < 4; j++) fill(16 + j, y + 10 + j, 7 - j * 2, 1, 3); }
             else { fill(15, y + 3, 9, 14, 3); for (int j = 0; j < 4; j++) fill(19 - j, y + 13 + j, j * 2 + 1, 1, 0); }
-            const std::string about = p.saved ? "On the card" : fitted(p.where, 230, SMALL);
+            const std::string about = p.saved ? p.percent >= 100 ? "On the card. Read" : p.at ? "On the card. " + std::to_string(p.percent) + "% read" : "On the card" : p.later ? "To get, for later" : fitted(p.where, 230, SMALL);
             ui::text(34, y - 1, fitted(p.title, 340));
             ui::text(390, y + 1, about, SMALL, 2);
             if (k == chosen) invert(6, y, W - 12, ROW);
@@ -205,6 +282,8 @@ private:
     }
 
     void start() {
+        leave();
+        if (fromFind) { go = GO_HOME; reading = false; return; }
         reading = addressing = false; on = -1;
         page = Page(); kept = Kept(); past.clear();
         address.set(""); chosen = -1;
@@ -218,6 +297,8 @@ private:
         if (e.ctrl && (e.key | 32) == 'l') { chosen = -1; list(); foot(); return; }
         if (e.ctrl && (e.key | 32) == 'u') { through(); return; }
         if (e.ctrl && e.key == 'p') { pictures(); return; }
+        if (e.ctrl && (e.key | 32) == 'g') { getAll(); return; }
+        if (e.ctrl && (e.key | 32) == 'k') { if (chosen < 0 && !address.text.empty()) later("", address.text); else say("Type an address first, or choose a link on a page"); return; }
         switch (e.key) {
             case UP: if (chosen >= 0) { chosen--; list(); foot(); } return;
             case DOWN: case TAB: if (chosen < n - 1) { chosen++; list(); foot(); } return;
@@ -237,8 +318,9 @@ private:
     }
 
     void bin() {
+        if (queue) stop();
         const Place p = book.places[size_t(chosen)];
-        if (ask(p.saved ? "Delete this page?" : "Delete this bookmark?", fitted("\u201C" + p.title + "\u201D", 420), "Delete", "Keep it") == 0) {
+        if (ask(p.saved ? "Delete this page?" : p.later ? "Don't get this page?" : "Delete this bookmark?", fitted("\u201C" + p.title + "\u201D", 420), "Delete", "Keep it") == 0) {
             if (p.saved) card.remove(FOLDER, p.where);
             book.places.erase(book.places.begin() + chosen);
             keep();
@@ -259,16 +341,18 @@ private:
             for (size_t i = 0; i < 4; i++) size |= size_t(uint8_t(s[at + i])) << i * 8;
             at += 4;
             if (size > s.size() - at) { good = false; break; }
+            if (!size) { good = false; break; }
             if (k.page.empty()) k.page = s.substr(at, size); else k.pictures.push_back(s.substr(at, size));
             at += size;
         }
         s.clear();
+        k.file = p.where; k.at = p.at;
         if (!good || !show(std::move(k))) { draw(); say("That page can't be read"); }
     }
 
     Event startMenu() {
-        const Item I[] = {{"Go to an address", 'l', true}, {"Delete this one", 'd', true}, {book.pictures ? "Pictures: on" : "Pictures: off", 'p', true}, {"Go through another computer\u2026", 'u', true}, {"Home", GO_HOME}};
-        return menu(I, 5);
+        const Item I[] = {{"Go to an address", 'l', true}, {"Get what's for later", 'g', true}, {"Put this address down for later", 'k', true}, {"Delete this one", 'd', true}, {book.pictures ? "Pictures: on" : "Pictures: off", 'p', true}, {"Go through another computer\u2026", 'u', true}, {"Home", GO_HOME}};
+        return menu(I, 7);
     }
     // Which computer pages come by way of. A new one's tried, to see that it's right.
     void through() {
@@ -302,14 +386,13 @@ private:
         return false;
     }
 
-    void failed(const std::string& why) { link.close(); file.stop(); draw(); say(why); }
+    void failed(const std::string& why) { queue = false; link.close(); file.stop(); draw(); say(why); }
 
-    // Pages gone by make way for it.
-    static bool lessPast(void* w) { auto& p = static_cast<Web*>(w)->past; if (p.empty()) return false; p.erase(p.begin()); return true; }
     void getting(bool good) { if (!good) { failed(file.why); return; } active(); status = file.progress(); foot(); }
 
     void request(const std::string& what) {
         if (keepGetting()) return;
+        queue = false;
         Linked l;
         l.load();
         Computer* c = l.use(Linked::WEB);
@@ -334,13 +417,13 @@ private:
         taking = false; note.clear();
         computer = c->n;
         status = "Calling " + its;
-        link.ask(c->server(), c->pass, "POCKET1\n" + book.me + "\n" + (book.pictures ? "p" : "") + (book.whole ? "w" : "") + "d\n" + what);
+        link.ask(c->server(), c->pass, "POCKET1\n" + book.me + "\n" + (book.pictures ? "p" : "") + (book.whole ? "w" : "") + "db\n" + what);
         draw();
     }
     void open(const std::string& what, bool onwards) {
         if (what.compare(0, 7, "mailto:") == 0) { writeTo = what.substr(7, what.find('?') == std::string::npos ? what.npos : what.find('?') - 7); go = GO_MAIL; return; }
         greeting = false; forward = onwards; wanted = what; request("O " + plain(what)); }
-    void stop() { const bool part = file.on; file.stop(); link.close(); taking = false; say(part ? "Stopped. What hadn't all come wasn't kept" : "Stopped"); }
+    void stop() { queue = false; coming = Kept(); const bool part = file.on; file.stop(); link.close(); taking = false; say(part ? "Stopped. What hadn't all come wasn't kept" : "Stopped"); }
 
     void arrived() {
         if (!link.paired.id.empty()) {
@@ -349,15 +432,19 @@ private:
         }
         Link::Message m;
         while (link.take(m)) switch (m.kind) {
-            case 'S': status = m.data; foot(); break;
+            case 'S': status = queue ? std::to_string(done_ + wrong_ + 1) + " of " + std::to_string(done_ + wrong_ + toGetFrom()) + ":  " + m.data : m.data; foot(); break;
             case 'E':
                 file.stop(); draw();
                 if (greeting && m.data.find("needs pairing") != m.data.npos) { greeting = false; say("That code didn't work. Get another one there: Ctrl+U, then Menu, Change this one"); break; }
                 greeting = false;
+                // One that won't come needn't stop the rest, if whoever's getting them is still there.
+                if (queue && link.on()) { gotOne(false); break; }
+                queue = false;
                 say(m.data + (several && !link.on() ? ". Ctrl+U goes through another" : "")); break;
-            case 'F': getting(file.begin(m.data, lessPast, this)); break;
+            case 'F': getting(file.begin(m.data)); break;
             case 'B': getting(file.more(m.data)); break;
             case 'P': {
+                if (queue) { coming.page = std::move(m.data); break; }
                 Kept k;
                 k.page = std::move(m.data);
                 k.from = computer;
@@ -365,13 +452,14 @@ private:
                 if (show(std::move(k), forward)) taking = true; else say("That page came damaged");
                 break;
             }
-            case 'I': if (taking) { kept.pictures.push_back(std::move(m.data)); if (picture(kept.pictures.back())) { again(); if (!addressing) { lines(); foot(); } } } break;
+            case 'I': if (queue) { if (coming.size() + m.data.size() < SAVED_MOST - 1000) coming.pictures.push_back(std::move(m.data)); } else if (taking) { kept.pictures.push_back(std::move(m.data)); if (picture(kept.pictures.back())) { again(); if (!addressing) { lines(); foot(); } } } break;
             case 'D':
+                if (queue) { const bool was = file.on; file.stop(); gotOne(was || !coming.page.empty()); break; }
                 if (file.on) {
                     const std::string s = file.count > 1 ? std::to_string(file.count) + " files are on the card, in " + file.folder : file.name + " is on the card, in " + file.folder;
                     const bool one = file.count <= 1; const std::string in = file.folder, called = file.name;
                     file.stop();
-                    if (one && offerToRead(in, called)) { go = GO_PDF; return; }
+                    if (const int to = one ? offerToRead(in, called) : 0) { go = to; return; }
                     if (one) draw();
                     say(s);
                 } else if (greeting) { greeting = false; say("They're paired. Type an address, or something to look for"); } else foot();
@@ -393,6 +481,7 @@ private:
         Page p;
         if (!unpack(k.page, 0, PAGE_MOST, s) || !p.parse(s)) return false;
         s.clear();
+        leave();
         if (reading && onwards) {
             kept.top = top;
             past.push_back(std::move(kept));
@@ -407,7 +496,9 @@ private:
         was.clear();
         for (auto& b : page.boxes) was.push_back(b.value);
         page.setOut(settings.size);
-        top = std::clamp(kept.top, 0, furthest());
+        top = kept.top;
+        if (kept.at > 1) { for (size_t i = 0; i < page.lines.size(); i++) if (page.lines[i].runs && page.runs[page.lines[i].first].size && page.runs[page.lines[i].first].at <= kept.at) top = int(i); kept.at = 0; }
+        top = std::clamp(top, 0, furthest());
         draw();
         return true;
     }
@@ -560,9 +651,9 @@ private:
     }
 
     Event pageMenu() {
-        const Item I[] = {{"Go to an address", 'l', true}, {"Back", 'b', true}, {"Add a bookmark", 'd', true}, {"Keep it on the card", 's', true}, {"Load it again", 'r', true},
+        const Item I[] = {{"Go to an address", 'l', true}, {"Back", 'b', true}, {"Add a bookmark", 'd', true}, {"Keep it on the card", 's', true}, {"Read this link later", 'k', true}, {"Load it again", 'r', true},
                           {book.whole ? "Just the main part" : "The whole page", 'w', true}, {book.pictures ? "Pictures: on" : "Pictures: off", 'p', true}, {"Bookmarks", 't', true}, {"Another computer\u2026", 'u', true}, {"Home", GO_HOME}};
-        return menu(I, 10);
+        return menu(I, 11);
     }
 
     void pageKey(const Event& e) {
@@ -573,6 +664,7 @@ private:
                 if (std::any_of(book.places.begin(), book.places.end(), [&](const Place& p) { return !p.saved && p.where == page.url; })) { say("It's in the bookmarks already"); return; }
                 book.places.insert(book.places.begin(), {false, plain(page.title), page.url}); keep(); draw(); say("It's in the bookmarks"); return;
             case 's': saveIt(); return;
+            case 'k': if (onLink() < 0) say("Choose a link first, with Tab. Ctrl+S keeps this page"); else later(words(on), page.links[size_t(onLink())]); return;
             case 'r': open(page.url, false); kept.top = 0; return;
             case 'w': book.whole = !book.whole; open(page.url, false); return;
             case 'p': pictures(); return;
@@ -613,22 +705,34 @@ private:
         if (e.key > ' ' && e.key < UP && !e.ctrl) { addressing = true; address.set(utf8(uint32_t(e.key))); lines(); }
     }
 
-    void saveIt() {
+    std::string words(int run) const {               // of the whole link that's there
+        std::string s; int i = run; const int l = page.runs[size_t(run)].link;
+        while (i > 0 && page.runs[size_t(i - 1)].link == l) i--;
+        for (; i < int(page.runs.size()) && page.runs[size_t(i)].link == l && s.size() < 200; i++) { const auto& r = page.runs[size_t(i)]; if (!r.size) continue; if (!s.empty()) s += ' '; for (char c : page.body.substr(r.at, r.size)) if (uint8_t(c) >= 32) s += c; }
+        return s;
+    }
+
+    bool put(const Kept& k, std::string& name) {
         const Now t = now();
         std::string s = "KPW1";
         auto add = [&](const std::string& x) { for (int i = 0; i < 4; i++) s += char(x.size() >> i * 8); s += x; };
-        if (kept.size() > SAVED_MOST - 1000) { say("That page is too big to keep"); return; }
-        add(kept.page);
-        for (auto& p : kept.pictures) add(p);
+        add(k.page);
+        for (auto& p : k.pictures) add(p);
         card.makeFolder(FOLDER, t.dos);
         std::vector<Fat::Entry> files;
         card.list(FOLDER, files);
-        std::string name;
         for (int n = 1; n < 1000; n++) {
             name = "PAGE" + std::string(n < 10 ? "00" : n < 100 ? "0" : "") + std::to_string(n) + ".KPW";
             if (std::none_of(files.begin(), files.end(), [&](const Fat::Entry& f) { return f.name == name; })) break;
         }
-        if (!card.write(FOLDER, name, s, t.dos)) { ask("The page couldn't be kept", "The card may be full, locked or out of its slot.", "OK"); draw(); return; }
+        return card.write(FOLDER, name, s, t.dos);
+    }
+    void saveIt() {
+        if (!kept.file.empty()) { say("It's on the card already"); return; }
+        if (kept.size() > SAVED_MOST - 1000) { say("That page is too big to keep"); return; }
+        std::string name;
+        if (!put(kept, name)) { ask("The page couldn't be kept", "The card may be full, locked or out of its slot.", "OK"); draw(); return; }
+        kept.file = name;
         book.places.insert(book.places.begin(), {true, plain(page.title), name});
         keep();
         draw();

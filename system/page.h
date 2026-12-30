@@ -26,6 +26,7 @@ struct Page {
     bool parse(const std::string& s);                // false if it isn't one
     void setOut(int size);                           // 0 to 3, as for Notes
     void picture(size_t n, int w, int h, std::string dots);
+    int lineWith(const std::string& word) const;     // the first with that in it, in small letters; or 0
     void draw(const Line& l, int y, int link, int box) const;            // the chosen ones are shown reversed
     static const Font& font(int f);
     static int boxWidth(const Box& b);

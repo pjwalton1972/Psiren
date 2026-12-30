@@ -1,6 +1,6 @@
 Psiren - notes, a diary, contacts, a calculator, a word
 processor, a spreadsheet, email, the web, a terminal, BBC BASIC, Pascal, OPL,
-a BBC Micro (RetroBeeb Mini), adventures and DOS, for a Psion Series 5mx
+books, cards, a BBC Micro (RetroBeeb Mini), adventures and DOS, for a Psion Series 5mx
 A test version: it hasn't been tried on a real one yet.
 
 1. Copy anything you want to keep from the Psion's C: to a different card.
@@ -54,8 +54,16 @@ Sheet       A spreadsheet. Its files are Excel's (.xlsx), OpenOffice's (.ods) or
             Menu: numbers, looks, rows and columns, sorting, copying down
             Graphs: put the cursor in some numbers and tap the graph at the top
             Menu, File: see the pages, paper, and PDFs
-(BBC BASIC, Pascal, OPL, DOS, Programs and these are on the home screen's second page:
-tap More at the bottom, or press Page Down.)
+(The rest are on the home screen's second and third pages: tap the arrow at the
+bottom, or press Page Down.)
+Books       .EPUB books and plain text, in the card's BOOKS folder. Space for more,
+            Left and Right for chapters, Enter for the contents, F finds, + and -
+            for the size. It keeps your place. Books locked to a shop won't open
+Cards       Lists of anything: books, recipes, what you've lent. Type to find,
+            Enter opens, Ctrl+N new, Ctrl+S sorts. Menu has what's on each card
+            They're .CSV files in the card's CARDS folder, for any spreadsheet
+Find        Looks everywhere for some words: contacts, the diary, notes, cards,
+            documents, email and kept web pages. Enter opens one, Esc comes back
 PDFs        Reads any PDF. Put them in the card's PDFS folder. Enter shows just
             the words, in bigger letters, and Enter again shows the page
             Space for more, + and - for the size, F finds, G goes to a page
@@ -87,7 +95,9 @@ Web         Gets its pages from Psiren Link, once Link below has joined
             them, by cable or WiFi. Or from the web server: see the address below
             and its pairing code. Ctrl+U chooses which computer pages come through
             Tab finds links, Enter opens, Space reads on, Esc goes back
-            Files you download go in the card's DOWNLOAD folder, up to 1 MB each
+            Files you download go in the card's DOWNLOAD folder, up to 16 MB each
+            Ctrl+K puts a link down for later. Ctrl+G, on the first page, gets all
+            of those at once, to read with nothing plugged in
 Email       By way of either, in the same way. Accounts are added in Link, or on the
             server's settings page. Then: Send and receive
             Enter reads, R answers, F passes on, D deletes, A files away

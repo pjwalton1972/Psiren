@@ -282,7 +282,7 @@ func (s Settings) address(a string) (string, int, error) {
 	return a, n, nil
 }
 
-// Answer does what a Psion has asked for. wants has p for pictures, w for whole pages, and d if it can save files. more is what
+// Answer does what a Psion has asked for. wants has p for pictures, w for whole pages, d if it can save files, and b if they can be big. more is what
 // came after the first line, for a page's boxes.
 func (s *Server) Answer(ctx context.Context, id, wants, what string, more []string, add func(kind byte, b []byte)) error {
 	set := s.Settings()
@@ -298,6 +298,9 @@ func (s *Server) Answer(ctx context.Context, id, wants, what string, more []stri
 	}
 	t.used = time.Now()
 	defer func() { t.used = time.Now() }()
+	if t.most = FileMost; strings.Contains(wants, "b") {
+		t.most = bigMost
+	}
 	n := 1
 	whole := strings.Contains(wants, "w")
 	if m := aFile.FindStringSubmatch(what); m != nil {

@@ -15,6 +15,8 @@
 #include "post.h"
 #include "random.h"
 #include "reader.h"
+#include "books.h"
+#include "finder.h"
 #include "secrets.h"
 #include "ui.h"
 #include "vcard.h"
@@ -51,6 +53,14 @@ public:
         places();
         fillList();
         if (!writeTo.empty()) { Post::Letter l; l.to = writeTo; writeTo.clear(); write(std::move(l), ""); } else draw();
+        if (const Opening o = taken(); o.uid) {
+            for (size_t i = 0; i < post.boxes.size(); i++) if (post.boxes[i].account + "/" + post.boxes[i].folder == o.name && post.boxes[i].find(o.uid) >= 0) {
+                for (size_t k = 0; k < side.size(); k++) if (side[k].kind == Place::BOX && side[k].n == int(i)) place = int(k);
+                fillList(); openIt({int(i), o.uid});
+                if (view == READING) scroll(page.lineWith(o.words) - 2);
+                break;
+            }
+        }
         while (!go) {
             Event e = wait();
             switch (e.kind) {
@@ -541,7 +551,7 @@ private:
     }
     void pageKey(const Event& e) {
         switch (e.key) {
-            case ESC: case BACK: if (line.busy() && !automatic) { stopped(); draw(); say("Stopped"); } else if (spot >= 0) choose(-1); else toList(); return;
+            case ESC: case BACK: if (line.busy() && !automatic) { stopped(); draw(); say("Stopped"); } else if (spot >= 0) choose(-1); else if (fromFind) go = GO_HOME; else toList(); return;
             case 'n': case 'N': case 'p': case 'P': { if (view != READING) return; const int to = chosen + ((e.key | 32) == 'n' ? 1 : -1); if (to < 0 || to >= int(list.size())) { say((e.key | 32) == 'n' ? "That's the last" : "That's the first"); return; } if (line.busy() && !automatic) stopped(); chosen = to; openIt(list[size_t(to)]); return; }
             case TAB: step(e.shift ? -1 : 1); return;
             case RIGHT: step(1); return;
@@ -1040,7 +1050,7 @@ private:
             case SENDING: nextUp(false); return;
             case SYNCING: if (view != LIST) above += fresh; finished(!trouble.empty() ? trouble : (went ? std::to_string(went) + " sent. " : "") + (fresh ? many(fresh) : "Nothing new")); return;
             case NAMES: { job = NOTHING; if (foldersFor == FOLDERS && view == LIST) chooseFolders(foldersOf); else if (foldersFor == MOVE_TO && view == LIST && !list.empty()) moveTo(); else foot(); return; }
-            case PART: { job = NOTHING; if (file.on) { const std::string s = file.name + " is on the card, in " + file.folder; const std::string in = file.folder, called = file.name; file.stop(); if (offerToRead(in, called)) { if (leave()) { go = GO_PDF; return; } toRead.clear(); } draw(); say(s); } else foot(); return; }
+            case PART: { job = NOTHING; if (file.on) { const std::string s = file.name + " is on the card, in " + file.folder; const std::string in = file.folder, called = file.name; file.stop(); if (const int to = offerToRead(in, called)) { if (leave()) { go = to; return; } toRead.clear(); bookToRead.clear(); } draw(); say(s); } else foot(); return; }
             default: foot();
         }
     }

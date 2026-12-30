@@ -4,6 +4,7 @@
 // NOTES folder, named after their first line, and are saved by themselves.
 #include "notes.h"
 #include "fat.h"
+#include "finder.h"
 #include "ui.h"
 #include <algorithm>
 #include <cstring>
@@ -41,7 +42,14 @@ public:
         useSize();
         leaving = [] { self->save(); };
         load();
-        choose(0);
+        const Opening o = taken();
+        int which = 0;
+        for (size_t i = 0; i < list.size(); i++) if (!o.name.empty() && list[i].name == o.name) which = int(i);
+        choose(which);
+        if (!o.words.empty()) {
+            const auto i = std::search(text.begin(), text.end(), o.words.begin(), o.words.end(), [](char a, char b) { return (a >= 'A' && a <= 'Z' ? a + 32 : a) == b; });
+            if (i != text.end()) { from = size_t(i - text.begin()); at = from + o.words.size(); writing = true; }
+        }
         draw();
         for (;;) {
             const Event e = wait();
@@ -333,7 +341,7 @@ private:
             case 'v': if (!clip.empty()) replace(a, b, clip); show(); return false;
         }
         switch (e.key) {
-            case ESC: writing = false; from = at; save(); draw(); return false;
+            case ESC: if (fromFind) return true; writing = false; from = at; save(); draw(); return false;
             case UP: if (l) go(nearest(l - 1, goal), e.shift); else go(0, e.shift); break;
             case DOWN: if (l + 1 < int(lines.size())) go(nearest(l + 1, goal), e.shift); else go(text.size(), e.shift); break;
             case PAGEUP: go(nearest(std::max(0, l - SHOWN + 1), goal), e.shift); break;

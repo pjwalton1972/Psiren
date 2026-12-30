@@ -93,6 +93,8 @@ add_executable(lock tests/lock.cpp system/lock.cpp system/zip.cpp system/ui.cpp 
 add_test(NAME lock COMMAND lock)
 add_executable(pdf tests/pdf.cpp system/pdfread.cpp system/pages.cpp system/document.cpp system/zip.cpp system/picture.cpp system/outlines.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp system/monocypher/monocypher.c system/monocypher/monocypher-ed25519.c)
 add_test(NAME pdf COMMAND pdf ${CMAKE_SOURCE_DIR}/tests/pdf)
+add_executable(reading tests/reading.cpp system/ebook.cpp system/cardfile.cpp system/searching.cpp system/vcard.cpp system/pdfread.cpp system/zip.cpp system/document.cpp system/pages.cpp system/picture.cpp system/outlines.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp system/monocypher/monocypher.c system/monocypher/monocypher-ed25519.c)
+add_test(NAME reading COMMAND reading ${CMAKE_SOURCE_DIR}/tests/reading)
 add_executable(psionfile tests/psionfile.cpp system/psionfile.cpp system/opl/draw.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/graph.cpp system/document.cpp system/zip.cpp system/picture.cpp system/outlines.cpp system/ui.cpp system/calendar.cpp system/alarms.cpp)
 target_compile_definitions(psionfile PRIVATE PSION_CHECK)
 add_test(NAME psionfile COMMAND psionfile ${CMAKE_SOURCE_DIR}/tests/psion)
@@ -114,7 +116,7 @@ add_executable(story tests/story.cpp ${STORY})
 add_test(NAME story COMMAND story ${CMAKE_SOURCE_DIR}/assets/stories/ZORK1.Z3 ${CMAKE_SOURCE_DIR}/tests/story/v4.z4 ${CMAKE_SOURCE_DIR}/tests/story/v5.z5 ${CMAKE_SOURCE_DIR}/assets/stories/JEWELS1.DAT)
 add_executable(bring tests/bring.cpp system/bring.cpp system/disks.cpp system/fat.cpp)
 add_test(NAME bring COMMAND bring card16.img cards.img)
-add_executable(apps tests/apps.cpp system/tales.cpp ${STORY} system/micro.cpp ${BEEB} system/pascal.cpp system/games.cpp system/kit.cpp system/pascal/compiler.cpp system/pascal/canvas.cpp system/code.cpp system/menus.cpp system/telnet.cpp system/mail.cpp system/post.cpp system/editor.cpp system/download.cpp system/sheetpages.cpp system/graph.cpp system/lock.cpp system/passwords.cpp system/outlines.cpp system/spell.cpp system/picture.cpp system/pages.cpp system/preview.cpp system/forms.cpp system/sheet.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/words.cpp system/files.cpp system/document.cpp system/secrets.cpp system/tunnel.cpp system/term.cpp system/screen.cpp ${SSH} system/linked.cpp system/connections.cpp system/web.cpp system/reader.cpp system/pdfread.cpp system/link.cpp system/zip.cpp system/call.cpp system/page.cpp system/notes.cpp system/diary.cpp system/contacts.cpp system/vcard.cpp system/sums.cpp system/work.cpp system/buttons.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp system/psionfile.cpp system/opl/draw.cpp)
+add_executable(apps tests/apps.cpp system/tales.cpp ${STORY} system/micro.cpp ${BEEB} system/pascal.cpp system/games.cpp system/kit.cpp system/pascal/compiler.cpp system/pascal/canvas.cpp system/code.cpp system/menus.cpp system/telnet.cpp system/mail.cpp system/books.cpp system/ebook.cpp system/cards.cpp system/cardfile.cpp system/finder.cpp system/searching.cpp system/post.cpp system/editor.cpp system/download.cpp system/sheetpages.cpp system/graph.cpp system/lock.cpp system/passwords.cpp system/outlines.cpp system/spell.cpp system/picture.cpp system/pages.cpp system/preview.cpp system/forms.cpp system/sheet.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/words.cpp system/files.cpp system/document.cpp system/secrets.cpp system/tunnel.cpp system/term.cpp system/screen.cpp ${SSH} system/linked.cpp system/connections.cpp system/web.cpp system/reader.cpp system/pdfread.cpp system/link.cpp system/zip.cpp system/call.cpp system/page.cpp system/notes.cpp system/diary.cpp system/contacts.cpp system/vcard.cpp system/sums.cpp system/work.cpp system/buttons.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp system/psionfile.cpp system/opl/draw.cpp)
 add_test(NAME apps COMMAND apps card16.img 40000)
 add_executable(code tests/code.cpp system/code.cpp system/screen.cpp system/ui.cpp system/calendar.cpp system/alarms.cpp)
 add_test(NAME code COMMAND code)
@@ -129,19 +131,19 @@ add_executable(disks tests/disks.cpp system/disks.cpp system/fat.cpp)
 add_test(NAME makecards COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 10+22 cards.img)
 add_test(NAME disks COMMAND disks card16.img)
 # DOS starts from Psiren's part of the card, and sees only the other.
-add_test(NAME dos5mx COMMAND psion - image cards.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 40 run 900
+add_test(NAME dos5mx COMMAND psion - image cards.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 110 run 900
     type "MD HERE\nECHO IT WORKS>C:\\HERE\\A.TXT\n" run 300 files)
 set_tests_properties(dos5mx PROPERTIES PASS_REGULAR_EXPRESSION "HERE/A.TXT")
 add_executable(vdu tests/vdu.cpp system/vdu.cpp)
 add_test(NAME vdu COMMAND vdu)
-add_test(NAME basic COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 210 40 run 100
+add_test(NAME basic COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 210 180 run 100
     type "REC. FILL SIN(PI/6)*200,300,99,99\n" run 200 colour 60 160 101410 colour 40 160 99AA88 colour 110 160 99AA88 type "CALL 0\n" run 60 type "GCOL 0:REC. FILL 100,300,99,99\n" run 200 colour 60 160 99AA88)
 # A Pascal program, typed in and run.
-add_test(NAME pascalapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 40 run 60 type "\n" run 60 chord 0x46 0x44 run 5
+add_test(NAME pascalapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 180 run 60 type "\n" run 60 chord 0x46 0x44 run 5
     type "program Six; var t: Text; i: Integer; begin i := 6; Assign(t, 'R.TXT'); Rewrite(t); WriteLn(t, 'It is number ', i * 7); Close(t) end." run 400 chord 0x46 0x22 run 200 files)
 set_tests_properties(pascalapp PROPERTIES PASS_REGULAR_EXPRESSION "17  PASCAL/R.TXT")
 # One with a form: the example, got from the Help menu, and then some shopping.
-add_test(NAME formsapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 40 run 60 tap 100 58 run 60 chord 0x46 0x22 run 250
+add_test(NAME formsapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 180 run 60 tap 100 58 run 60 chord 0x46 0x22 run 250
     type "Milk\nEggs\n" run 100 tap 555 118 run 60 type "\t" key 0x26 run 100 key 0x26 run 60 files)
 set_tests_properties(formsapp PROPERTIES PASS_REGULAR_EXPRESSION "6  PASCAL/SHOPPING.TXT")
 # What Psiren Studio does: a program that's named in STUDIO.RUN starts by itself, and how it went is there straight away.
@@ -167,24 +169,33 @@ add_test(NAME opl COMMAND sh -c "$<TARGET_FILE:opl> oplcard ${CMAKE_SOURCE_DIR}/
 add_test(NAME opldrawing COMMAND opl oplcard ${CMAKE_SOURCE_DIR}/tests/opl/drawing.opl x x x)
 add_test(NAME makeopl COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 opl.img OPL=${CMAKE_SOURCE_DIR}/tests/opl/dialogs.opl)
 set_tests_properties(makeopl PROPERTIES FIXTURES_SETUP opl)
-add_test(NAME opldialogs COMMAND psion - image opl.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 210 180 run 80 tap 100 60 run 80 chord 0x46 0x22 run 200 key 0x30 run 100
+add_test(NAME opldialogs COMMAND psion - image opl.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 510 180 run 80 tap 100 60 run 80 chord 0x46 0x22 run 200 key 0x30 run 100
     type "Hush" run 100 key 0x30 run 100 key 0x50 run 40 key 0x30 run 80 key 0x30 run 100 key 0x30 run 100 files)
 set_tests_properties(opldialogs PROPERTIES PASS_REGULAR_EXPRESSION "36  OPL/out.txt" FIXTURES_REQUIRED opl)
 # FreeCell: game 1, from where the games are put to the last card home, by the pen alone. (Its moves are in tests/games.)
 file(READ ${CMAKE_SOURCE_DIR}/tests/games/freecell1.txt FREECELL)
 separate_arguments(FREECELL)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/games/freecell1.txt)
-add_test(NAME freecell COMMAND psion - image card16.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 250 105 run 100 tap 100 67 run 150 colour 588 183 99AA88
+add_test(NAME freecell COMMAND psion - image card16.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 110 run 100 tap 100 67 run 150 colour 588 183 99AA88
     tap 552 130 run 30 key 0x50 key 0x50 key 0x50 key 0x50 key 0x30 run 60 key 0x11 key 0x11 key 0x11 key 0x11 key 0x11 type 1 run 60 key 0x30 run 60 ${FREECELL} run 1500 key 0x30 run 100 colour 588 183 101410 files)
 # A tape in the BBC Micro on the Psion, which has the joystick's middle and prints something.
 add_test(NAME makeuef COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 uef.img BEEB=${CMAKE_SOURCE_DIR}/tests/beeb/hello.uef)
 set_tests_properties(makeuef PROPERTIES FIXTURES_SETUP uef)
-add_test(NAME beebtape COMMAND psion - image uef.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 110 run 60 tap 100 60 run 1500 files)
+add_test(NAME beebtape COMMAND psion - image uef.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 230 run 20 tap 210 40 run 60 tap 100 60 run 1500 files)
 set_tests_properties(beebtape PROPERTIES PASS_REGULAR_EXPRESSION "12  BEEB/Printed.txt" FIXTURES_REQUIRED uef)
 # A PDF on the Psion: the second page's found, and then it's remembered.
 add_test(NAME makepdf COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 pdf.img PDFS=${CMAKE_SOURCE_DIR}/tests/pdf/report.pdf)
 set_tests_properties(makepdf PROPERTIES FIXTURES_SETUP pdf)
-add_test(NAME pdfapp COMMAND psion - image pdf.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 180 run 60 key 0x30 run 200 key 0x70 run 200 key 0x30 run 200 type f run 60 type lazy run 80 key 0x30 run 300 key 0x26 run 60 files)
+add_test(NAME makereading COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 reading.img BOOKS=${CMAKE_SOURCE_DIR}/tests/reading/book.epub CARDS=${CMAKE_SOURCE_DIR}/tests/reading/Books.csv NOTES=${CMAKE_SOURCE_DIR}/tests/reading/BOAT.TXT CONTACTS=${CMAKE_SOURCE_DIR}/tests/reading/CONTACTS.VCF DIARY=${CMAKE_SOURCE_DIR}/tests/reading/DIARY.ICS WORDS=${CMAKE_SOURCE_DIR}/tests/reading/Report.docx)
+add_test(NAME booksapp COMMAND psion - image reading.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 210 40 run 60 key 0x30 run 200 key 0x30 run 60 key 0x50 key 0x50 run 10 key 0x30 run 100 key 0x26 run 60 files)
+add_test(NAME cardsapp COMMAND psion - image reading.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 510 40 run 60 key 0x30 run 60 chord 0x46 0x60 run 30 type "New one" run 20 key 0x30 run 60 files)
+add_test(NAME findapp COMMAND psion - image reading.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 210 110 run 60 type "tide\n" run 200 key 0x50 run 10 key 0x73 run 10 key 0x30 run 60 type "abc" run 10 key 0x26 run 60 key 0x26 run 60 files)
+set_tests_properties(makereading PROPERTIES FIXTURES_SETUP reading)
+set_tests_properties(booksapp cardsapp findapp PROPERTIES FIXTURES_REQUIRED reading)
+set_tests_properties(booksapp PROPERTIES PASS_REGULAR_EXPRESSION "BOOKS/_PLACES")
+set_tests_properties(cardsapp PROPERTIES PASS_REGULAR_EXPRESSION "18[0-9]  CARDS/BOOKS.CSV")
+set_tests_properties(findapp PROPERTIES PASS_REGULAR_EXPRESSION " 70  NOTES/BOAT.TXT")
+add_test(NAME pdfapp COMMAND psion - image pdf.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 40 run 60 key 0x30 run 200 key 0x70 run 200 key 0x30 run 200 type f run 60 type lazy run 80 key 0x30 run 300 key 0x26 run 60 files)
 set_tests_properties(pdfapp PROPERTIES PASS_REGULAR_EXPRESSION "  PDFS/_PLACES" FIXTURES_REQUIRED pdf)
 # A file of EPOC's own, opened, changed and saved as Excel's.
 add_test(NAME makepsion COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 psionfile.img SHEETS=${CMAKE_SOURCE_DIR}/tests/psion/graph)
@@ -198,7 +209,7 @@ add_executable(zx tests/zx.cpp ${SPECTRUM})
 add_test(NAME zx COMMAND zx)
 add_test(NAME makezx COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 zx.img SPECTRUM=${CMAKE_SOURCE_DIR}/tests/zx/hello.tap)
 set_tests_properties(makezx PROPERTIES FIXTURES_SETUP zx)
-add_test(NAME spectrum COMMAND psion - image zx.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 180 run 60 tap 100 60 run 400
+add_test(NAME spectrum COMMAND psion - image zx.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 230 run 20 tap 360 40 run 60 tap 100 60 run 400
     key 0x43 run 20 chord 0x46 0x32 run 20 key 0x44 run 20 chord 0x46 0x32 run 20 key 0x30 run 100 key 0x74 run 200 key 0x36 run 40 key 0x73 run 10 key 0x30 run 100 files)
 set_tests_properties(spectrum PROPERTIES PASS_REGULAR_EXPRESSION "74  SPECTRUM/HELLO.TAP" FIXTURES_REQUIRED zx)
 # Programs from plain text and back, as BASIC does it.
@@ -231,14 +242,14 @@ endforeach()
 add_test(NAME handbookrun COMMAND psion - image handbook.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 250 ${ENTERS} run 600 ${ENTERS} run 200 files)
 set_tests_properties(handbookrun PROPERTIES PASS_REGULAR_EXPRESSION "4  BASIC/ALLDONE.TXT" FAIL_REGULAR_EXPRESSION "ERRORS.TXT" FIXTURES_REQUIRED handbookcard)
 # An adventure: somewhere in it, and there again after leaving.
-add_test(NAME talesapp COMMAND psion - image stories.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 510 110 run 60 key 0x71 key 0x73 run 10 key 0x73 run 5 type "z" run 10 type "\n" run 100 type " " run 30
+add_test(NAME talesapp COMMAND psion - image stories.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 230 run 20 tap 510 40 run 60 key 0x71 key 0x73 run 10 key 0x73 run 5 type "z" run 10 type "\n" run 100 type " " run 30
     type "open mailbox\nread leaflet\n" run 150 key 0x36 run 10 type "h" run 5 type "\n" run 60 files)
 set_tests_properties(talesapp PROPERTIES PASS_REGULAR_EXPRESSION "STORIES/ZORK..now")
 add_test(NAME makestories COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 stories.img STORIES=${CMAKE_SOURCE_DIR}/assets/stories/ZORK1.Z3 STORIES=${CMAKE_SOURCE_DIR}/assets/stories/ZORK2.Z3)
 set_tests_properties(makestories PROPERTIES FIXTURES_SETUP stories)
 set_tests_properties(talesapp PROPERTIES FIXTURES_REQUIRED stories)
 # The BBC Micro: a new disc for it, with something saved on that and found again.
-add_test(NAME microapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 110 run 60 type "\n" run 60 key 0x36 run 20 type m run 10 type "\n" run 20 type n run 10 type "\n" run 60
+add_test(NAME microapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 230 run 20 tap 210 40 run 60 type "\n" run 60 key 0x36 run 20 type m run 10 type "\n" run 20 type n run 10 type "\n" run 60
     type "\n" run 60 type "\n" run 60 type "MODE 4\n10 VDU 19,1,0;0;19,0,7;0;\nSAVE \"X\"\n" run 200 type "NEW\nCH. \"X\"\n" run 200 colour 2 120 99AA88 colour 600 120 99AA88 key 0x26 run 60 key 0x36 run 20 type h run 5 type "\n" run 60 files)
 set_tests_properties(microapp PROPERTIES PASS_REGULAR_EXPRESSION "204800  BEEB/New disc.ssd")
 add_executable(telnet tests/telnet.cpp system/telnet.cpp)

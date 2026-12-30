@@ -5,6 +5,7 @@
 #include "diary.h"
 #include "alarms.h"
 #include "fat.h"
+#include "finder.h"
 #include "ui.h"
 #include <algorithm>
 #include <cstdio>
@@ -46,7 +47,14 @@ std::string when(const Entry& e) { return e.from < 0 ? "" : e.to < 0 ? showTime(
 
 class Screen {
 public:
-    explicit Screen(DiaryFile& f) : file(f), d(f.diary) { day = today(); }
+    explicit Screen(DiaryFile& f) : file(f), d(f.diary) {
+        day = today();
+        if (const Opening o = taken(); !o.name.empty()) {
+            day = o.day; week = false;
+            const auto l = d.on(day);
+            for (size_t i = 0; i < l.size(); i++) if (d.entries[size_t(l[i])].text == o.name) chosen = int(i);
+        }
+    }
 
     int run() {
         draw();
@@ -86,7 +94,7 @@ private:
             return false;
         }
         switch (e.key) {
-            case ESC: if (week) return true; week = true; draw(); return false;
+            case ESC: if (week || fromFind) return true; week = true; draw(); return false;
             case HOME: go(today()); return false;
             case PAGEUP: go(week ? day - 7 : month(-1)); return false;
             case PAGEDOWN: go(week ? day + 7 : month(1)); return false;

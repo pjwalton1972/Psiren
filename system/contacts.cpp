@@ -4,6 +4,7 @@
 // CONTACTS\CONTACTS.VCF, which phones and other address books can read, and one of theirs can be put there instead.
 #include "contacts.h"
 #include "fat.h"
+#include "finder.h"
 #include "mail.h"
 #include "ui.h"
 #include "vcard.h"
@@ -24,7 +25,9 @@ public:
 
     int run() {
         load();
+        if (const Opening o = taken(); !o.name.empty()) find.set(o.name);
         look();
+        for (size_t i = 0; i < list.size(); i++) if (book.cards[size_t(list[i])].shown == find.text) { chosen = int(i); break; }
         draw();
         for (;;) {
             Event e = wait();
@@ -37,7 +40,7 @@ public:
             } else if (e.key == DO_CLIP) { static const Item I[] = {{"Copy the details", 'c', true}}; e = menu(I, 1); }
             if (!e.key) continue;
             if (isGo(e.key) && e.key != GO_CONTACTS) return e.key;
-            if (e.key == ESC) { if (find.text.empty()) return GO_HOME; find.set(""); look(); draw(); continue; }
+            if (e.key == ESC) { if (find.text.empty() || fromFind) return GO_HOME; find.set(""); look(); draw(); continue; }
             key(e);
             if (go) return go;
         }

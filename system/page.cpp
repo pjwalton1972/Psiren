@@ -158,6 +158,16 @@ void Page::setOut(int size) {
     gap(10);
 }
 
+int Page::lineWith(const std::string& word) const {
+    if (word.empty()) return 0;
+    auto same = [](char a, char b) { return (a >= 'A' && a <= 'Z' ? char(a + 32) : a) == b; };
+    const auto i = std::search(body.begin(), body.end(), word.begin(), word.end(), same);
+    if (i == body.end()) return 0;
+    int at = 0;
+    for (size_t k = 0; k < lines.size(); k++) if (lines[k].runs && runs[lines[k].first].size && runs[lines[k].first].at <= uint32_t(i - body.begin())) at = int(k);
+    return at;
+}
+
 void Page::draw(const Line& l, int y, int link, int box) const {
     using namespace ui;
     if (l.kind == 'h') { fill(LEFT, y, RIGHT - LEFT, 1, 2); return; }

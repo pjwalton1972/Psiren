@@ -4,6 +4,9 @@
 // Best with -fsanitize=address,undefined.
 #include "../system/alarms.h"
 #include "../system/buttons.h"
+#include "../system/books.h"
+#include "../system/cards.h"
+#include "../system/finder.h"
 #include "../system/contacts.h"
 #include "../system/diary.h"
 #include "../system/fat.h"
@@ -121,7 +124,7 @@ int main(int argc, char** argv) {
             alarms::plan(dates.diary);
             (void)dates.coming();
             int go = 0;
-            switch (visits % 16) { case 15: go = pdfs(card); break; case 14: go = tales(card); break; case 13: go = micro(card); break; case 12: go = pascalHere(card); break; case 11: if (!(go = connections(Linked::For(visits / 15 % 3)))) go = ui::GO_HOME; break; case 8: case 9: go = mail(card); break; case 0: go = diary(dates); break; case 1: go = notes(card); break; case 2: go = contacts(card); break; case 3: go = sums(); break; case 4: go = web(card); break; case 6: go = words(card); break; case 7: go = sheet(card); break; case 5: go = terminal(card); break; default: go = buttons(); }
+            switch (visits % 19) { case 16: go = books(card); break; case 17: go = cards(card); break; case 18: go = finder(card, dates); if (fromFind) switch (go) { case ui::GO_NOTES: go = notes(card); break; case ui::GO_DIARY: go = diary(dates); break; case ui::GO_CONTACTS: go = contacts(card); break; case ui::GO_CARDS: go = cards(card); break; case ui::GO_MAIL: go = mail(card); break; case ui::GO_WORDS: go = words(card); break; case ui::GO_SHEET: go = sheet(card); break; case ui::GO_WEB: go = web(card); break; case ui::GO_BOOKS: go = books(card); break; case ui::GO_PDF: go = pdfs(card); break; } fromFind = false; break; case 15: go = pdfs(card); break; case 14: go = tales(card); break; case 13: go = micro(card); break; case 12: go = pascalHere(card); break; case 11: if (!(go = connections(Linked::For(visits / 15 % 3)))) go = ui::GO_HOME; break; case 8: case 9: go = mail(card); break; case 0: go = diary(dates); break; case 1: go = notes(card); break; case 2: go = contacts(card); break; case 3: go = sums(); break; case 4: go = web(card); break; case 6: go = words(card); break; case 7: go = sheet(card); break; case 5: go = terminal(card); break; default: go = buttons(); }
             if (!ui::isGo(go)) { puts("it doesn't say where to go"); return 1; }
         }
     } catch (Over) {}

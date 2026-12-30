@@ -262,6 +262,7 @@ void look() {
 
 void poll() { if (hw::tick()) look(); }
 int typed(int code, bool shift, bool fn, bool ctrl) { return meaning(code, shift, fn, ctrl); }
+bool wanted() { for (int i = 0; i < queued; i++) if (waiting[i].kind == Event::KEY || waiting[i].kind == Event::PEN) return true; return false; }
 void active() { if (quiet < OFF_AFTER) quiet = 0; }
 
 void looked() { look(); }
@@ -279,9 +280,10 @@ void settle() {
     penWas = onIcon = hw::penDown();              // and a pen that's down, until it's up again
 }
 
+int lastKey = 0;
 Event wait() {
     for (;;) {
-        if (queued) { const Event e = waiting[0]; memmove(waiting, waiting + 1, sizeof(Event) * size_t(--queued)); return e; }
+        if (queued) { const Event e = waiting[0]; memmove(waiting, waiting + 1, sizeof(Event) * size_t(--queued)); if (e.kind == Event::KEY) lastKey = e.key; else if (e.kind == Event::PEN) lastKey = 0; return e; }
         if (watch && !alarms::attending && watch()) return {Event::DATA};
         if (const uint32_t s = hw::clock(); s != second) { second = s; if (alarms::due()) alarms::attend(); return {Event::TICK}; }
         if (hw::tick()) {

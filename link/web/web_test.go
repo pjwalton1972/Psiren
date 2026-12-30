@@ -70,7 +70,7 @@ func TestFiles(t *testing.T) {
 		f.Write([]byte("words"))
 	}
 	w.Close()
-	f := newFile("Things.zip", "https://x.example/Things.zip", z.Bytes(), int64(z.Len()))
+	f := newFile("Things.zip", "https://x.example/Things.zip", z.Bytes(), int64(z.Len()), FileMost)
 	g := f.page()
 	if len(g.Links) != 4 || !strings.Contains(g.Body, "READ_ME.TXT") || !strings.Contains(g.Body, "in a folder called THINGS") {
 		t.Errorf("%q", g)

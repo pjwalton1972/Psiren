@@ -8,6 +8,7 @@
 #include "document.h"
 #include "fat.h"
 #include "files.h"
+#include "finder.h"
 #include "forms.h"
 #include "graph.h"
 #include "hardware.h"
@@ -44,12 +45,15 @@ public:
         int go = 0;
         std::string note;
         for (FilePlace place;;) {
-            const Chosen c = chooseFile(card, USE, place, go, note);
+            const Opening o = taken();
+            if (!o.name.empty()) place = {o.folder, o.name};
+            const Chosen c = !o.name.empty() ? Chosen::OPEN : chooseFile(card, USE, place, go, note);
             if (c == Chosen::LEAVE) break;
             file = place;
             if (!load(c == Chosen::FRESH, note)) continue;
             open = true;
             draw();
+            if (!o.words.empty()) { sought = o.words; for (int t = 0; t < int(book.tables.size()); t++) { turnTo(t); find(true); if (says.empty()) break; if (t + 1 == int(book.tables.size())) turnTo(0); } }
             while (!done) {
                 const Event e = wait();
                 if (e.kind == Event::TICK) tick(); else if (e.kind == Event::KEY) key(e); else if (e.kind != Event::DATA) pen(e);

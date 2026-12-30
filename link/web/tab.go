@@ -64,6 +64,7 @@ type Tab struct {
 	got   *Got
 	page  uint32
 	file  *File
+	most  int64 // the biggest file that this Psion can have
 	seen  map[uint32]visit // the last few pages' numbers, to open them again for someone who's gone back
 	old   []uint32
 }
@@ -173,7 +174,7 @@ func (t *Tab) read(whole bool) error {
 		if err != nil {
 			return err
 		}
-		t.file = newFile(f.name, f.url, data, f.size)
+		t.file = newFile(f.name, f.url, data, f.size, t.most)
 		t.got, t.page = t.file.page(), t.file.number
 		return nil
 	}
