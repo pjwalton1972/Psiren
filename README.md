@@ -59,13 +59,24 @@ second, and a sheet of 600 rows with 1,200 sums in it opens in two seconds and w
 
 * It reads and writes **Excel's `.xlsx`**, **OpenOffice's and LibreOffice's `.ods`** and **`.csv`**, sums and all, in the card's `SHEETS` folder. An older Excel's `.xls` won't open: save it as `.xlsx` first.
 * Up to 9,999 rows and 256 columns, with 15,000 cells filled in, and several tables to a file, whose sums can use each other.
-* Over 135 functions, among them SUM, AVERAGE, IF, COUNTIF, SUMIF, VLOOKUP, INDEX, MATCH, ROUND, PMT, dates and words. The Menu key offers the usual ones, and the rest, while you type a sum. Places can have names, for sums like `=SUM(Rent)`. After `=`, tap a cell or drag over some to put them in it, or use the arrows.
+* Over 140 functions, among them SUM, AVERAGE, IF, COUNTIF, SUMIF, VLOOKUP, INDEX, MATCH, ROUND, PMT, dates and words. The Menu key offers the usual ones, and the rest, while you type a sum. Places can have names, for sums like `=SUM(Rent)`. After `=`, tap a cell or drag over some to put them in it, or use the arrows.
 * Pounds, per cent, dates written five ways, times, decimals, scientific and hidden; fonts and sizes, bold, italic, underlining, shading, borders and coloured letters (the colours show as greys here); left, centre and right; copying down and across; putting rows and columns in and taking them out; sorting, by up to three columns; headings that stay in sight; and finding.
 * A table can be locked, apart from the cells you leave open.
 * **On paper**: see the pages as they'd come out, and make a PDF, with a choice of paper, margins, headers and footers, lines between cells, and fitting all the columns on a page. Headings that stay in sight are on every page, and graphs follow the table.
 * **Graphs**: columns, bars across, lines, areas, pies and points, side by side, piled up or as shares of the whole. Put the cursor in some numbers and tap the graph at the top (or Ctrl+H), and it works out which are names and which are numbers. It fills the screen, in patterns that are easy to tell apart in four greys, and follows the numbers as they change. They're ordinary Excel or OpenOffice charts in the file, and the ones in files from elsewhere can be seen and changed here. One can be kept as a picture, for *Words*.
 * Choose some cells and the bottom of the screen says what they come to. It saves by itself, and undoes a long way back.
 * It can't show or keep pictures, joined cells, comments, macros, looks that change by themselves, or the fancier parts of charts, such as trend lines and two kinds in one. As with Words, it asks before it changes a file that has any.
+
+### Your old Psion files
+
+Words and Sheet open what the Psion's own Word and Sheet saved. They're in the same lists as everything else, with *Psion* beside them, if they're in `WORDS`, `SHEETS`, `DOCUMENTS` or `DOWNLOAD` on the card, or not in a folder at all. Anything that's on the Psion's own drive (C) has to be copied to the card (D) first, in EPOC.
+
+* Theirs are never changed. Once you change something, it's saved as a Word or Excel file with the same name, in `WORDS` or `SHEETS`.
+* **From Word**: the words and how they look, styles, bullets, tabs, borders, new pages, the top and bottom of the page, and sketches. A sheet inside a document comes as a table.
+* **From Sheet**: numbers, sums, looks, borders, widths, names, graphs, and rows or columns that stay in sight. The sums are turned into Excel's where Sheet did them differently. A few that Psiren doesn't have (such as `OFFSET` and `CELL`) keep the answer that Sheet got.
+* One with a password has to have it taken off in EPOC first. Files from the Series 3 are a different kind, and can't be opened.
+
+How these files are made was worked out by Frodo Looijaard for [psiconv](https://frodo.looijaard.name/project/psiconv). This has been checked with files saved by EPOC itself, on a 5mx in the emulator: over eighty sums come to what Sheet got.
 
 ### PDFs
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 // Sheet: a small spreadsheet, whose files are Excel's, OpenOffice's or commas. Like Words, it's made to keep up: only what depends
 // on a change is worked out, and only the rows that look different are drawn.
+#include "psionfile.h"
 #include "sheet.h"
 #include "book.h"
 #include "document.h"
@@ -27,7 +28,7 @@ namespace {
 using namespace ui;
 using B = Book;
 constexpr int BAR = 26, HEADS = 17, GRID = BAR + HEADS, FOOT = 220, SIDE = 40, NAME = 62, MOST_ROWS = 14;
-const FileUse USE = {"Sheet", "SHEETS", "New sheet", {{".xlsx", "Excel"}, {".ods", "OpenOffice"}, {".csv", "Commas"}}, GO_SHEET};
+const FileUse USE = {"Sheet", "SHEETS", "New sheet", {{".xlsx", "Excel"}, {".ods", "OpenOffice"}, {".csv", "Commas"}}, GO_SHEET, nullptr, nullptr, {"DOCUMENTS", "DOWNLOAD"}, psion::SHEET};
 
 struct At { int r = 0, c = 0; bool operator==(const At&) const = default; };
 struct Box { int r0, c0, r1, c1; bool one() const { return r0 == r1 && c0 == c1; } };
@@ -111,12 +112,20 @@ private:
             ui::text(10, FOOT + 1, "Opening it", SMALL);
             std::string raw;
             const char* why = nullptr;
+            bool theirs = false;
             if (!card.read(file.folder, file.name, raw)) why = "It can't be read from the card";
             else if (raw.size() >= Fat::BIGGEST) why = "It's too big to open here";
             else if (!unlock(raw, lock, file.name, why)) { if (!why) return false; }
+            else if (psion::kindOf(raw)) { why = psion::read(raw, book); theirs = true; }
             else why = book.read(raw, B::kindOf(file.name));
             if (why) { note = "\u201C" + file.name + "\u201D didn't open. " + why; book.fresh(); return false; }
             if (!book.lost.empty()) says = "Not shown here: " + book.lost;
+            if (theirs) {                            // it's saved as one of ours, and theirs stays as it is
+                file = {USE.folder, freshName(card, USE.folder, file.name, ".xlsx")};
+                asked = true;
+                says = "A Psion file: changes go in \u201C" + file.name + "\u201D" + (book.lost.empty() ? "" : ". Not shown here: " + book.lost);
+                book.lost.clear();
+            }
         }
         return true;
     }
@@ -132,6 +141,7 @@ private:
             card.makeFolder(USE.folder, t.dos);
             file = {USE.folder, freshName(card, USE.folder, title.empty() ? "Sheet" : title, ".xlsx")};
         }
+        card.makeFolder(USE.folder, t.dos);
         if (!card.write(file.folder, file.name, lockUp(book.write(B::kindOf(file.name), t.dos), lock), t.dos)) { failed = true; since = -30; status(); return false; }
         changed = failed = false;
         status();

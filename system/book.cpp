@@ -98,7 +98,8 @@ enum What : uint8_t { NUM, STR, BOOL, ERR, AREA, NONE_, CALL, NEG, PCT, ADD, SUB
     F(SIN) F(COS) F(TAN) F(ASIN) F(ACOS) F(ATAN) F(RADIANS) F(DEGREES) F(RAND) F(LEN) F(LEFT) F(RIGHT) F(MID) F(UPPER) F(LOWER) F(TRIM) F(CONCATENATE) F(CONCAT) F(FIND) F(SEARCH) F(SUBSTITUTE) F(REPT) F(VALUE) F(TODAY) F(NOW) F(DATE) F(TIME) F(YEAR) F(MONTH) F(DAY) F(WEEKDAY) F(HOUR) F(MINUTE) \
     F(SUMIF) F(COUNTIF) F(AVERAGEIF) F(VLOOKUP) F(HLOOKUP) F(INDEX) F(MATCH) F(CHOOSE) F(ROW) F(COLUMN) F(ROWS) F(COLUMNS) F(ISBLANK) F(ISNUMBER) F(ISTEXT) F(ISERROR) F(PMT) F(FV) F(PV) F(LARGE) F(SMALL) F(RANK) F(SUMPRODUCT) F(TRUE) F(FALSE) F(NA) \
     F(VAR) F(VARP) F(STDEVP) F(SUMSQ) F(GEOMEAN) F(MODE) F(NPV) F(IRR) F(COUNTIFS) F(SUMIFS) F(AVERAGEIFS) F(XLOOKUP) F(IFNA) F(ISNA) F(ISEVEN) F(ISODD) F(XOR) F(SWITCH) F(IFS) F(TEXTJOIN) F(PROPER) F(EXACT) F(REPLACE) F(CHAR) F(CODE) F(FIXED) F(DATEVALUE) \
-    F(ATAN2) F(SINH) F(COSH) F(TANH) F(FACT) F(COMBIN) F(PERMUT) F(GCD) F(LCM) F(CEILING) F(FLOOR) F(MROUND) F(ODD) F(EVEN) F(QUOTIENT) F(RANDBETWEEN) F(SECOND) F(DAYS) F(EDATE) F(EOMONTH) F(WEEKNUM) F(NPER) F(RATE) F(SLN) F(SYD) F(DDB)
+    F(ATAN2) F(SINH) F(COSH) F(TANH) F(FACT) F(COMBIN) F(PERMUT) F(GCD) F(LCM) F(CEILING) F(FLOOR) F(MROUND) F(ODD) F(EVEN) F(QUOTIENT) F(RANDBETWEEN) F(SECOND) F(DAYS) F(EDATE) F(EOMONTH) F(WEEKNUM) F(NPER) F(RATE) F(SLN) F(SYD) F(DDB) \
+    F(LOOKUP) F(ISERR) F(ISLOGICAL) F(ISNONTEXT) F(N) F(T) F(TYPE) F(TIMEVALUE)
 enum Function : uint16_t {
 #define F(n) F_##n,
     FUNCTIONS(F)
@@ -122,8 +123,10 @@ Takes takes(int f) {
         case F_IF: return {1, 3};
         case F_FIND: case F_SEARCH: case F_SUMIF: case F_AVERAGEIF: case F_INDEX: case F_MATCH: case F_RANK: return {2, 3};
         case F_MID: case F_DATE: case F_TIME: return {3, 3};
+        case F_LOOKUP: return {2, 3};
         case F_VLOOKUP: case F_HLOOKUP: case F_SUBSTITUTE: return {3, 4};
         case F_PMT: case F_FV: case F_PV: return {3, 5};
+        case F_ISERR: case F_ISLOGICAL: case F_ISNONTEXT: case F_N: case F_T: case F_TYPE: case F_TIMEVALUE:
         case F_ISNA: case F_ISEVEN: case F_ISODD: case F_PROPER: case F_CHAR: case F_CODE: case F_DATEVALUE: case F_SINH: case F_COSH: case F_TANH: case F_FACT: case F_ODD: case F_EVEN: case F_SECOND: return {1, 1};
         case F_IFNA: case F_EXACT: case F_ATAN2: case F_COMBIN: case F_PERMUT: case F_MROUND: case F_QUOTIENT: case F_RANDBETWEEN: case F_DAYS: case F_EDATE: case F_EOMONTH: case F_IFS: return {2, uint8_t(f == F_IFS ? 200 : 2)};
         case F_CEILING: case F_FLOOR: case F_WEEKNUM: case F_IRR: case F_FIXED: return {1, uint8_t(f == F_FIXED ? 3 : 2)};
@@ -495,6 +498,12 @@ struct Worker {
             case F_ISBLANK: return truth(one(a[0]).type == B::EMPTY);
             case F_ISNUMBER: return truth(one(a[0]).type == B::NUMBER);
             case F_ISTEXT: return truth(one(a[0]).type == B::WORDS);
+            case F_ISNONTEXT: return truth(one(a[0]).type != B::WORDS);
+            case F_ISLOGICAL: return truth(one(a[0]).type == B::TRUTH);
+            case F_ISERR: { const V v = one(a[0]); return truth(v.type == B::WRONG && int(v.n) != B::MISSING); }
+            case F_N: { const V v = one(a[0]); return v.type == B::WRONG ? v : num(v.type == B::NUMBER || v.type == B::TRUTH ? v.n : 0); }
+            case F_T: { const V v = one(a[0]); return v.type == B::WRONG || v.type == B::WORDS ? v : words(""); }
+            case F_TYPE: { if (a[0].area >= 0 && (area(a[0]).r0 != area(a[0]).r1 || area(a[0]).c0 != area(a[0]).c1)) return num(64); const V v = one(a[0]); return num(v.type == B::WORDS ? 2 : v.type == B::TRUTH ? 4 : v.type == B::WRONG ? 16 : 1); }
             case F_ROW: return num((n && a[0].area >= 0 ? area(a[0]).r0 : row) + 1);
             case F_COLUMN: return num((n && a[0].area >= 0 ? area(a[0]).c0 : column) + 1);
             case F_ROWS: return a[0].area < 0 ? num(1) : num(area(a[0]).r1 - area(a[0]).r0 + 1);
@@ -544,6 +553,18 @@ struct Worker {
                 if (k.n > (down ? r.c1 - r.c0 + 1 : r.r1 - r.r0 + 1)) return wrong(B::REFERENCE);
                 return filled(of(down ? cell(r, found, int(k.n) - 1) : cell(r, int(k.n) - 1, found)));
             }
+            case F_LOOKUP: {                         // the last that isn't past it, and what's beside that
+                const V x = one(a[0]);
+                if (x.type == B::WRONG) return x;
+                if (a[1].area < 0 || (n > 2 && a[2].area < 0)) return wrong(B::VALUE);
+                const B::Area &r = area(a[1]), &q = n > 2 ? area(a[2]) : r;
+                const bool down = r.r1 - r.r0 >= r.c1 - r.c0, along = q.r1 - q.r0 >= q.c1 - q.c0;
+                int found = -1;
+                for (int k = 0; k <= (down ? r.r1 - r.r0 : r.c1 - r.c0); k++) { const B::Cell* c = down ? cell(r, k, 0) : cell(r, 0, k); if (!c) continue; const V v = of(c); if (v.type != x.type) continue; if (order(v, x) > 0) break; found = k; }
+                if (found < 0) return wrong(B::MISSING);
+                if (n < 3) return filled(of(down ? cell(r, found, r.c1 - r.c0) : cell(r, r.r1 - r.r0, found)));
+                return found > (along ? q.r1 - q.r0 : q.c1 - q.c0) ? wrong(B::REFERENCE) : filled(of(along ? cell(q, found, 0) : cell(q, 0, found)));
+            }
             case F_INDEX: {
                 if (a[0].area < 0) return wrong(B::VALUE);
                 const B::Area& r = area(a[0]);
@@ -591,12 +612,13 @@ struct Worker {
             case F_NOW: return num(B::today);
         }
         // Those that want words first.
-        if (id == F_LEN || id == F_LEFT || id == F_RIGHT || id == F_MID || id == F_UPPER || id == F_LOWER || id == F_TRIM || id == F_FIND || id == F_SEARCH || id == F_SUBSTITUTE || id == F_REPT || id == F_VALUE || id == F_PROPER || id == F_REPLACE || id == F_CODE || id == F_DATEVALUE) {
+        if (id == F_LEN || id == F_LEFT || id == F_RIGHT || id == F_MID || id == F_UPPER || id == F_LOWER || id == F_TRIM || id == F_FIND || id == F_SEARCH || id == F_SUBSTITUTE || id == F_REPT || id == F_VALUE || id == F_PROPER || id == F_REPLACE || id == F_CODE || id == F_DATEVALUE || id == F_TIMEVALUE) {
             const V v = one(a[0]);
             if (v.type == B::WRONG) return v;
             std::string s = asWords(v);
             auto starts = [](const std::string& t) { std::vector<size_t> l; for (size_t i = 0; i < t.size(); i++) if ((uint8_t(t[i]) & 0xC0) != 0x80) l.push_back(i); l.push_back(t.size()); return l; };
             if (id == F_VALUE) return number(v);
+            if (id == F_TIMEVALUE) { double t; B::Look l; return B::number(s, t, &l) && l.format == B::TIME ? num(t - std::floor(t)) : wrong(B::VALUE); }
             if (id == F_DATEVALUE) { double t; B::Look l; return B::number(s, t, &l) && l.format == B::DATE ? num(std::floor(t)) : wrong(B::VALUE); }
             if (id == F_CODE) { if (s.empty()) return wrong(B::VALUE); const uint8_t c = uint8_t(s[0]); return num(c < 0x80 || s.size() < 2 ? c : (c & 0x1F) << 6 | (uint8_t(s[1]) & 0x3F)); }
             if (id == F_PROPER) { bool in = false; for (char& c : s) { if (isLetter(c)) { c = char(in ? c | 32 : c & ~32); in = true; } else in = uint8_t(c) >= 0x80 || c == '\''; } return words(s); }

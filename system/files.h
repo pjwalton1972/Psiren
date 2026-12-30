@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Pete Walton
 // What Words and Sheet start with: a list of the files there are, newest first, and a new one. And what names they get.
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 class Fat;
 
 struct FileKind { const char *end, *name; };         // ".docx", "Word"
 struct FilePlace { std::string folder, name; };
-struct FileUse { const char *title, *folder, *fresh; std::vector<FileKind> kinds; int go; std::string (*called)(const std::string& stem) = nullptr; const char* going = nullptr; std::vector<const char*> also = {}; };       // fresh: "New document", or nullptr if there's no such thing. also: folders to look in besides. go: its own GO_. called: what to show, if it's not just the name, and then they're in order of that. going: what a file that says where one had got to ends in
+struct FileUse { const char *title, *folder, *fresh; std::vector<FileKind> kinds; int go; std::string (*called)(const std::string& stem) = nullptr; const char* going = nullptr; std::vector<const char*> also = {}; uint32_t psion = 0; };       // fresh: "New document", or nullptr if there's no such thing. also: folders to look in besides. go: its own GO_. called: what to show, if it's not just the name, and then they're in order of that. going: what a file that says where one had got to ends in. psion: EPOC's number for a program whose files can be opened too
 
 enum class Chosen { OPEN, FRESH, LEAVE };
 Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std::string& note);     // note: something to say about the last one

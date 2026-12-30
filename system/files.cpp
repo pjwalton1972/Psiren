@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 #include "files.h"
 #include "fat.h"
+#include "psionfile.h"
 #include "ui.h"
 #include <algorithm>
 #include <cstring>
@@ -17,6 +18,15 @@ int kindOf(const FileUse& u, const std::string& n) {
         if (n.size() > l && std::equal(n.end() - long(l), n.end(), u.kinds[k].end, [](char a, char b) { return lower(a) == b; })) return int(k);
     }
     return -1;
+}
+// Theirs have nothing at the end of their names, so it's what they start with.
+bool isPsion(Fat& card, const std::string& folder, const Fat::Entry& f, uint32_t which) {
+    if (!which || f.size < 32 || f.size > Fat::BIGGEST) return false;
+    std::string e; if (const size_t dot = f.name.rfind('.'); dot != f.name.npos) for (size_t i = dot; i < f.name.size(); i++) e += lower(f.name[i]);
+    for (const char* no : {".com", ".exe", ".sys", ".bat", ".img", ".zip", ".txt", ".pdf", ".docx", ".xlsx", ".odt", ".ods", ".csv", ".jpg", ".png", ".htm", ".html"}) if (e == no) return false;
+    Fat::Whole w; uint8_t b[512];
+    const uint32_t at = card.open(folder, f.name, w) ? w.at(0) : 0;
+    return at && card.raw(at, b, false) && psion::kindOf(std::string(reinterpret_cast<char*>(b), 16)) == which;
 }
 bool sameName(const std::string& a, const std::string& b) { return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) { return lower(x) == lower(y); }); }
 }
@@ -59,8 +69,12 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
         folders.insert(folders.end(), use.also.begin(), use.also.end());
         for (const char* folder : folders) {
             if (!card.list(folder, l)) continue;
-            for (auto& f : l) if (const int k = kindOf(use, f.name); !f.folder && k >= 0 && f.name[0] != '~') {
-                std::string n = f.name.substr(0, f.name.size() - strlen(use.kinds[size_t(k)].end));
+            for (auto& f : l) {
+                if (f.folder || f.name[0] == '~') continue;
+                int k = kindOf(use, f.name);
+                if (k < 0 && isPsion(card, folder, f, use.psion)) k = int(use.kinds.size());
+                if (k < 0) continue;
+                std::string n = f.name.substr(0, f.name.size() - (size_t(k) < use.kinds.size() ? strlen(use.kinds[size_t(k)].end) : 0));
                 if (use.called) n = use.called(n);
                 bool on = false;
                 if (use.going) { const std::string g = f.name.substr(0, f.name.rfind('.')) + use.going; for (auto& x : l) if (sameName(x.name, g)) { on = true; if (x.when >= newest) { newest = x.when; last = f.name; } } }
@@ -102,7 +116,7 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
             const uint32_t d = o.when >> 16;
             const std::string when = std::to_string(d & 31) + " " + std::string(MONTHS[std::clamp(int(d >> 5 & 15) - 1, 0, 11)]).substr(0, 3) + " " + std::to_string(1980 + (d >> 9));
             ui::text(36, y - 1, fitted(o.name, 370));
-            ui::text(420, y + 1, o.going ? "Going on" : use.kinds[size_t(o.kind)].name, SMALL, o.going ? 3 : 2);
+            ui::text(420, y + 1, o.going ? "Going on" : size_t(o.kind) < use.kinds.size() ? use.kinds[size_t(o.kind)].name : "Psion", SMALL, o.going ? 3 : 2);
             ui::text(W - 24 - width(when, SMALL), y + 1, when, SMALL, 2);
         }
         if (n == chosen) invert(6, y, W - 16, ROW);

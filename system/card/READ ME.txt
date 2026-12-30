@@ -35,6 +35,7 @@ Contacts    Type to find someone, Enter changes them, Ctrl+N adds someone
 Calculator  12.50*3+20% then Enter. Up brings a sum back
 Words       A word processor. Its files are Word's (.docx), OpenOffice's (.odt)
             or plain text, in the card's WORDS folder. It saves by itself
+            It opens the Psion's own Word files too, but doesn't change them
             Ctrl+B, I, U: bold, italic, underlined. Ctrl+1 to 4: headings
             Ctrl+D: font. Ctrl+[ and ]: size. Ctrl+T: styles, and making your own
             The strip at the top and the menu have all of it
@@ -47,6 +48,7 @@ Words       A word processor. Its files are Word's (.docx), OpenOffice's (.odt)
             Menu, Save as: another name, or another kind of file
 Sheet       A spreadsheet. Its files are Excel's (.xlsx), OpenOffice's (.ods) or
             commas (.csv), in the card's SHEETS folder. It saves by itself
+            It opens the Psion's own Sheet files too, but doesn't change them
             Type = to begin a sum, then tap or drag over the cells for it
             Enter changes a cell, Tab goes along, Shift and the arrows choose
             Menu: numbers, looks, rows and columns, sorting, copying down

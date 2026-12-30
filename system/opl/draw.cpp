@@ -273,7 +273,8 @@ int colour(int bpp, bool colours, int v) {
     default: return shadeOf(v >> 16 & 255, v >> 8 & 255, v & 255);
     }
 }
-bool bitmap(const std::string& f, size_t at, Bits& b, size_t* next = nullptr) {
+}
+bool bitmap(const std::string& f, size_t at, Bits& b, size_t* next) {
     const uint32_t len = u4(f, at), head = u4(f, at + 4), w = u4(f, at + 8), h = u4(f, at + 12), bpp = u4(f, at + 24), col = u4(f, at + 28), pal = u4(f, at + 32), how = u4(f, at + 36);
     if (len < 40 || head < 40 || at + 40 > f.size() || !w || !h || w > 2048 || h > 2048 || !bpp || bpp > 24 || how > 4 || !b.make(int(w), int(h))) return false;
     if (next) *next = at + len;
@@ -294,7 +295,6 @@ bool bitmap(const std::string& f, size_t at, Bits& b, size_t* next = nullptr) {
     }
     return true;
 }
-}
 bool picture(const std::string& f, int n, Bits& b, bool mask) {
     if (n < 0 || u4(f, 0) != 0x10000037) return false;
     const size_t t = u4(f, 16);
@@ -305,10 +305,15 @@ bool picture(const std::string& f, int n, Bits& b, bool mask) {
     }
     return !mask && uint32_t(n) < u4(f, t) && bitmap(f, u4(f, t + 4 + size_t(n) * 4), b);
 }
+// Whether the three things that say what a file is go together.
+uint32_t uidCheck(uint32_t a, uint32_t b, uint32_t c) {
+    uint32_t w[3] = {a, b, c}; uint8_t d[12]; memcpy(d, w, 12);
+    auto crc = [&](int from) { uint32_t r = 0; for (int i = from; i < 12; i += 2) { r ^= uint32_t(d[i]) << 8; for (int k = 0; k < 8; k++) r = r & 0x8000 ? r << 1 ^ 0x1021 : r << 1; r &= 0xFFFF; } return r; };
+    return crc(1) << 16 | crc(0);
+}
 std::string saved(const Bits& b) {
     std::string o; auto L = [&](uint32_t v) { for (int i = 0; i < 4; i++) o += char(v >> i * 8); };
     const int row = (b.w * 2 + 31) / 32 * 4;
-    extern uint32_t uidCheck(uint32_t, uint32_t, uint32_t);
     L(0x10000037); L(0x10000042); L(0); L(uidCheck(0x10000037, 0x10000042, 0)); L(uint32_t(20 + 40 + row * b.h));
     L(uint32_t(40 + row * b.h)); L(40); L(uint32_t(b.w)); L(uint32_t(b.h)); L(uint32_t(b.w * 15)); L(uint32_t(b.h * 15)); L(2); L(0); L(0); L(0);
     for (int y = 0; y < b.h; y++) for (int i = 0; i < row; i++) o += char(i < b.row ? ~b.d[size_t(y * b.row + i)] : 0xFF);

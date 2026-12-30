@@ -90,5 +90,6 @@ std::string psion(const std::string& utf8);          // and back again
 
 // The nth picture in an .MBM or an .AIF. mask: its mask instead, from an .AIF.
 bool picture(const std::string& file, int n, Bits& b, bool mask = false);
+bool bitmap(const std::string& file, size_t at, Bits& b, size_t* next = nullptr);          // one picture's worth, that starts there
 std::string saved(const Bits& b);                    // an .MBM
 }

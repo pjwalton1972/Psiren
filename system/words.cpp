@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pete Walton
 // Words: a small word processor. Its files are Word's or OpenOffice's, or plain text. It's made to keep up with fast typing on a
 // slow computer: only the paragraph being typed in is set out again, and only the lines that look different are drawn.
+#include "psionfile.h"
 #include "words.h"
 #include "document.h"
 #include "fat.h"
@@ -24,7 +25,7 @@ using D = Document;
 constexpr int TOP = 24, FOOT = 220, LEFT_EDGE = 14, RIGHT_EDGE = W - 18, VIEW = TOP + 2, TALL = FOOT - VIEW - 1;
 constexpr int INDENT = 24, MOST_ROWS = 16;
 constexpr size_t UNDO_MOST = 500000;
-const FileUse USE = {"Words", "WORDS", "New document", {{".docx", "Word"}, {".odt", "OpenOffice"}, {".txt", "Plain text"}}, GO_WORDS};
+const FileUse USE = {"Words", "WORDS", "New document", {{".docx", "Word"}, {".odt", "OpenOffice"}, {".txt", "Plain text"}}, GO_WORDS, nullptr, nullptr, {"DOCUMENTS", "DOWNLOAD"}, psion::WORD};
 
 constexpr uint16_t SLICE = 0xFFFF;                    // a Line that's part of a table or a picture, above the paragraph's own
 
@@ -112,12 +113,20 @@ private:
             ui::text(10, FOOT + 1, "Opening it", SMALL);
             std::string raw;
             const char* why = nullptr;
+            bool theirs = false;
             if (!card.read(file.folder, file.name, raw)) why = "It can't be read from the card";
             else if (raw.size() >= Fat::BIGGEST) why = "It's too big to open here";
             else if (!unlock(raw, lock, file.name, why)) { if (!why) return false; }
+            else if (psion::kindOf(raw)) { why = psion::read(raw, doc); theirs = true; }
             else why = doc.read(raw, D::typeOf(file.name));
             if (why) { note = "\u201C" + file.name + "\u201D didn't open. " + why; return false; }
             if (!doc.lost.empty()) says = "Not shown here: " + doc.lost;
+            if (theirs) {                            // it's saved as one of ours, and theirs stays as it is
+                file = {USE.folder, freshName(card, USE.folder, file.name, ".docx")};
+                asked = true;
+                says = "A Psion file: changes go in \u201C" + file.name + "\u201D" + (doc.lost.empty() ? "" : ". Not shown here: " + doc.lost);
+                doc.lost.clear();
+            }
         }
         refit();
         setAll();
@@ -164,6 +173,7 @@ private:
             card.makeFolder(USE.folder, t.dos);      // if there isn't one
             file = {USE.folder, freshName(card, USE.folder, title.substr(0, title.find('\n')), ".docx")};
         }
+        card.makeFolder(USE.folder, t.dos);
         if (!card.write(file.folder, file.name, lockUp(doc.write(D::typeOf(file.name), t.dos), lock), t.dos)) { failed = true; since = -30; status(); return false; }
         changed = failed = false;
         status();

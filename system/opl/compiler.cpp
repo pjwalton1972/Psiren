@@ -697,11 +697,6 @@ struct Compiler {
 };
 }
 
-uint32_t uidCheck(uint32_t a, uint32_t b, uint32_t c) {
-    uint32_t w[3] = {a, b, c}; uint8_t d[12]; memcpy(d, w, 12);
-    auto crc = [&](int from) { uint32_t r = 0; for (int i = from; i < 12; i += 2) { r ^= uint32_t(d[i]) << 8; for (int k = 0; k < 8; k++) r = r & 0x8000 ? r << 1 ^ 0x1021 : r << 1; r &= 0xFFFF; } return r; };
-    return crc(1) << 16 | crc(0);
-}
 const char* word(int n) {
     constexpr int A = int(sizeof WORDS / sizeof *WORDS), K = int(sizeof KEYS / sizeof *KEYS);
     return n < A ? WORDS[n].name : n < A + K ? KEYS[n - A] : nullptr;
