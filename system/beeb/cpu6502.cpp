@@ -31,7 +31,7 @@ struct One {                                         // one instruction, with th
     void done() { c.a = uint32_t(a) << 24; c.x = uint32_t(x) << 24; c.y = uint32_t(y) << 24; c.nzc = uint32_t(n) << 31 | uint32_t(z) << 30 | uint32_t(cy) << 29; c.v = uint32_t(ov) << 28; }
     uint8_t fetch() { return *c.pc++; }
     uint8_t rd(uint32_t p) { p &= 0xFFFF; if (p < 0x8000) return c.mem[p]; if (p - 0xFC00 < 0x300) return beebRead(&c, p); return c.seg[p >> 14][p]; }
-    void wr(uint32_t p, uint8_t v) { p &= 0xFFFF; if (p - 0xFC00 < 0x300) { beebWrite(&c, p, v); return; } c.mem[p] = v; if (p >= 0x200) c.touched[p >> 3] = 0; }
+    void wr(uint32_t p, uint8_t v) { p &= 0xFFFF; if (p - 0xFC00 < 0x300 || p >> 14 == 2) { beebWrite(&c, p, v); return; } c.mem[p] = v; if (p >= 0x200) c.touched[p >> 3] = 0; }
     void nz(uint8_t v) { n = v & 0x80; z = !v; }
     void adc(uint8_t v) {
         if (!(c.di & 8)) { const int r = a + v + cy; ov = ~(a ^ v) & (a ^ r) & 0x80; cy = r > 255; a = uint8_t(r); nz(a); return; }

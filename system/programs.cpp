@@ -42,7 +42,7 @@ bool look(Fat& files, Shortcut::Kind kind, Shortcut& s) {
             if (zx_) return !(ends(e.name, ".TAP") || ends(e.name, ".TZX") || ends(e.name, ".Z80") || ends(e.name, ".SNA") || ends(e.name, ".ZIP"));
             if (opl_) return !(ends(e.name, ".OPL") || ends(e.name, ".OPO") || ends(e.name, ".APP"));
             if (app_) return !ends(e.name, ".APP");
-            if (micro) return !(ends(e.name, ".SSD") || ends(e.name, ".DSD"));
+            if (micro) return !(ends(e.name, ".SSD") || ends(e.name, ".DSD") || ends(e.name, ".UEF"));
             if (kind == Shortcut::PASCAL) return !(ends(e.name, ".PAS") || ends(e.name, ".KPP"));
             return basic ? !(ends(e.name, ".BAS") || ends(e.name, ".TXT") || e.name.find('.') == std::string::npos) || e.name[0] == '_' : !(ends(e.name, ".EXE") || ends(e.name, ".COM") || ends(e.name, ".BAT")) || (folder.empty() && (big(e.name) == "COMMAND.COM" || big(e.name) == "AUTOEXEC.BAT"));
         });
@@ -50,7 +50,7 @@ bool look(Fat& files, Shortcut::Kind kind, Shortcut& s) {
         std::vector<std::string> names;
         if (!folder.empty()) names.push_back("Up, out of " + folder);
         for (const Fat::Entry& e : l) names.push_back(e.folder ? e.name + "\u2026" : e.name);
-        if (names.empty()) { ask("There's nothing here", zx_ ? "Put some tapes or snapshots (.tap, .tzx, .z80 or .sna files) in SPECTRUM on the card first." : opl_ ? "Save a program in OPL first, or put a Series 5's own programs on the card." : app_ ? "Put some apps (.APP files) in APPS on the card first." : basic ? "Save a program in BASIC first." : story ? "Put some story files in STORIES on the card first." : micro ? "Put some BBC discs (.ssd or .dsd files) in BEEB on the card first." : !dos ? "Save a program in Pascal first." : "Put some DOS programs on the card first.", "OK"); return false; }
+        if (names.empty()) { ask("There's nothing here", zx_ ? "Put some tapes or snapshots (.tap, .tzx, .z80 or .sna files) in SPECTRUM on the card first." : opl_ ? "Save a program in OPL first, or put a Series 5's own programs on the card." : app_ ? "Put some apps (.APP files) in APPS on the card first." : basic ? "Save a program in BASIC first." : story ? "Put some story files in STORIES on the card first." : micro ? "Put some BBC discs (.ssd or .dsd files) or tapes (.uef) in BEEB on the card first." : !dos ? "Save a program in Pascal first." : "Put some DOS programs on the card first.", "OK"); return false; }
         const int n = pick(zx_ ? "Which tape or snapshot?" : opl_ ? "Which OPL program?" : app_ ? "Which app?" : basic ? "Which BASIC program?" : story ? "Which story?" : micro ? "Which BBC disc?" : !dos ? "Which Pascal program?" : "Which DOS program?", names, !folder.empty() && names.size() > 1);
         if (n < 0) return false;
         if (!folder.empty() && !n) {

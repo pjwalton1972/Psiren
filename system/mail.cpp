@@ -14,6 +14,7 @@
 #include "page.h"
 #include "post.h"
 #include "random.h"
+#include "reader.h"
 #include "secrets.h"
 #include "ui.h"
 #include "vcard.h"
@@ -1039,7 +1040,7 @@ private:
             case SENDING: nextUp(false); return;
             case SYNCING: if (view != LIST) above += fresh; finished(!trouble.empty() ? trouble : (went ? std::to_string(went) + " sent. " : "") + (fresh ? many(fresh) : "Nothing new")); return;
             case NAMES: { job = NOTHING; if (foldersFor == FOLDERS && view == LIST) chooseFolders(foldersOf); else if (foldersFor == MOVE_TO && view == LIST && !list.empty()) moveTo(); else foot(); return; }
-            case PART: { job = NOTHING; if (file.on) { const std::string s = file.name + " is on the card, in " + file.folder; file.stop(); say(s); } else foot(); return; }
+            case PART: { job = NOTHING; if (file.on) { const std::string s = file.name + " is on the card, in " + file.folder; const std::string in = file.folder, called = file.name; file.stop(); if (offerToRead(in, called)) { if (leave()) { go = GO_PDF; return; } toRead.clear(); } draw(); say(s); } else foot(); return; }
             default: foot();
         }
     }

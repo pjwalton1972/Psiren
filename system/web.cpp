@@ -12,6 +12,7 @@
 #include "page.h"
 #include "secrets.h"
 #include "zip.h"
+#include "reader.h"
 #include "ui.h"
 #include <algorithm>
 #include <cstdlib>
@@ -368,7 +369,10 @@ private:
             case 'D':
                 if (file.on) {
                     const std::string s = file.count > 1 ? std::to_string(file.count) + " files are on the card, in " + file.folder : file.name + " is on the card, in " + file.folder;
+                    const bool one = file.count <= 1; const std::string in = file.folder, called = file.name;
                     file.stop();
+                    if (one && offerToRead(in, called)) { go = GO_PDF; return; }
+                    if (one) draw();
                     say(s);
                 } else if (greeting) { greeting = false; say("They're paired. Type an address, or something to look for"); } else foot();
                 break;

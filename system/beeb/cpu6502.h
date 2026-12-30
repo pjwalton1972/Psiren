@@ -29,7 +29,7 @@ struct Cpu {
     void interrupt(uint16_t vector, bool brk = false);        // pushes where it is, and goes there: seven cycles
     void step();                                     // one instruction, whatever it is
 };
-// What's at FC00 to FEFF. left says when it is, with this instruction's cycles gone already.
+// What's at FC00 to FEFF, and writing to 8000 to BFFF, where there may be RAM. left says when it is, with this instruction's cycles gone already.
 extern "C" uint8_t beebRead(Cpu* c, uint32_t address);
 extern "C" void beebWrite(Cpu* c, uint32_t address, uint8_t value);
 // Runs until left is less than nothing (0), or it comes to something that step() has to do (1).

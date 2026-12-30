@@ -4,6 +4,7 @@
 // says when it next has something to do, and is only asked about before that if the processor looks at it.
 #pragma once
 #include "cpu6502.h"
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -67,6 +68,32 @@ public:
     Disc discs[2];
     bool discRunning() const { return motor; }
 
+    // The four sockets by the keyboard, and twelve more that people added. What's in one is a ROM of up to 16 KB, or RAM. BASIC's in 15 and the disc system in 14.
+    void fit(int n, const std::string& image);
+    void fitRam(int n);
+    void empty(int n);
+    void fitDiscs(bool yes);
+    bool isRam(int n) const { return sockets[n & 15].ram; }
+
+    // A cassette, as a .UEF has it. It's played nearly seven times as fast as it was, and waits for whatever's listening.
+    struct Tape {
+        std::vector<uint16_t> events;                // a byte; or a tone (1000) or nothing (2000), and how many bytes that would have been
+        size_t at = 0;
+        bool changed = false;
+        bool open(const std::string& file, std::string& why);
+        std::string file() const;
+        bool basic() const;                          // whether its first program is
+    } tape;
+    bool tapeRunning() const { return serial & 0x80 && !(serial & 0x40) && tape.at < tape.events.size(); }
+
+    // What's plugged in at the back.
+    void joystick(int channel, uint16_t v) { stick[channel & 3] = v; }                  // FFFF is left or up. 0 and 1 are the first one's
+    void fire(int n, bool down) { system.inB = uint8_t(down ? system.inB & ~(16 << (n & 1)) : system.inB | 16 << (n & 1)); }
+    std::string printed;                             // what's gone to the printer, until it's taken
+    bool mouse = false;                              // AMX's
+    void mouseMoved(int x, int y);                   // right and up
+    void mouseButtons(int which);                    // 1 for the left one, 2 the middle and 4 the right
+
     // Everything but the discs, for carrying on from later.
     std::string save() const;
     bool load(const std::string& s);
@@ -82,7 +109,7 @@ public:
 
 private:
     static constexpr uint32_t NEVER = 0x40000000;
-    enum { SYSTEM, USER, ROW, SYNC_ENDS, ADC, DISC, MOTOR, EVENTS };
+    enum { SYSTEM, USER, ROW, SYNC_ENDS, ADC, DISC, MOTOR, KEPT, TAPE = KEPT, SEND, MOUSE, EVENTS };
     uint32_t deadline = 0, due[EVENTS];
     void perhapsSooner(uint32_t was);                // after something's been read or written. was: when the nearest VIA was due
     void soonest();                                  // sets how long the processor has
@@ -115,6 +142,12 @@ private:
     void looksDifferent();
 
     uint8_t adcStatus = 0x40, serial = 0, aciaControl = 0;
+    uint16_t stick[4] = {0x8000, 0x8000, 0x8000, 0x8000}, converted = 0x8000;
+    struct Socket { std::unique_ptr<uint8_t[]> room; uint8_t* at = nullptr; bool ram = false; } sockets[16];
+    uint8_t* room(int n);
+    uint8_t aciaStatus = 2, heard = 0; uint32_t sentAt = 0;
+    bool aciaAsking() const { return (aciaStatus & 0x80 && aciaControl & 0x80) || (aciaStatus & 2 && (aciaControl & 0x60) == 0x20); }
+    int mouseX = 0, mouseY = 0;
 
     // The 1770
     uint8_t side = 0, status = 0, track = 0, sector = 0, data = 0, command = 0, head[2] = {}, buffer[256];

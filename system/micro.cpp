@@ -9,6 +9,7 @@
 #include "forms.h"
 #include "hardware.h"
 #include "ui.h"
+#include "zip.h"
 #include <algorithm>
 #include <cstring>
 #include <memory>
@@ -19,7 +20,7 @@ using beeb::Machine;
 constexpr const char *FOLDER = "BEEB", *LAST = "_LAST", *SETUP = "_SETUP";
 constexpr uint32_t FIELD = hw::TIMER / 50;
 constexpr size_t BIGGEST = 409600;
-const FileUse USE = {"RetroBeeb Mini", FOLDER, "No disc, just the BBC", {{".ssd", "Disc"}, {".dsd", "Two sides"}}, GO_MICRO};
+const FileUse USE = {"RetroBeeb Mini", FOLDER, "No disc, just the BBC", {{".ssd", "Disc"}, {".dsd", "Two sides"}, {".uef", "Tape"}}, GO_MICRO};
 
 std::string big(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
 std::string stem(const std::string& s) { return s.substr(0, s.rfind('.')); }
@@ -49,13 +50,14 @@ public:
         std::string note;
         if (disc) {
             const std::string s = disc; const size_t cut = s.rfind('/');
-            if (insert(0, {cut == s.npos ? "" : s.substr(0, cut), s.substr(cut + 1)})) boot();
+            const FilePlace p = {cut == s.npos ? "" : s.substr(0, cut), s.substr(cut + 1)};
+            if (isTape(p)) hearTape(p); else if (insert(0, p)) boot();
             guest = true;
         } else if (!resume(LAST) && !choose(0)) { go = go ? go : GO_HOME; return go; }
         begin();
         while (!go) turn();
         hw::beep(0);
-        writeBack(true);
+        writeBack(true); keepPrinted(true);
         if (!guest) keep(LAST);
         caps = capsWas;
         return go;
@@ -90,19 +92,22 @@ private:
     void turn() {
         keys();
         m->field();
-        due += FIELD;
+        // Flat out, or while there's a tape, there's no waiting for the time.
+        if (m->tapeRunning()) flat = 25; else if (flat) flat--;
+        due += flat || hurry ? 0 : FIELD;
         if (const uint32_t h = quiet ? 0 : m->hertz(); h != heard) hw::beep(heard = h);
         const int32_t ahead = int32_t(due - hw::ticks());
         // Every other one's drawn, if there's time, and one in six whether there is or not.
-        if (++undrawn >= 2 && (ahead > 0 || undrawn >= 6)) { undrawn = 0; picture->show(*m, hw::screen); }
-        if (ahead < -int32_t(hw::TIMER / 4)) due = hw::ticks();              // it's too far behind to catch up
+        if (++undrawn >= 2 && ((ahead > 0 && !flat && !hurry) || undrawn >= (flat || hurry ? 25 : 6))) { undrawn = 0; picture->show(*m, hw::screen); }
+        if (flat || hurry || ahead < -int32_t(hw::TIMER / 4)) due = hw::ticks();              // it's too far behind to catch up
         for (;;) {
             if (hw::tick()) { beat(); if (go) return; }
             if (int32_t(due - hw::ticks()) <= 0) break;
             hw::rest();
         }
     }
-    int beats = 0;
+    int beats = 0, flat = 0;
+    bool hurry = false;
     void beat() {
         const bool capsBefore = caps;
         ui::looked();
@@ -110,7 +115,7 @@ private:
         else if (!tapFor) caps = m->lights(0);
         events();
         beats++;
-        if (!(beats & 63)) { if (alarms::due()) { hw::beep(0); alarms::attend(); heard = 0; due = hw::ticks(); } writeBack(false); }
+        if (!(beats & 63)) { if (alarms::due()) { hw::beep(0); alarms::attend(); heard = 0; due = hw::ticks(); } writeBack(false); keepPrinted(false); }
         idle(true);
     }
 
@@ -119,9 +124,12 @@ private:
     struct Held { int key = -1, shift = -1; bool function = false, gone = false; int fields = 0; };       // shift: whether the BBC needs it, or -1 for as it is
     Held held[64];
     uint8_t before[8] = {}, ignored[8] = {};
+    bool stick = false;                              // the arrows are a joystick, and so's the pen
     int arrows[5] = {Machine::LEFT, Machine::RIGHT, Machine::UP, Machine::DOWN, Machine::RETURN};
     std::string arrowWords;                          // the same, as they were asked for
     int tapping = -1, tapFor = 0;
+    int atX = 0, atY = 0; bool isDown = false;       // where the pen is
+    bool penWas = false; int penX = 0, penY = 0, moved = 0, press = 0, which = 1; uint32_t penAt = 0;
     std::string typing; size_t typed_ = 0; int typePause = 0; bool typeShift = false;      // what's being pasted
 
     Held means(int code, bool shift, bool fn, bool ctrl) const {
@@ -130,6 +138,8 @@ private:
         const int plain = ui::typed(code, false, false, true);
         if (ctrl && !fn && plain >= '0' && plain <= '9') { h.key = F[plain - '0']; h.function = true; return h; }
         const int c = ui::typed(code, shift, fn, false);
+        if (stick && c >= ui::UP && c <= ui::RIGHT) return h;
+        if (stick && c == ENTER) { h.key = Machine::RETURN; return h; }           // and the button too
         switch (c) {
             case 0: return h;
             case ui::LEFT: h.key = arrows[0]; return h;
@@ -174,6 +184,23 @@ private:
         m->key(Machine::SHIFT, typeShift || arrowShift || (need < 0 ? shift : need > 0));
         m->key(Machine::CTRL, arrowCtrl || (ctrl && !function));
         for (auto& h : held) if (h.key >= 0) { m->key(h.key, true); h.fields++; }
+        if (stick) {                                 // left, right, up, down and Enter, as the Psion has them
+            auto on = [&](int code) { return before[code >> 4] >> (code & 15) & 1; };
+            m->joystick(0, on(0x71) ? 0xFFFF : on(0x70) ? 0 : 0x8000); m->joystick(1, on(0x73) ? 0xFFFF : on(0x50) ? 0 : 0x8000);
+            m->fire(0, on(0x30));
+            const int x = atX, y = atY;
+            if (isDown) { m->joystick(0, uint16_t(65535 - std::clamp(x, 0, W - 1) * 65535 / (W - 1))); m->joystick(1, uint16_t(65535 - std::clamp(y, 0, H - 1) * 65535 / (H - 1))); }
+        }
+        if (m->mouse) {                              // moving the pen moves it. A tap's the left button, and Ctrl or Shift with one the others
+            const int x = atX, y = atY;
+            const bool down = isDown;
+            if (down && penWas) { m->mouseMoved(x - penX, penY - y); moved += std::abs(x - penX) + std::abs(y - penY); }
+            if (down && !penWas) { moved = 0; penAt = m->fields; }
+            if (!down && penWas && moved < 5 && m->fields - penAt < 20) { press = 5; which = ctrl ? 2 : shift ? 4 : 1; }
+            if (press) press--;
+            m->mouseButtons(press ? which : 0);
+            penWas = down; penX = x; penY = y;
+        }
         if (tapFor) { tapFor--; m->key(tapping, tapFor > 1); }
     }
     // Two fields down, and two up.
@@ -194,6 +221,7 @@ private:
         for (;;) {
             const Event e = ui::wait();
             if (e.kind == Event::DATA) break;
+            if (e.kind == Event::PEN || e.kind == Event::MOVE || e.kind == Event::UP) { isDown = e.kind != Event::UP; atX = e.x; atY = e.y; continue; }
             if (e.kind != Event::KEY) continue;
             if (e.key == DO_MENU) { ui::watch = nullptr; menuHere(); return; }
             if (e.key == DO_CLIP) { if (typing.empty()) { typing = ui::clip.substr(0, 20000); typed_ = 0; typePause = 0; } continue; }
@@ -204,12 +232,16 @@ private:
 
     // ------------------------------------------------ the menu
 
-    enum { OPEN = 0x150000, BOOT, BREAK, KEYS, KEEP, BACK_TO, TURN, HUSH, SECOND, BLANK };
+    enum { OPEN = 0x150000, BOOT, BREAK, KEYS, KEEP, BACK_TO, TURN, HUSH, SECOND, BLANK, MORE, ROMS, HURRY, MOUSE, REWIND };
     void menuHere() {
         hw::beep(0);
-        const Item I[] = {{"Open a disc\u2026", OPEN}, {"Start the disc (Shift and Break)", BOOT}, {"Break", BREAK}, {"What the arrows press\u2026", KEYS}, {"Keep this moment", KEEP}, {"Go back to the one kept", BACK_TO},
-                          {picture->light ? "White on black" : "Black on white", TURN}, {quiet ? "Sound on" : "Sound off", HUSH}, {"A disc for drive 1\u2026", SECOND}, {"New empty disc\u2026", BLANK}, {"Home", GO_HOME}};
-        const int k = ui::menu(I, 11).key;
+        const Item I[] = {{"Open a disc or tape\u2026", OPEN}, {"Start the disc (Shift and Break)", BOOT}, {"Break", BREAK}, {"What the arrows press\u2026", KEYS}, {"Keep this moment", KEEP}, {"Go back to the one kept", BACK_TO},
+                          {picture->light ? "White on black" : "Black on white", TURN}, {quiet ? "Sound on" : "Sound off", HUSH}, {"More\u2026", MORE}, {"Home", GO_HOME}};
+        int k = ui::menu(I, 10).key;
+        if (k == MORE) {
+            const Item J[] = {{"A disc for drive 1\u2026", SECOND}, {"New empty disc\u2026", BLANK}, {"ROMs and more memory\u2026", ROMS}, {hurry ? "At its proper speed" : "Flat out", HURRY}, {m->mouse ? "Unplug the mouse" : "An AMX mouse, moved by the pen", MOUSE}, {"Wind the tape back", REWIND}};
+            k = ui::menu(J, m->tape.events.empty() ? 5 : 6).key;
+        }
         switch (k) {
             case OPEN: choose(0); break;
             case SECOND: choose(1); break;
@@ -221,6 +253,10 @@ private:
             case TURN: picture->light = !picture->light; keepSetUp(); break;
             case HUSH: quiet = !quiet; keepSetUp(); break;
             case BLANK: blank(); break;
+            case ROMS: chooseRoms(); break;
+            case HURRY: hurry = !hurry; break;
+            case MOUSE: m->mouse = !m->mouse; if (!m->mouse) m->mouseButtons(0); break;
+            case REWIND: m->tape.at = 0; break;
             default: if (isGo(k) && k != GO_MICRO) go = k;
         }
         if (go && go != GO_HOME) {}
@@ -228,15 +264,15 @@ private:
     }
 
     void chooseKeys() {
-        static const char* const SETS[][2] = {{"The BBC's own arrows", ""}, {"Z X : /   as most games have", "Z X : /"}, {"Z X : / and Space for Enter", "Z X : / SPACE"}, {", . X S   for Elite", ", . X S"}, {"A D W S", "A D W S"}};
+        static const char* const SETS[][2] = {{"The BBC's own arrows", ""}, {"Z X : /   as most games have", "Z X : /"}, {"Z X : / and Space for Enter", "Z X : / SPACE"}, {", . X S   for Elite", ", . X S"}, {"A D W S", "A D W S"}, {"A joystick, which the pen is as well", "JOYSTICK"}};
         std::vector<std::string> names;
         int on = -1;
         for (auto& s : SETS) { if (arrowWords == s[1]) on = int(names.size()); names.push_back(s[0]); }
         names.push_back(on < 0 ? "Something else: " + arrowWords : "Something else\u2026");
         const int k = pick("What the arrows press", names, on < 0 ? int(names.size()) - 1 : on);
         if (k < 0) return;
-        std::string w = k < 5 ? SETS[k][1] : arrowWords;
-        if (k == 5) for (;;) {
+        std::string w = k < 6 ? SETS[k][1] : stick ? "" : arrowWords;
+        if (k == 6) for (;;) {
             if (!askWords("What the arrows press", "Left, right, up, down and Enter", w, false, "Such as: Z X : / RETURN. Others are SPACE, SHIFT, CTRL, TAB, COPY and DELETE.")) return;
             if (useKeys(w)) break;
             ask("There's one of those that isn't a key", "Put a space between them, and four or five in all.", "OK");
@@ -246,6 +282,9 @@ private:
     }
     bool useKeys(const std::string& words) {
         int k[5] = {Machine::LEFT, Machine::RIGHT, Machine::UP, Machine::DOWN, Machine::RETURN}, n = 0;
+        stick = big(words) == "JOYSTICK";
+        if (stick) { arrowWords = "JOYSTICK"; return true; }
+        m->joystick(0, 0x8000); m->joystick(1, 0x8000); m->fire(0, false);
         std::string w;
         for (size_t i = 0; i <= words.size(); i++) {
             if (i < words.size() && words[i] != ' ') { w += words[i]; continue; }
@@ -261,7 +300,7 @@ private:
 
     // ------------------------------------------------ what's been chosen, for each disc
 
-    std::string discName() const { return places[0].name.empty() ? "-" : big(places[0].name); }
+    std::string discName() const { return !tapePlace.name.empty() ? big(tapePlace.name) : places[0].name.empty() ? "-" : big(places[0].name); }
     void setUp() {
         std::string s;
         arrowWords.clear(); useKeys("");
@@ -272,13 +311,14 @@ private:
                 const std::string name = s.substr(at, t - at), v = s.substr(t + 1, e - t - 1);
                 if (name == "*LIGHT") picture->light = v == "1";
                 else if (name == "*QUIET") quiet = v == "1";
+                else if (name == "*ROMS") romWords = v;
                 else if (name == discName()) useKeys(v);
             }
             at = e + 1;
         }
     }
     void keepSetUp() {
-        std::string s, out = std::string("*LIGHT\t") + (picture->light ? "1" : "0") + "\n*QUIET\t" + (quiet ? "1" : "0") + "\n";
+        std::string s, out = std::string("*LIGHT\t") + (picture->light ? "1" : "0") + "\n*QUIET\t" + (quiet ? "1" : "0") + "\n" + (romWords.empty() ? "" : "*ROMS\t" + romWords + "\n");
         card.read(FOLDER, SETUP, s, 65536);
         for (size_t at = 0; at < s.size();) {
             const size_t e = std::min(s.find('\n', at), s.size()), t = s.find('\t', at);
@@ -287,6 +327,92 @@ private:
         }
         if (!arrowWords.empty()) out += discName() + "\t" + arrowWords + "\n";
         card.write(FOLDER, SETUP, out, now().dos);
+    }
+
+    // ------------------------------------------------ ROMs, tapes and the printer
+
+    std::string romWords = "RAM";                    // what's in the sockets: RAM, for four of that, and the names of .ROM files
+    static constexpr int MOST_ROMS = 8;
+    std::vector<std::string> romNames() const { std::vector<std::string> l; for (size_t at = 0; at < romWords.size();) { const size_t e = std::min(romWords.find('|', at), romWords.size()); if (e > at) l.push_back(romWords.substr(at, e - at)); at = e + 1; } return l; }
+    void fitRoms() {
+        for (int i = 0; i < 14; i++) m->empty(i);
+        int n = 13;                                  // from the top down, as the OS asks them in that order
+        for (const std::string& r : romNames()) {
+            if (r == "RAM") { for (int i = 4; i < 8; i++) m->fitRam(i); continue; }
+            std::string s;
+            if (n == 7) n = 3;
+            if (n >= 0 && card.read(FOLDER, r, s, 0x4000)) m->fit(n--, s);
+        }
+    }
+    // They're in or out by a tap, and it starts again when that's done.
+    void chooseRoms() {
+        const std::string was = romWords;
+        for (int on = 0;;) {
+            std::vector<Fat::Entry> l;
+            card.list(FOLDER, l);
+            std::erase_if(l, [](const Fat::Entry& e) { return e.folder || !big(e.name).ends_with(".ROM"); });
+            std::sort(l.begin(), l.end(), [](const Fat::Entry& a, const Fat::Entry& b) { return big(a.name) < big(b.name); });
+            std::vector<std::string> in = romNames(), names = {"That's right: start with these"};
+            auto has = [&](const std::string& n) { return std::find(in.begin(), in.end(), n) != in.end(); };
+            names.push_back((has("RAM") ? "In:   " : "Out: ") + std::string("64 KB of sideways RAM"));
+            for (auto& e : l) names.push_back((has(e.name) ? "In:   " : "Out: ") + stem(e.name));
+            if (l.empty()) names.push_back("Put .ROM files in the card's BEEB folder for more");
+            const int k = pick("ROMs and more memory", names, on);
+            if (k < 0) { romWords = was; return; }
+            on = k;
+            if (!k) break;
+            if (k - 2 >= int(l.size())) continue;
+            const std::string n = k == 1 ? "RAM" : l[size_t(k - 2)].name;
+            if (has(n)) std::erase(in, n); else if (n != "RAM" && int(in.size()) >= MOST_ROMS + has("RAM")) { ask("There's no room for another", "Eight ROMs is the most. Take one out first.", "OK"); continue; } else in.push_back(n);
+            romWords.clear(); for (auto& x : in) romWords += (romWords.empty() ? "" : "|") + x;
+            if (romWords.empty()) romWords = "-";
+        }
+        keepSetUp(); fitRoms(); m->powerOn();
+    }
+
+    static bool isTape(const FilePlace& p) { return big(p.name).ends_with(".UEF"); }
+    FilePlace tapePlace;
+    // Puts one in. start: with no disc system, as there'd be no room for much with one, and starting whatever's on it.
+    bool hearTape(const FilePlace& p, bool start = true) {
+        writeBack(true);
+        std::string s, why;
+        say("Opening the tape\u2026");
+        if (!card.read(p.folder, p.name, s, 1 << 20)) { ask("It couldn't be opened", p.name + " has gone, or it's bigger than a megabyte.", "OK"); return false; }
+        if (s.size() > 18 && uint8_t(s[0]) == 0x1F && uint8_t(s[1]) == 0x8B) {          // most of them are squashed
+            size_t at = 10; const int f = uint8_t(s[3]);
+            if (f & 4) at += 2 + (uint8_t(s[10]) | size_t(uint8_t(s[11])) << 8);
+            for (int bit : {8, 16}) if (f & bit) { while (at < s.size() && s[at]) at++; at++; }
+            if (f & 2) at += 2;
+            uint32_t n = 0; for (int i = 0; i < 4; i++) n |= uint32_t(uint8_t(s[s.size() - 4 + size_t(i)])) << i * 8;
+            std::string o;
+            if (at + 8 < s.size() && n < (2u << 20)) { o.resize(n); if (!inflate(reinterpret_cast<const uint8_t*>(s.data()) + at, s.size() - at - 8, reinterpret_cast<uint8_t*>(o.data()), n)) o.clear(); }
+            s = std::move(o);
+        }
+        eject(0);
+        if (!m->tape.open(s, why)) { ask("It couldn't be opened", why, "OK"); return false; }
+        tapePlace = p; setUp();
+        if (start) {
+            fitRoms(); m->fitDiscs(false); m->powerOn();
+            typing = m->tape.basic() ? "*TAPE\nCHAIN\"\"\n" : "*TAPE\n*RUN\n"; typed_ = 0; typePause = -60;
+        }
+        return true;
+    }
+    // Both of these go on the card when they've been quiet for a bit.
+    size_t printedWas = 0;
+    void keepPrinted(bool now_) {
+        if (!m->printed.empty() && (now_ || m->printed.size() == printedWas)) {
+            std::string s, t;
+            for (char c : m->printed) { if (c == '\n' && !t.empty() && t.back() == '\r') { t += '\n'; continue; } t += c; }
+            m->printed.clear();
+            card.read(FOLDER, "Printed.txt", s, 1 << 20);
+            if (!card.write(FOLDER, "Printed.txt", s + t, now().dos)) { hw::beep(0); ask("It hasn't been printed", "What the BBC printed goes in Printed.txt on the card, which may be full, locked or out of its slot.", "OK"); begin(); }
+        }
+        printedWas = m->printed.size();
+        if (m->tape.changed && (now_ || !m->tapeRunning())) {
+            if (tapePlace.name.empty()) tapePlace = {FOLDER, freshName(card, FOLDER, "Saved", ".uef")};
+            m->tape.changed = false;
+            if (!card.write(tapePlace.folder, tapePlace.name, m->tape.file(), now().dos)) { hw::beep(0); ask("The tape hasn't been saved", "It couldn't be put on the card, which may be full, locked or out of its slot.", "OK"); begin(); }
+        }
     }
 
     // ------------------------------------------------ discs
@@ -306,10 +432,10 @@ private:
         if (const size_t n = (d.data.size() + 255) & ~size_t(255); n != d.data.size()) d.data.resize(n);
         places[drive] = p; sizes[drive] = uint32_t(s.size());
         trouble = false;
-        if (!drive) setUp();
+        if (!drive) { tapePlace = {}; m->tape = {}; setUp(); fitRoms(); m->fitDiscs(true); }
         return true;
     }
-    void eject(int drive) { writeBack(true); m->discs[drive] = {}; places[drive] = {}; if (!drive) setUp(); }
+    void eject(int drive) { writeBack(true); if (!drive) { keepPrinted(true); m->tape = {}; tapePlace = {}; } m->discs[drive] = {}; places[drive] = {}; if (!drive) setUp(); }
     void boot() {                                    // as if from switching on, with Shift held
         m->powerOn();
         for (int i = 0; i < 40; i++) { m->key(Machine::SHIFT, true); m->field(); }
@@ -324,8 +450,8 @@ private:
             int to = 0;
             switch (chooseFile(card, USE, p, to, note)) {
                 case Chosen::LEAVE: if (to != GO_HOME) go = to; return false;
-                case Chosen::FRESH: eject(drive); if (!drive) { m->powerOn(); guest = false; } return true;
-                case Chosen::OPEN: if (insert(drive, p)) { if (!drive) { boot(); guest = false; } return true; }
+                case Chosen::FRESH: eject(drive); if (!drive) { fitRoms(); m->fitDiscs(true); m->powerOn(); guest = false; } return true;
+                case Chosen::OPEN: if (isTape(p)) { if (hearTape(p)) { guest = false; return true; } break; } if (insert(drive, p)) { if (!drive) { boot(); guest = false; } return true; }
             }
         }
     }
@@ -365,17 +491,28 @@ private:
 
     // ------------------------------------------------ carrying on from later
 
-    std::string kept() const { return places[0].name.empty() ? "Kept.kep" : stem(places[0].name) + ".kep"; }
+    std::string kept() const { return !tapePlace.name.empty() ? stem(tapePlace.name) + ".kep" : places[0].name.empty() ? "Kept.kep" : stem(places[0].name) + ".kep"; }
     bool keep(const std::string& as) {
         writeBack(true);
-        std::string s;
+        keepPrinted(true);
+        std::string s = tapePlace.name.empty() ? "" : "TAPE\t" + tapePlace.folder + "\t" + tapePlace.name + "\n";
         for (auto& p : places) s += p.folder + "\t" + p.name + "\n";
         return card.write(FOLDER, as, s + m->save(), now().dos);
     }
     bool resume(const std::string& as) {
         std::string s;
-        if (!card.read(FOLDER, as, s, 65536)) return false;
+        if (!card.read(FOLDER, as, s, 150000)) return false;
         size_t at = 0;
+        if (!s.compare(0, 5, "TAPE\t")) {
+            const size_t t = s.find('\t', 5), e = s.find('\n');
+            if (t > e || e == s.npos) return false;
+            const FilePlace p = {s.substr(5, t - 5), s.substr(t + 1, e - t - 1)};
+            if ((p.name != tapePlace.name || p.folder != tapePlace.folder) && !hearTape(p, false)) return false;
+            fitRoms(); m->fitDiscs(false);
+            at = e + 1;
+        } else if (!tapePlace.name.empty()) { eject(0); }
+        const bool tape = at;
+        if (!tape) { fitRoms(); m->fitDiscs(true); }
         FilePlace p[2];
         for (auto& x : p) {
             const size_t e = s.find('\n', at), t = s.find('\t', at);
@@ -385,7 +522,7 @@ private:
         }
         for (int i = 0; i < 2; i++) {
             if (p[i].name == places[i].name && p[i].folder == places[i].folder) continue;
-            if (p[i].name.empty()) { eject(i); continue; }
+            if (p[i].name.empty()) { if (!tape) eject(i); continue; }
             Fat::Whole w;
             if (!card.open(p[i].folder, p[i].name, w) || !insert(i, p[i])) return false;
         }

@@ -3,7 +3,7 @@
 **[psiren-os.com](https://psiren-os.com)** has pictures, instructions, and Psiren running in your browser.
 
 A new system for the **Psion Series 5mx**, the pocket computer from 1999. It runs on the bare machine, with no EPOC under it: notes, a diary, contacts,
-a word processor, a spreadsheet, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, a ZX Spectrum, text adventures and DOS.
+a word processor, a spreadsheet, a PDF reader, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, a ZX Spectrum, text adventures and DOS.
 
 **It hasn't been tried on a real 5mx yet.** You can use it without one, [in your browser](https://psiren-os.com/try.html), or in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
 
@@ -17,7 +17,7 @@ It was called *Pocket for the 5mx* until December 2026, when it was part of Kilo
 ## What's in it
 
 There's a home screen of two pages (tap the arrow, or go off the edge with the arrow keys),
-**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, **email**, **BBC BASIC**, **Pascal**, **OPL**, a **BBC Micro**,
+**notes** (kept as ordinary text files in the card's `NOTES` folder, and saved by themselves), a **diary**, **contacts**, a **calculator**, a word processor called **Words**, a spreadsheet called **Sheet**, a reader for **PDFs**, **email**, **BBC BASIC**, **Pascal**, **OPL**, a **BBC Micro**,
 **text adventures**, the **web**, a **terminal** for SSH, telnet and serial, and **DOS**: a 200LX of its own, with a PC processor written in ARM code, and FreeDOS.
 
 The diary is one iCalendar file, `DIARY\DIARY.ICS`, so other calendars can import it, and an `.ics` exported from one can be put there instead. Whatever
@@ -66,6 +66,18 @@ second, and a sheet of 600 rows with 1,200 sums in it opens in two seconds and w
 * **Graphs**: columns, bars across, lines, areas, pies and points, side by side, piled up or as shares of the whole. Put the cursor in some numbers and tap the graph at the top (or Ctrl+H), and it works out which are names and which are numbers. It fills the screen, in patterns that are easy to tell apart in four greys, and follows the numbers as they change. They're ordinary Excel or OpenOffice charts in the file, and the ones in files from elsewhere can be seen and changed here. One can be kept as a picture, for *Words*.
 * Choose some cells and the bottom of the screen says what they come to. It saves by itself, and undoes a long way back.
 * It can't show or keep pictures, joined cells, comments, macros, looks that change by themselves, or the fancier parts of charts, such as trend lines and two kinds in one. As with Words, it asks before it changes a file that has any.
+
+### PDFs
+
+*PDFs* is on the home screen's second page, and opens any PDF, not only the ones that Words and Sheet make. Put them in `PDFS` on the card. It lists any in `DOWNLOAD`, `WORDS` and `SHEETS` too, and offers to open one that you've just got from a web page or an email.
+
+* **The page as it is**, with its pictures, as wide as the screen but without its margins. `+` and `-`, or the magnifying glasses, go closer, or show all of it. Space goes down and on to the next page, and so does a tap. Dragging moves it.
+* **Enter shows just the words**, set out afresh in letters that suit the Psion, with headings, lists and the size of text you like. Enter goes back to the page.
+* `F` finds something, `N` finds it again, and `G` goes to a page. It remembers where you were in each one.
+* Ones with a password can be opened, and so can those that are only locked against printing or copying.
+
+It doesn't use the fonts inside a PDF, but the nearest of Psiren's four, made to fit. Pages that are only a scan can be looked at if they're JPEGs, but not if they're packed as faxes are (CCITT or JBIG2) or as JPEG 2000: those are a grey box. Forms can't be filled in, and links can't be followed.
+Turning to an ordinary page takes under half a second in the emulator, and the next one is got ready while you read.
 
 ### BBC BASIC
 
@@ -235,17 +247,29 @@ They're ordinary apps, to show what can be made: Patience and FreeCell are Pasca
 *RetroBeeb Mini* is a BBC Micro: a Model B with 32 KB, BASIC II and Acorn's 1770 disc system, and its ROMs come with Psiren. Its 6502 is written in ARM code. In the emulator, which counts the
 5mx's own clocks, Elite runs at full speed with some to spare, split screen and all. **How it does on a real one isn't known yet.**
 
-Put discs (`.ssd` and `.dsd`) in `BEEB` on the card. Choosing one starts it as Shift and Break would, and leaving keeps everything as it was for next time. The Menu key has the rest:
+Put discs (`.ssd` and `.dsd`) and tapes (`.uef`) in `BEEB` on the card. Choosing one starts it as Shift and Break would, and leaving keeps everything as it was for next time. The Menu key has the rest:
 
 * **What the arrows press** makes the Psion's arrows and Enter into the keys that a game wants, such as Z, X, `:` and `/`. It's remembered for each disc.
 * **Keep this moment** and **Go back to the one kept** are for the hard parts. There's one for each disc.
 * **New empty disc** makes one to save your own programs on. What's written to a disc goes on the card once the drive stops.
-* **Break**, **Black on white**, **Sound off**, and **A disc for drive 1**.
+* **Break**, **Black on white**, **Sound off**, and more in **More…**, which is below.
+* **Tapes** (`.uef`) go in `BEEB` too, and are listed with the discs. Choosing one types `*TAPE` and `CHAIN ""` for you, and *Wind the tape back* is in More. Saving to tape makes a new `.uef`. They load several times as fast as a real one did.
+* **The joystick**: choose it under *What the arrows press*. The arrows push it all the way, the pen points it anywhere, and Enter fires.
+* **The printer**: whatever's printed (`VDU 2`, or Ctrl+B) goes in `Printed.txt`, in `BEEB`.
+
+In **More…**:
+
+* **ROMs and more memory**: put `.ROM` files in `BEEB`, and choose which sockets have them. Four of the others have sideways RAM, 64 KB of it, which `*SRLOAD` can fill.
+* **Flat out** doesn't hold it to a real one's speed: in the emulator, that's about half as fast again, and it uses more of the batteries.
+* **AMX mouse**: the pen moves it. (It hasn't been tried with AMX's own programs yet.)
+* **A disc for drive 1**, and a new empty one.
+
+None of these takes anything from the batteries unless it's being used.
 
 Ctrl and a number is one of the red keys, `f0` to `f9`, Fn and the right arrow is Copy, and the scissors type what was last copied. The letters and symbols are where they are on the Psion.
 
 The screen has 240 lines and the BBC has 256, so some lines share a row. Four colours or fewer are four shades, and more are made of dots. The Psion can only beep, so the loudest of the BBC's three notes is the one you hear.
-There's no cassette, joystick, printer, second processor or sideways RAM, and a protected disc needs an ordinary copy.
+There's no second processor, shadow memory or speech, and a protected disc needs an ordinary copy.
 
 ### Spectrum
 
@@ -428,7 +452,8 @@ when EPOC sets it up. (It's packed, as EPOC won't load one of much over 3 MB.) I
 | Calculator | Type a sum and press Enter: `12.50*3+20%`, `sqrt(2)`, `2 pi`, `sin 30`. Up brings one back, and `ans` is the last answer |
 | Diary | *Agenda*, printed under the screen, opens it. Type to add something: `10:30 Dentist` and `10:30-11:15 Dentist` both work. Enter opens a day or changes an entry, Ctrl+D deletes, Ctrl+T is today, and Fn with up and down is a week or a month |
 | Link | Beside *Set up*. Joins it to [Psiren Link](#psiren-link) on a computer, by the cable or by WiFi. Tab changes which |
-| Programs | Shortcuts to DOS programs, BBC discs, Spectrum tapes, adventures, and programs that you've written in BASIC, Pascal or OPL. Menu adds one, and a tap or Enter runs it |
+| PDFs | Enter changes between the page and just its words. Space for more, left and right turn the page, `+` and `-` change the size, F finds, G goes to a page |
+| Programs | Shortcuts to DOS programs, BBC discs and tapes, Spectrum tapes, adventures, and programs that you've written in BASIC, Pascal or OPL. Menu adds one, and a tap or Enter runs it |
 | DOS | Menu and a number: F1 to F10. Menu and Enter: disks, floppies and other kinds of DOS. Menu and Esc: home |
 
 `system/build.sh OUT` makes it all (with `arm-none-eabi-g++`), in `OUT.files`, and with `app` after that, it goes in `assets` to be released. `build/psion - image CARD.img run 100

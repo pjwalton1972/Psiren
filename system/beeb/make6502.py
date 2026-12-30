@@ -208,9 +208,12 @@ mov lr, #0x8000
 msr cpsr_f, r2
 mov pc, r0
 highWrite:
+tst r1, #0x4000
+beq outsideToo
 sub r0, r1, #0xFC00
 cmp r0, #0x300
 bhs written
+outsideToo:
 add r0, sp, #{LEFT}
 stmia r0, {{r5, {R}}}
 str r4, [sp, #{PC}]

@@ -11,6 +11,7 @@ namespace {
 // Where the OS goes round and round until a key's pressed (BIT &FF), and until the next vertical sync for *FX 19 (CMP &240). Each is
 // marked with an instruction that there isn't, so that the Psion can rest, and is done here instead.
 constexpr uint16_t KEY_WAIT = 0xDEE6, SYNC_WAIT = 0xE9BB;
+constexpr uint32_t BYTE = 2500;                      // each one of a tape. The OS loses its way at much less than that
 }
 extern "C" uint8_t beebRead(Cpu* c, uint32_t a) { return static_cast<Machine*>(c->owner)->outside(a); }
 extern "C" void beebWrite(Cpu* c, uint32_t a, uint8_t v) { static_cast<Machine*>(c->owner)->outside(a, v); }
@@ -94,7 +95,7 @@ void Machine::powerOn() {
     for (uint32_t& d : due) d = NEVER;
     system.reset(0); user.reset(0);
     system.ier = user.ier = 0;
-    latch = 255;
+    latch = 255; serial = aciaControl = 0; aciaStatus = 2; mouseX = mouseY = 0; converted = 0x8000;
     memset(crtc, 0, sizeof crtc); crtc[0] = 127; crtc[4] = 38; crtc[9] = 7;
     crtcAt = 0; look = Look();
     sound = {};
@@ -122,7 +123,7 @@ void Machine::soonest() {
     deadline = n + uint32_t(least); cpu.left = least;
 }
 void Machine::askOrNot() {
-    cpu.irq = system.asking() || user.asking();
+    cpu.irq = system.asking() || user.asking() || aciaAsking();
     const bool n = finished || wants;
     if (n && !nmiWas) nmi = true;
     nmiWas = n;
@@ -139,9 +140,31 @@ void Machine::happen(int e) {
         case USER: user.upTo(n); due[USER] = user.due(n); break;
         case ROW: rowEnds(); break;
         case SYNC_ENDS: system.upTo(n); system.setCA1(false); due[SYNC_ENDS] = n + NEVER; break;
-        case ADC: adcStatus = uint8_t((adcStatus & 15) | 0x60); system.upTo(n); system.setCB1(false); due[ADC] = n + NEVER; break;       // (nothing's plugged in, so it's in the middle)
+        case ADC: converted = stick[adcStatus & 3]; adcStatus = uint8_t((adcStatus & 15) | 0x40 | converted >> 14 << 4); system.upTo(n); system.setCB1(false); due[ADC] = n + NEVER; break;
         case DISC: due[DISC] = n + NEVER; discGoesOn(); break;
         case MOTOR: due[MOTOR] = n + NEVER; motor = false; break;
+        case TAPE: {
+            due[TAPE] = n + (tapeRunning() ? BYTE : NEVER);
+            if (aciaStatus & 1) { if (tapeRunning()) due[TAPE] = n + 200; break; }          // the last one hasn't been taken
+            if (!tapeRunning() || (aciaControl & 3) == 3) break;
+            uint16_t& e = tape.events[tape.at];
+            if (e < 0x100) { aciaStatus &= uint8_t(~4); heard = uint8_t(e); aciaStatus |= 0x81; tape.at++; break; }
+            if (e >> 12 == 1 && !(aciaStatus & 4)) aciaStatus |= 0x84;
+            due[TAPE] = n + BYTE * std::min<uint32_t>(e & 0xFFF, 120);           // there's no need to hear all of it
+            tape.at++;
+            break;
+        }
+        case SEND: due[SEND] = n + NEVER; aciaStatus |= 2; break;
+        case MOUSE: {
+            due[MOUSE] = n + NEVER;
+            if (!mouseX && !mouseY) break;
+            due[MOUSE] = n + 1500;
+            if (user.ifr & user.ier & 0x18) break;   // it hasn't seen the last one
+            user.upTo(n);
+            if (mouseX) { user.inB = uint8_t(mouseX > 0 ? user.inB | 1 : user.inB & ~1); mouseX -= mouseX > 0 ? 1 : -1; user.ifr |= 0x10; }
+            if (mouseY) { user.inB = uint8_t(mouseY > 0 ? user.inB | 4 : user.inB & ~4); mouseY -= mouseY > 0 ? 1 : -1; user.ifr |= 8; }
+            break;
+        }
     }
 }
 bool Machine::resting() {
@@ -193,18 +216,19 @@ uint8_t Machine::outside(uint32_t a) {
     switch (a >> 5 & 7) {
         case 0:
             if (a < 0xFE08) v = a & 1 && crtcAt >= 14 && crtcAt <= 17 ? crtc[crtcAt] : 0;
-            else if (a < 0xFE10) v = a & 1 ? 0 : 2;  // nothing comes from the cassette, and what's sent has gone
+            else if (a < 0xFE10) { if (a & 1) { aciaStatus &= 0x7E; v = heard; } else v = uint8_t((aciaStatus & 0x7F) | (aciaAsking() ? 0x80 : 0)); }
             break;
         case 2: system.upTo(now()); if ((a & 15) < 2 || (a & 15) == 15 || (a & 15) == 13) slowBus(); v = system.read(int(a & 15)); due[SYSTEM] = system.due(now()); break;
         case 3: user.upTo(now()); v = user.read(int(a & 15)); due[USER] = user.due(now()); break;
         case 4: if (a & 4) v = discRead(int(a & 3)); break;
-        case 6: v = (a & 3) == 0 ? adcStatus : (a & 3) == 1 ? 0x80 : (a & 3) == 2 ? 0 : 0x40; break;
+        case 6: v = (a & 3) == 0 ? adcStatus : (a & 3) == 1 ? uint8_t(converted >> 8) : (a & 3) == 2 ? uint8_t(converted & 0xF0) : 0x40; break;
         default: return v;
     }
     perhapsSooner(was);
     return v;
 }
 void Machine::outside(uint32_t a, uint8_t v) {
+    if (a < 0xC000) { if (sockets[bank].ram) sockets[bank].at[a & 0x3FFF] = v; return; }
     if (a < 0xFE00 || ((a >> 5 & 7) != 1 && (a >> 5 & 7) != 7)) cpu.left -= 1 + int(now() & 1);
     if (a < 0xFE00) return;
     const uint32_t was = std::min(due[SYSTEM] - deadline + NEVER, due[USER] - deadline + NEVER);
@@ -222,7 +246,19 @@ void Machine::outside(uint32_t a, uint8_t v) {
                 if (crtcAt == 6 && row == v) displayed = false;
                 break;
             }
-            if (a >= 0xFE10 && a < 0xFE18) serial = v;
+            if (a < 0xFE10) {
+                if (a & 1) {                         // to the cassette
+                    if (serial & 0x80 && !(serial & 0x40)) {
+                        const uint32_t n = std::clamp<uint32_t>((now() - sentAt) / BYTE, 0, 600);
+                        tape.events.resize(tape.at);
+                        if (!tape.at || n > 3) tape.events.push_back(uint16_t(0x1000 | std::max<uint32_t>(n, 60)));
+                        tape.events.push_back(v); tape.at = tape.events.size(); tape.changed = true; sentAt = now();
+                    }
+                    aciaStatus &= uint8_t(~2); due[SEND] = now() + BYTE;
+                } else if (v != aciaControl) { aciaControl = v; if ((v & 3) == 3) { aciaStatus = uint8_t((aciaStatus & 4) | 2); due[SEND] = now() + NEVER; } }
+                break;
+            }
+            if (a < 0xFE18) { if (serial != v) { serial = v; if (v & 0x40) aciaStatus &= uint8_t(~4); due[TAPE] = now() + (tapeRunning() ? BYTE : NEVER); } break; }
             return;
         case 1:
             if (a & 16) { bank = v & 15; cpu.seg[2] = rom[bank] - 0x8000; if (cpu.where() >= 0x8000 && cpu.where() < 0xC000) cpu.go(cpu.where()); return; }
@@ -231,7 +267,7 @@ void Machine::outside(uint32_t a, uint8_t v) {
             looksDifferent();
             break;
         case 2: system.upTo(now()); system.write(int(a & 15), v); systemWritten(int(a & 15)); due[SYSTEM] = system.due(now()); break;
-        case 3: user.upTo(now()); user.write(int(a & 15), v); due[USER] = user.due(now()); break;
+        case 3: user.upTo(now()); user.write(int(a & 15), v); if ((a & 15) == 1 && user.ddra == 255 && printed.size() < 500000) { printed += char(v); user.ifr |= 2; } due[USER] = user.due(now()); break;
         case 4:
             if (a & 4) discWrite(int(a & 3), v);
             else { side = v; if (!(v & 0x20)) { status = 0; phase = 0; finished = wants = false; first = true; sector = 1; due[DISC] = now() + NEVER; } }
@@ -282,6 +318,76 @@ bool Machine::keyFor(uint32_t c, int& key, bool& shift) {
     if (c >= '!' && c <= ')') { key = DIGITS[c - ' ']; shift = true; return true; }
     for (auto& m : MORE) if (m.c == c) { key = m.key; shift = m.shift; return true; }
     return false;
+}
+
+// ------------------------------------------------------------ what can be added
+
+uint8_t* Machine::room(int n) {
+    Socket& s = sockets[n & 15];
+    if (!s.room) s.room.reset(new uint8_t[0x4000 + 256]);
+    return s.at = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(s.room.get()) + 255) & ~uintptr_t(255));
+}
+void Machine::fit(int n, const std::string& image) {
+    uint8_t* const p = room(n);
+    memset(p, 0xFF, 0x4000);
+    if (image.size()) for (size_t i = 0; i < 0x4000; i += image.size()) memcpy(p + i, image.data(), std::min(image.size(), 0x4000 - i));        // a small one's there more than once
+    sockets[n & 15].ram = false; rom[n & 15] = p;
+}
+void Machine::fitRam(int n) { uint8_t* const p = room(n); memset(p, 0, 0x4000); sockets[n & 15].ram = true; rom[n & 15] = p; }
+void Machine::empty(int n) { sockets[n & 15] = {}; rom[n & 15] = nothing; }
+void Machine::fitDiscs(bool yes) { empty(14); if (yes) rom[14] = beebDfs; }
+
+void Machine::mouseMoved(int x, int y) {
+    mouseX = std::clamp(mouseX + x, -300, 300); mouseY = std::clamp(mouseY + y, -300, 300);
+    if (due[MOUSE] - now() > 1500) due[MOUSE] = now() + 100;
+}
+void Machine::mouseButtons(int which) { user.inB = uint8_t((user.inB & 0x1F) | (~which & 7) << 5); }
+
+bool Machine::Tape::open(const std::string& s, std::string& why) {
+    std::vector<uint16_t> e;
+    auto b = [&](size_t p) { return p < s.size() ? uint32_t(uint8_t(s[p])) : 0u; };
+    auto many = [&](uint32_t kind, uint32_t n) { n = std::max<uint32_t>(n, 1); while (n) { const uint32_t k = std::min<uint32_t>(n, 0xFFF); e.push_back(uint16_t(kind | k)); n -= k; } };
+    if (s.size() < 12 || s.compare(0, 9, "UEF File!")) { why = "It isn't really a .UEF."; return false; }
+    for (size_t p = 12; p + 6 <= s.size() && e.size() < 300000;) {
+        const uint32_t id = b(p) | b(p + 1) << 8, n = std::min<uint32_t>(b(p + 2) | b(p + 3) << 8 | b(p + 4) << 16 | b(p + 5) << 24, uint32_t(s.size() - p - 6));
+        p += 6;
+        const uint32_t cycles = b(p) | b(p + 1) << 8;
+        switch (id) {
+            case 0x100: for (size_t i = 0; i < n; i++) e.push_back(uint16_t(b(p + i))); break;
+            case 0x104: for (size_t i = 3; i < n; i++) e.push_back(uint16_t(b(p + i) & (b(p) == 7 ? 127 : 255))); break;
+            case 0x110: many(0x1000, cycles / 20); break;
+            case 0x111: many(0x1000, cycles / 20); e.push_back(0xAA); many(0x1000, (b(p + 2) | b(p + 3) << 8) / 20); break;
+            case 0x112: case 0x116: many(0x2000, id == 0x112 ? cycles / 20 : 120); break;
+            default: break;
+        }
+        p += n;
+    }
+    if (e.empty()) { why = "There's nothing on it."; return false; }
+    events = std::move(e); at = 0; changed = false;
+    return true;
+}
+std::string Machine::Tape::file() const {
+    std::string s("UEF File!\0\x0A\0", 12);
+    auto chunk = [&](uint32_t id, const std::string& c) { s += char(id); s += char(id >> 8); for (int i = 0; i < 4; i++) s += char(c.size() >> i * 8); s += c; };
+    for (size_t i = 0; i < events.size();) {
+        const uint16_t e = events[i];
+        if (e < 0x100) { std::string c; while (i < events.size() && events[i] < 0x100) c += char(events[i++]); chunk(0x100, c); continue; }
+        for (uint32_t n = (e & 0xFFF) * 20u; n;) { const uint32_t k = std::min<uint32_t>(n, 60000); chunk(e >> 12 == 1 ? 0x110 : 0x112, {char(k), char(k >> 8)}); n -= k; }
+        i++;
+    }
+    return s;
+}
+// A block is *, a name and a nought, and then where it goes and where it starts: a BASIC program starts in BASIC.
+bool Machine::Tape::basic() const {
+    for (size_t i = 0; i + 30 < events.size(); i++) {
+        if (events[i] != 0x2A) continue;
+        size_t j = i + 1;
+        while (j < i + 12 && events[j] && events[j] < 0x100) j++;
+        if (j == i + 1 || events[j] || events[j + 5] > 255 || events[j + 6] > 255) continue;
+        const int start = events[j + 5] | events[j + 6] << 8;
+        return start >= 0x8000 && start < 0xC000;
+    }
+    return true;
 }
 
 // ------------------------------------------------------------ sound
@@ -487,24 +593,41 @@ struct Out { std::string s; void operator()(const void* p, size_t n) { s.append(
 struct In { const std::string& s; size_t at; bool fine = true; void operator()(void* p, size_t n) { if (at + n > s.size()) { fine = false; return; } memcpy(p, s.data() + at, n); at += n; } };
 constexpr char MARK[8] = {'K', 'B', 'B', 'E', 'E', 'B', '0', '1'};
 }
-#define PARTS(f) f(memory, 0x8000); f(&bank, 1); f(&deadline, 4); f(due, sizeof due); f(&nmiWas, 1); f(&nmi, 1); f(&system, sizeof system); f(&user, sizeof user); f(&latch, 1); f(crtc, sizeof crtc); f(&crtcAt, 1); f(&look, sizeof look); \
+#define PARTS(f) f(memory, 0x8000); f(&bank, 1); f(&deadline, 4); f(due, KEPT * 4); f(&nmiWas, 1); f(&nmi, 1); f(&system, sizeof system); f(&user, sizeof user); f(&latch, 1); f(crtc, sizeof crtc); f(&crtcAt, 1); f(&look, sizeof look); \
     f(&lineAt, 4); f(&syncAt, 4); f(&fieldAt, 4); f(&row, 4); f(&scan, 4); f(&adjust, 4); f(&address, 2); f(&displayed, 1); f(&blinks, 4); f(&sound, sizeof sound); f(&adcStatus, 1); f(&serial, 1); \
     f(&side, 1); f(&status, 1); f(&track, 1); f(&sector, 1); f(&data, 1); f(&command, 1); f(head, 2); f(buffer, 256); f(&step, 4); f(&phase, 4); f(&position, 4); f(&finished, 1); f(&wants, 1); f(&first, 1); f(&motor, 1);
+// And what's been added since: only if there's any of it, so that those from before still work.
 std::string Machine::save() const {
     Out o;
     o(MARK, 8);
     const uint32_t c[8] = {cpu.where(), uint32_t(cpu.left), cpu.a, cpu.x, cpu.y, cpu.s, cpu.flags(), cpu.irq};
     o(c, sizeof c);
     PARTS(o)
+    uint16_t which = 0;
+    for (int i = 0; i < 16; i++) if (sockets[i].ram && std::any_of(sockets[i].at, sockets[i].at + 0x4000, [](uint8_t v) { return v; })) which |= uint16_t(1 << i);
+    const uint32_t at = uint32_t(tape.at);
+    if (which || at || serial) {
+        o("MORE", 4); o(&which, 2); o(&at, 4); o(&aciaControl, 1); o(&aciaStatus, 1); o(&heard, 1);
+        for (int i = 0; i < 16; i++) if (which >> i & 1) o(sockets[i].at, 0x4000);
+    }
     return std::move(o.s);
 }
 bool Machine::load(const std::string& s) {
-    if (s.size() < 8 || memcmp(s.data(), MARK, 8) || s.size() != save().size()) return false;
+    if (s.size() < 8 || memcmp(s.data(), MARK, 8) ) return false;
     In i{s, 8};
     uint32_t c[8];
     i(c, sizeof c);
     PARTS(i)
     if (!i.fine) return false;
+    for (int k = 0; k < 16; k++) if (sockets[k].ram) memset(sockets[k].at, 0, 0x4000);
+    aciaControl = 0; aciaStatus = 2; tape.at = 0;
+    if (i.at < s.size()) {
+        char tag[4] = {}; uint16_t which = 0; uint32_t at = 0;
+        i(tag, 4); i(&which, 2); i(&at, 4); i(&aciaControl, 1); i(&aciaStatus, 1); i(&heard, 1);
+        for (int k = 0; k < 16; k++) if (which >> k & 1) { if (!sockets[k].ram) fitRam(k); i(sockets[k].at, 0x4000); }
+        tape.at = std::min<size_t>(at, tape.events.size());
+        if (!i.fine || memcmp(tag, "MORE", 4)) return false;
+    }
     // Whatever's in it, nothing may be somewhere that there isn't.
     for (bool* b : {&nmiWas, &nmi, &system.armed1, &system.armed2, &system.ca1, &system.ca2, &system.cb1, &user.armed1, &user.armed2, &user.ca1, &user.ca2, &user.cb1, &displayed, &finished, &wants, &first, &motor}) { uint8_t v; memcpy(&v, b, 1); *b = v; }
     still = false;
@@ -516,6 +639,7 @@ bool Machine::load(const std::string& s) {
     system.at = user.at = n >> 1;
     for (uint32_t* t : {&lineAt, &syncAt, &fieldAt}) if (n - *t > 100000) *t = n;
     for (uint32_t& d : due) if (int32_t(d - n) < 0 || int32_t(d - n) > int32_t(NEVER)) d = n + 100;
+    due[TAPE] = n + (tapeRunning() ? BYTE : NEVER); due[SEND] = n + BYTE; due[MOUSE] = n + NEVER;
     cpu.seg[2] = rom[bank] - 0x8000;
     cpu.go(uint16_t(c[0]));
     allUp();

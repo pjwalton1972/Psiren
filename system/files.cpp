@@ -46,6 +46,7 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
     std::vector<One> all;
     static int chosen; static const void* of;        // where it was, if it's the same program's
     bool fresh = of != use.folder;
+    const int least = use.fresh ? 0 : 1;             // the first row there is
     if (fresh) { of = use.folder; chosen = 1; }      // the newest
     // As it's put in order.
     auto plain = [](const std::string& n) { std::string x; for (char c : n) x += lower(c); return x.compare(0, 4, "the ") ? x : x.substr(4); };
@@ -54,7 +55,9 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
         all.clear();
         std::vector<Fat::Entry> l;
         uint32_t newest = 0; std::string last;       // the one that was being used last
-        for (const char* folder : {use.folder, ""}) {
+        std::vector<const char*> folders = {use.folder, ""};
+        folders.insert(folders.end(), use.also.begin(), use.also.end());
+        for (const char* folder : folders) {
             if (!card.list(folder, l)) continue;
             for (auto& f : l) if (const int k = kindOf(use, f.name); !f.folder && k >= 0 && f.name[0] != '~') {
                 std::string n = f.name.substr(0, f.name.size() - strlen(use.kinds[size_t(k)].end));
@@ -68,7 +71,7 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
         if (fresh && use.called) for (size_t i = 0; i < all.size(); i++) if (all[i].at.name == last) chosen = int(i) + 1;
         fresh = false;
         if (!place.name.empty()) for (size_t i = 0; i < all.size(); i++) if (all[i].at.name == place.name && all[i].at.folder == place.folder) chosen = int(i) + 1;
-        chosen = std::clamp(chosen, 0, int(all.size()));
+        chosen = std::max(least, std::clamp(chosen, 0, int(all.size())));
     };
     std::string head;
     auto header = [&] {
@@ -85,14 +88,14 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
         fill(0, FOOT, W, H - FOOT, 0);
         fill(0, FOOT, W, 1, 2);
         if (!note.empty()) { const std::string s = fitted(note, W - 24, SMALL); ui::text(10, FOOT + 1, s, SMALL); ui::text(11, FOOT + 1, s, SMALL); return; }
-        const char* f = "Enter opens    Ctrl+N new    Ctrl+D deletes    Esc home";
+        const char* f = use.fresh ? "Enter opens    Ctrl+N new    Ctrl+D deletes    Esc home" : "Enter opens    Ctrl+D deletes    Esc home";
         ui::text(W - 14 - width(f, SMALL), FOOT + 1, f, SMALL, 2);
     };
     auto row = [&](int n) {
         const int y = TOP + 2 + (n - top) * ROW;
         if (n < top || n >= top + ROWS) return;
         fill(0, y, W - 6, ROW, 0);
-        if (n > int(all.size())) return;
+        if (n > int(all.size())) { if (!use.fresh && n == 1) ui::text(36, y + 6, "There are none on the card yet. They can be in " + std::string(use.folder) + ", or where they were saved.", SMALL, 2); return; }
         if (!n) { ui::text(14, y - 1, "+", BOLD); ui::text(36, y - 1, use.fresh, BOLD); }
         else {
             const One& o = all[size_t(n - 1)];
@@ -105,11 +108,11 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
         if (n == chosen) invert(6, y, W - 16, ROW);
     };
     auto list = [&] {
-        top = std::clamp(top, std::max(0, chosen - ROWS + 1), chosen);
+        top = std::clamp(top, std::max(least, chosen - ROWS + 1), chosen);
         for (int i = 0; i < ROWS; i++) row(top + i);
-        const int n = int(all.size()) + 1, tall = ROWS * ROW;
+        const int n = int(all.size()) + 1 - least, tall = ROWS * ROW;
         fill(W - 5, TOP, 5, FOOT - TOP, 0);
-        if (n > ROWS) { const int h = std::max(12, tall * ROWS / n); fill(W - 5, TOP + 2 + (tall - h) * top / (n - ROWS), 3, h, 2); }
+        if (n > ROWS) { const int h = std::max(12, tall * ROWS / n); fill(W - 5, TOP + 2 + (tall - h) * (top - least) / (n - ROWS), 3, h, 2); }
     };
     auto draw = [&] { head.clear(); fill(0, 0, W, H, 0); header(); list(); foot(); };
     load();
@@ -127,11 +130,11 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
         if (!note.empty()) { note.clear(); foot(); }
         if (e.key == DO_MENU) {
             const Item I[] = {{use.fresh, 'n', true}, {"Delete this one", 'd', true}, {"Home", GO_HOME}};
-            e = menu(I, 3);
+            e = use.fresh ? menu(I, 3) : menu(I + 1, 2);
         }
-        if (e.key == use.go || (e.ctrl && (e.key | 32) == 'n')) { place = {use.folder, ""}; return Chosen::FRESH; }
+        if (use.fresh ? e.key == use.go || (e.ctrl && (e.key | 32) == 'n') : false) { place = {use.folder, ""}; return Chosen::FRESH; }
         if (isGo(e.key) || e.key == ESC) { go = e.key == ESC ? GO_HOME : e.key; return Chosen::LEAVE; }
-        if (((e.ctrl && (e.key | 32) == 'd') || e.key == BACK || e.key == FORWARD) && chosen) {
+        if (((e.ctrl && (e.key | 32) == 'd') || e.key == BACK || e.key == FORWARD) && chosen && chosen <= int(all.size())) {
             const One o = all[size_t(chosen - 1)];
             if (ask("Delete this file?", fitted("\u201C" + o.at.name + "\u201D goes for good.", 420), "Delete", "Keep it") == 0) {
                 if (!card.remove(o.at.folder, o.at.name)) ask("It couldn't be deleted", "The card may be locked or out of its slot.", "OK");
@@ -143,13 +146,14 @@ Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std:
         }
         const int was = chosen, first = top, n = int(all.size());
         switch (e.key) {
-            case UP: chosen = std::max(0, chosen - 1); break;
-            case DOWN: chosen = std::min(n, chosen + 1); break;
-            case PAGEUP: chosen = std::max(0, chosen - ROWS + 1); break;
-            case PAGEDOWN: chosen = std::min(n, chosen + ROWS - 1); break;
-            case HOME: chosen = 0; break;
-            case END: chosen = n; break;
+            case UP: chosen = std::max(least, chosen - 1); break;
+            case DOWN: chosen = std::max(least, std::min(n, chosen + 1)); break;
+            case PAGEUP: chosen = std::max(least, chosen - ROWS + 1); break;
+            case PAGEDOWN: chosen = std::max(least, std::min(n, chosen + ROWS - 1)); break;
+            case HOME: chosen = least; break;
+            case END: chosen = std::max(least, n); break;
             case ENTER: case ' ': case RIGHT:
+                if (chosen > n) continue;
                 if (!chosen) { place = {use.folder, ""}; return Chosen::FRESH; }
                 place = all[size_t(chosen - 1)].at;
                 return Chosen::OPEN;

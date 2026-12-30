@@ -91,6 +91,8 @@ add_executable(pages tests/pages.cpp system/pages.cpp system/document.cpp system
 add_test(NAME pages COMMAND pages)
 add_executable(lock tests/lock.cpp system/lock.cpp system/zip.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp system/monocypher/monocypher.c system/monocypher/monocypher-ed25519.c)
 add_test(NAME lock COMMAND lock)
+add_executable(pdf tests/pdf.cpp system/pdfread.cpp system/pages.cpp system/document.cpp system/zip.cpp system/picture.cpp system/outlines.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp system/monocypher/monocypher.c system/monocypher/monocypher-ed25519.c)
+add_test(NAME pdf COMMAND pdf ${CMAKE_SOURCE_DIR}/tests/pdf)
 add_executable(book tests/book.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/document.cpp system/zip.cpp)
 add_test(NAME book COMMAND book)
 add_executable(graph tests/graph.cpp system/graph.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/document.cpp system/zip.cpp system/ui.cpp system/calendar.cpp system/alarms.cpp system/fat.cpp)
@@ -109,7 +111,7 @@ add_executable(story tests/story.cpp ${STORY})
 add_test(NAME story COMMAND story ${CMAKE_SOURCE_DIR}/assets/stories/ZORK1.Z3 ${CMAKE_SOURCE_DIR}/tests/story/v4.z4 ${CMAKE_SOURCE_DIR}/tests/story/v5.z5 ${CMAKE_SOURCE_DIR}/assets/stories/JEWELS1.DAT)
 add_executable(bring tests/bring.cpp system/bring.cpp system/disks.cpp system/fat.cpp)
 add_test(NAME bring COMMAND bring card16.img cards.img)
-add_executable(apps tests/apps.cpp system/tales.cpp ${STORY} system/micro.cpp ${BEEB} system/pascal.cpp system/games.cpp system/kit.cpp system/pascal/compiler.cpp system/pascal/canvas.cpp system/code.cpp system/menus.cpp system/telnet.cpp system/mail.cpp system/post.cpp system/editor.cpp system/download.cpp system/sheetpages.cpp system/graph.cpp system/lock.cpp system/passwords.cpp system/outlines.cpp system/spell.cpp system/picture.cpp system/pages.cpp system/preview.cpp system/forms.cpp system/sheet.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/words.cpp system/files.cpp system/document.cpp system/secrets.cpp system/tunnel.cpp system/term.cpp system/screen.cpp ${SSH} system/linked.cpp system/connections.cpp system/web.cpp system/link.cpp system/zip.cpp system/call.cpp system/page.cpp system/notes.cpp system/diary.cpp system/contacts.cpp system/vcard.cpp system/sums.cpp system/work.cpp system/buttons.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp)
+add_executable(apps tests/apps.cpp system/tales.cpp ${STORY} system/micro.cpp ${BEEB} system/pascal.cpp system/games.cpp system/kit.cpp system/pascal/compiler.cpp system/pascal/canvas.cpp system/code.cpp system/menus.cpp system/telnet.cpp system/mail.cpp system/post.cpp system/editor.cpp system/download.cpp system/sheetpages.cpp system/graph.cpp system/lock.cpp system/passwords.cpp system/outlines.cpp system/spell.cpp system/picture.cpp system/pages.cpp system/preview.cpp system/forms.cpp system/sheet.cpp system/book.cpp system/bookfile.cpp system/graphfile.cpp system/words.cpp system/files.cpp system/document.cpp system/secrets.cpp system/tunnel.cpp system/term.cpp system/screen.cpp ${SSH} system/linked.cpp system/connections.cpp system/web.cpp system/reader.cpp system/pdfread.cpp system/link.cpp system/zip.cpp system/call.cpp system/page.cpp system/notes.cpp system/diary.cpp system/contacts.cpp system/vcard.cpp system/sums.cpp system/work.cpp system/buttons.cpp system/ui.cpp system/fat.cpp system/calendar.cpp system/alarms.cpp)
 add_test(NAME apps COMMAND apps card16.img 40000)
 add_executable(code tests/code.cpp system/code.cpp system/screen.cpp system/ui.cpp system/calendar.cpp system/alarms.cpp)
 add_test(NAME code COMMAND code)
@@ -117,7 +119,7 @@ add_executable(kit tests/kit.cpp system/kit.cpp system/editor.cpp system/ui.cpp 
 add_test(NAME kit COMMAND kit)
 add_executable(canvas tests/canvas.cpp system/pascal/canvas.cpp)
 add_test(NAME canvas COMMAND canvas)
-set_tests_properties(apps PROPERTIES ENVIRONMENT "PAGES=pages.bin;STORY=${CMAKE_SOURCE_DIR}/assets/stories/ZORK1.Z3;STORY2=${CMAKE_SOURCE_DIR}/tests/story/v5.z5")
+set_tests_properties(apps PROPERTIES ENVIRONMENT "PAGES=pages.bin;STORY=${CMAKE_SOURCE_DIR}/assets/stories/ZORK1.Z3;STORY2=${CMAKE_SOURCE_DIR}/tests/story/v5.z5;PDFS=${CMAKE_SOURCE_DIR}/tests/pdf")
 add_test(NAME makecard COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 card16.img)
 add_test(NAME fat COMMAND fat card16.img card16.out)
 add_executable(disks tests/disks.cpp system/disks.cpp system/fat.cpp)
@@ -171,6 +173,16 @@ separate_arguments(FREECELL)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/games/freecell1.txt)
 add_test(NAME freecell COMMAND psion - image card16.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 250 105 run 100 tap 100 67 run 150 colour 588 183 99AA88
     tap 552 130 run 30 key 0x50 key 0x50 key 0x50 key 0x50 key 0x30 run 60 key 0x11 key 0x11 key 0x11 key 0x11 key 0x11 type 1 run 60 key 0x30 run 60 ${FREECELL} run 1500 key 0x30 run 100 colour 588 183 101410 files)
+# A tape in the BBC Micro on the Psion, which has the joystick's middle and prints something.
+add_test(NAME makeuef COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 uef.img BEEB=${CMAKE_SOURCE_DIR}/tests/beeb/hello.uef)
+set_tests_properties(makeuef PROPERTIES FIXTURES_SETUP uef)
+add_test(NAME beebtape COMMAND psion - image uef.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 110 run 60 tap 100 60 run 1500 files)
+set_tests_properties(beebtape PROPERTIES PASS_REGULAR_EXPRESSION "12  BEEB/Printed.txt" FIXTURES_REQUIRED uef)
+# A PDF on the Psion: the second page's found, and then it's remembered.
+add_test(NAME makepdf COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.img ${CMAKE_SOURCE_DIR}/README.md ${CMAKE_SOURCE_DIR}/LICENSE 16 pdf.img PDFS=${CMAKE_SOURCE_DIR}/tests/pdf/report.pdf)
+set_tests_properties(makepdf PROPERTIES FIXTURES_SETUP pdf)
+add_test(NAME pdfapp COMMAND psion - image pdf.img run 100 clock 1798452600 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 500 180 run 60 key 0x30 run 200 key 0x70 run 200 key 0x30 run 200 type f run 60 type lazy run 80 key 0x30 run 300 key 0x26 run 60 files)
+set_tests_properties(pdfapp PROPERTIES PASS_REGULAR_EXPRESSION "  PDFS/_PLACES" FIXTURES_REQUIRED pdf)
 # The Spectrum, here: typing, tapes, snapshots and BEEP. And on the Psion, where hello.tap says so and then saves something.
 set(SPECTRUM system/zx/machine.cpp system/zx/z80.cpp system/zx/tape.cpp system/zx/roms.S)
 set_source_files_properties(system/zx/roms.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${CMAKE_SOURCE_DIR}/system/zx")
@@ -218,7 +230,7 @@ add_test(NAME makestories COMMAND makecard ${CMAKE_SOURCE_DIR}/assets/freedos.im
 set_tests_properties(makestories PROPERTIES FIXTURES_SETUP stories)
 set_tests_properties(talesapp PROPERTIES FIXTURES_REQUIRED stories)
 # The BBC Micro: a new disc for it, with something saved on that and found again.
-add_test(NAME microapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 110 run 60 type "\n" run 60 key 0x36 run 20 type n run 10 type "\n" run 60
+add_test(NAME microapp COMMAND psion - image card16.img run 100 clock 1798222000 start ${CMAKE_SOURCE_DIR}/assets/psiren.img 0x20000 run 60 tap 500 230 run 20 tap 360 110 run 60 type "\n" run 60 key 0x36 run 20 type m run 10 type "\n" run 20 type n run 10 type "\n" run 60
     type "\n" run 60 type "\n" run 60 type "MODE 4\n10 VDU 19,1,0;0;19,0,7;0;\nSAVE \"X\"\n" run 200 type "NEW\nCH. \"X\"\n" run 200 colour 2 120 99AA88 colour 600 120 99AA88 key 0x26 run 60 key 0x36 run 20 type h run 5 type "\n" run 60 files)
 set_tests_properties(microapp PROPERTIES PASS_REGULAR_EXPRESSION "204800  BEEB/New disc.ssd")
 add_executable(telnet tests/telnet.cpp system/telnet.cpp)

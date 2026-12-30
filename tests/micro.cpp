@@ -79,6 +79,31 @@ int main() {
     type("*DRIVE 1\n*CAT\n"); run(300); need(says("rive"), "no disc");
     need(!m->discRunning(), "the motor stops");
 
+    // Sideways RAM, a ROM, and what's plugged in.
+    m->fitRam(4); m->fit(3, "ABC");
+    m->breakKey(); run(60);
+    type("P%=&900:[OPT2:LDA#4:STA&FE30:LDA#77:STA&9000:INC&9000:LDX&9000:LDA#3:STA&FE30:LDY&8001:LDA&F4:STA&FE30:STX&70:STY&71:RTS:]:CALL&900:P.\"R\";?&70;\"-\";?&71\n"); run(30);
+    need(says("R78-66"), "sideways RAM and a ROM");
+    m->joystick(0, 0xFFFF); m->joystick(1, 0); m->fire(0, true); run(20);
+    type("P.ADVAL1DIV256;\" \";ADVAL2DIV256;\" \";ADVAL0AND3\n"); run(10);
+    need(says("255 0 1"), "a joystick");
+    m->fire(0, false);
+    type("VDU2:P.\"ON PAPER\":VDU3\n"); run(20);
+    need(m->printed.find("ON PAPER") != std::string::npos, "the printer");
+    m->mouse = true; m->mouseMoved(5, -3); m->mouseButtons(1); run(10);
+    type("P.\"M\";~(?&FE60)AND&E5\n"); run(10);
+    need(says("MC1"), "a mouse");
+    // To a tape, and back with no disc system.
+    type("NEW\n10P.\"FROM A TAPE\"\n*TAPE\nSAVE\"T\"\n\n"); run(700);
+    need(m->tape.changed && m->tape.basic(), "saving to a tape");
+    { const std::string t = m->tape.file(); std::string why; need(m->tape.open(t, why) && m->tape.file() == t, "a .UEF"); }
+    m->fitDiscs(false); m->powerOn(); run(60);
+    type("*TAPE\nCHAIN\"\"\n"); run(150);
+    { const std::string half = m->save(); run(20); need(m->load(half), "carrying on in the middle of a tape"); }
+    run(500);
+    need(says("\nFROM A TAPE"), "loading from a tape");
+    m->fitDiscs(true); m->tape = {}; m->powerOn(); run(100); m->empty(4); m->empty(3);
+
     // Carrying on from later comes to the same as not having stopped.
     type("MODE 2\nREPEAT GCOL0,RND(7):DRAW RND(1279),RND(1023):SOUND1,-15,RND(200),1:UNTIL0\n"); run(60);
     need(m->hertz() > 0, "a sound");
