@@ -65,6 +65,28 @@ func (p *Page) alone(f func(x *psion.Psion, at string) (*backup.Report, error)) 
 func (p *Page) backUp(ctx context.Context, most int64) (*backup.Report, error) {
 	return p.alone(func(x *psion.Psion, at string) (*backup.Report, error) { return backup.Save(ctx, x, at, most, p.doing) })
 }
+
+// backUpAlone does it without being asked, if that's wanted: not the first time, which can take an hour, nor more than twice a day.
+func (p *Page) backUpAlone(x *psion.Psion) {
+	p.mu.Lock()
+	last := p.last(x.S.Who)
+	want := p.set.BackUp && p.psion == x && last != nil && time.Since(*last) > 12*time.Hour
+	p.mu.Unlock()
+	if !want {
+		return
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	go func() {
+		select {
+		case <-x.S.Gone():
+			stop()
+		case <-ctx.Done():
+		}
+	}()
+	p.backUp(ctx, 0)
+}
+
 func (p *Page) putBack(ctx context.Context, over bool) (*backup.Report, error) {
 	return p.alone(func(x *psion.Psion, at string) (*backup.Report, error) {
 		return backup.Restore(ctx, x, at, over, p.doing)

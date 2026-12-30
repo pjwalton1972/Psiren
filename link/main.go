@@ -110,6 +110,9 @@ func main() {
 	k := make([]byte, 16)
 	rand.Read(k)
 	p := &Page{Hub: h, key: hex.EncodeToString(k), host: l.Addr().String(), saves: *saves}
+	h.mu.Lock()
+	h.joined = p.backUpAlone
+	h.mu.Unlock()
 	url := "http://" + p.host + "/?key=" + p.key
 	done := make(chan struct{}, 1)
 	p.quit = func() {

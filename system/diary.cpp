@@ -4,6 +4,7 @@
 // which other calendars can open, and one of theirs can be put there instead.
 #include "diary.h"
 #include "alarms.h"
+#include "theirs.h"
 #include "fat.h"
 #include "finder.h"
 #include "ui.h"
@@ -15,6 +16,7 @@ using namespace ui;
 using namespace calendar;
 constexpr const char* FOLDER = "DIARY";
 constexpr const char* NAME = "DIARY.ICS";
+constexpr int BRING = 0x130000;
 constexpr int TOP = 24, FOOT = 220, SIDE = 196;
 const char* const SHORT[7] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 const char* const REPEATS[5] = {"Just once", "Every day", "Every week", "Every month", "Every year"};
@@ -80,8 +82,9 @@ private:
 
     bool key(const Event& e) {
         if (e.key == DO_MENU) {
-            static const Item I[] = {{"New entry", 'n', true}, {"Today", 't', true}, {"Week or day", TAB}, {"Week or month before", PAGEUP}, {"Week or month after", PAGEDOWN}, {"Delete this entry", 'd', true}, {"Home", GO_HOME}};
-            const Event m = menu(I, 7);
+            static const Item I[] = {{"New entry", 'n', true}, {"Today", 't', true}, {"Week or day", TAB}, {"Week or month before", PAGEUP}, {"Week or month after", PAGEDOWN}, {"Delete this entry", 'd', true}, {"Bring in an old Agenda\u2026", BRING}, {"Home", GO_HOME}};
+            const Event m = menu(I, 8);
+            if (m.key == BRING) { if (file.locked) sorry(); else if (bringAgenda(file.card, d, today())) store(); chosen = 0; draw(); return false; }
             return m.key && key(m);
         }
         if (isGo(e.key) && e.key != GO_DIARY) { then = e.key; return true; }

@@ -3,12 +3,14 @@
 // Cards: lists of anything, with whatever's wanted on each card. They're .csv files in CARDS; what kind each part is, which a
 // .csv can't say, is beside them in _KINDS.
 #include "cards.h"
+#include "theirs.h"
 #include "cardfile.h"
 #include "editor.h"
 #include "fat.h"
 #include "files.h"
 #include "finder.h"
 #include "forms.h"
+#include "psionfile.h"
 #include "ui.h"
 #include <algorithm>
 
@@ -18,7 +20,7 @@ using namespace cardfile;
 constexpr const char *FOLDER = "CARDS", *SAYS = "_KINDS";
 constexpr int TOP = 24, FOOT = 220, HEADS = TOP + 30, FIRST = HEADS + 20, ROW = 21, ROWS = (FOOT - FIRST) / ROW, ACROSS = 5;
 constexpr uint32_t MOST = 600000;
-const FileUse USE = {"Cards", FOLDER, "New set of cards", {{".csv", "Cards"}}, GO_CARDS};
+const FileUse USE = {"Cards", FOLDER, "New set of cards", {{".csv", "Cards"}}, GO_CARDS, nullptr, nullptr, {"DOCUMENTS", "DOWNLOAD"}, psion::DATA};
 const char* const KIND[KINDS] = {"Words", "Several lines", "Number", "Date", "Yes or no"};
 struct Start { const char* name; std::vector<Column> columns; };
 const Start STARTS[] = {{"Just a name and some notes", {{"Name", WORDS}, {"Notes", LONG}}}, {"Books", {{"Title", WORDS}, {"Author", WORDS}, {"Read", TICK}, {"Notes", LONG}}}, {"Music or films", {{"Title", WORDS}, {"By", WORDS}, {"Year", NUMBER}, {"Kind", WORDS}, {"Notes", LONG}}},
@@ -59,8 +61,15 @@ private:
 
     std::string mine() const { return where.folder + "/" + where.name + "\t"; }
     bool open(const FilePlace& p, std::string& why) {
-        where = p;
+        where = p; note.clear();
         std::string s;
+        if (p.name.size() < 5 || low(p.name.substr(p.name.size() - 4)) != ".csv") {     // one of the Psion's own, which stays as it is
+            if (const char* no = readData(card, p.folder, p.name, index)) { why = no; return false; }
+            where = {FOLDER, freshName(card, FOLDER, p.name, ".csv")};
+            if (!save(true)) return false;
+            note = "It's in \u201C" + where.name.substr(0, where.name.size() - 4) + "\u201D now, and the Psion's own is as it was";
+            return true;
+        }
         if (!card.read(p.folder, p.name, s, MOST)) { why = "It's too big, or it can't be read from the card"; return false; }
         if (!index.parse(s)) { why = "There aren't any cards in it"; return false; }
         s.clear();
@@ -242,7 +251,7 @@ private:
         look(); draw();
     }
     void view() {
-        find.set(toFind); toFind.clear(); note.clear(); chosen = first = 0;
+        find.set(toFind); toFind.clear(); chosen = first = 0;
         look(); draw();
         for (;;) {
             Event e = wait();

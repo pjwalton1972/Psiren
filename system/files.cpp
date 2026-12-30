@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pete Walton
 #include "files.h"
+#include "forms.h"
 #include "fat.h"
 #include "finder.h"
 #include "psionfile.h"
@@ -22,12 +23,14 @@ int kindOf(const FileUse& u, const std::string& n) {
 }
 // Theirs have nothing at the end of their names, so it's what they start with.
 bool isPsion(Fat& card, const std::string& folder, const Fat::Entry& f, uint32_t which) {
-    if (!which || f.size < 32 || f.size > Fat::BIGGEST) return false;
+    if (!which || f.size < 32 || (f.size > Fat::BIGGEST && (which == psion::WORD || which == psion::SHEET))) return false;
     std::string e; if (const size_t dot = f.name.rfind('.'); dot != f.name.npos) for (size_t i = dot; i < f.name.size(); i++) e += lower(f.name[i]);
     for (const char* no : {".com", ".exe", ".sys", ".bat", ".img", ".zip", ".txt", ".pdf", ".docx", ".xlsx", ".odt", ".ods", ".csv", ".jpg", ".png", ".htm", ".html"}) if (e == no) return false;
     Fat::Whole w; uint8_t b[512];
     const uint32_t at = card.open(folder, f.name, w) ? w.at(0) : 0;
-    return at && card.raw(at, b, false) && psion::kindOf(std::string(reinterpret_cast<char*>(b), 16)) == which;
+    if (!at || !card.raw(at, b, false)) return false;
+    const std::string s(reinterpret_cast<char*>(b), 16);
+    return psion::kindOf(s) == which || psion::storeOf(s) == which;
 }
 bool sameName(const std::string& a, const std::string& b) { return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) { return lower(x) == lower(y); }); }
 }
@@ -50,6 +53,20 @@ std::string freshName(Fat& card, const std::string& folder, std::string words, c
         const std::string name = stem + (n > 1 ? " " + std::to_string(n) : "") + end;
         if (std::none_of(files.begin(), files.end(), [&](const Fat::Entry& f) { return sameName(f.name, name); })) return name;
     }
+}
+
+bool choosePsion(Fat& card, uint32_t which, const char* called, FilePlace& place) {
+    std::vector<FilePlace> all; std::vector<std::string> names;
+    std::vector<Fat::Entry> l;
+    for (const char* folder : {"", "DOCUMENTS", "DOWNLOAD", "CONTACTS", "DIARY", "CARDS", "WORDS"}) {
+        if (!card.list(folder, l)) continue;
+        for (auto& f : l) if (!f.folder && isPsion(card, folder, f, which)) { all.push_back({folder, f.name}); names.push_back(f.name + (*folder ? "    (in " + std::string(folder) + ")" : "")); }
+    }
+    if (all.empty()) { ask(called, which == psion::CONTACTS ? "In EPOC, turn on Show System folder in Preferences, then copy C:\\System\\Data\\Contacts.cdb to the card." : "Copy it to the card in EPOC first, from C to D.", "OK"); return false; }
+    const int k = all.size() == 1 ? 0 : pick("Which one?", names);
+    if (k < 0) return false;
+    place = all[size_t(k)];
+    return true;
 }
 
 Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std::string& note) {

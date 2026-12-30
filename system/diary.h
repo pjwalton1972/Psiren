@@ -11,7 +11,6 @@ struct DiaryFile {
     void load();
     bool save();
     std::string coming();                            // what's next, in a few words, or ""
-private:
     Fat& card;
 };
 int diary(DiaryFile& file);                          // returns when it's left, with where to go next (a ui::Key)

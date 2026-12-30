@@ -27,10 +27,13 @@ Notes       Ctrl+N new, Ctrl+D delete, Esc back
             The magnifying glasses change the size of the text
 Diary       Type to add something: 10:30 Dentist works, too
             Enter opens a day or changes an entry, Ctrl+D deletes
+            Menu brings in an old Agenda that's been copied to the card
             Alarms ring whatever you're doing, even if it's switched off
             It's one calendar file, DIARY\DIARY.ICS, on the card
 Contacts    Type to find someone, Enter changes them, Ctrl+N adds someone
             One file, CONTACTS\CONTACTS.VCF: a .vcf from a phone can go there
+            Menu brings in the Psion's own, Contacts.cdb. In EPOC, Ctrl+K shows the
+            System folder: it's in there, in Data. Copy it to the card first
             Psiren Link can keep both the same as your online ones
 Calculator  12.50*3+20% then Enter. Up brings a sum back
 Words       A word processor. Its files are Word's (.docx), OpenOffice's (.odt)
@@ -62,6 +65,7 @@ Books       .EPUB books and plain text, in the card's BOOKS folder. Space for mo
 Cards       Lists of anything: books, recipes, what you've lent. Type to find,
             Enter opens, Ctrl+N new, Ctrl+S sorts. Menu has what's on each card
             They're .CSV files in the card's CARDS folder, for any spreadsheet
+            The Psion's own Data files are in the list too
 Find        Looks everywhere for some words: contacts, the diary, notes, cards,
             documents, email and kept web pages. Enter opens one, Esc comes back
 PDFs        Reads any PDF. Put them in the card's PDFS folder. Enter shows just
@@ -127,7 +131,7 @@ Link        Joins this to Psiren Link on a Windows, Mac or Linux
             It remembers every computer you join. Connections, there or under Set up,
             has the list: Enter uses one, for Web and Email too unless they have
             one of their own (Ctrl+U in either)
-            It can also back the card up, and bring Psiren up to date
+            It can also back the card up, by itself if you like, and bring Psiren up to date
 Programs    Your own shortcuts to DOS, BASIC, Pascal and OPL programs. Menu adds
             one from the card, then a tap or Enter starts it. Patience,
             FreeCell and Minesweeper are there to begin with. Tap a card and

@@ -101,6 +101,7 @@ function show() {
   $('known').hidden = !s.psions.length;
   // settings
   $('wifi').checked = s.wifi; $('stay').checked = $('gStay').checked = s.stay; for (const e of document.querySelectorAll('.savesTo')) e.textContent = s.saves; $('version').textContent = s.version;
+  $('backAuto').checked = s.backAuto;
   $('modem').checked = s.modem; $('internet').checked = s.internet; $('outside').hidden = !s.internet;
   $('noBrowser').hidden = s.browser; $('webReady').hidden = !s.browser;
   plugged(s); people(s); dates(s); guiding(s);
@@ -529,6 +530,7 @@ addEventListener('drop', trying(async e => {
 $('port').onchange = trying(() => api('serial', { port: $('port').value }));
 $('pair').onclick = trying(() => api('code'));
 $('clock').onclick = trying(async () => { await api('clock'); say('The Psion\u2019s clock is right now'); });
+$('backAuto').onchange = trying(() => api('backauto', { on: $('backAuto').checked }));
 $('modem').onchange = trying(() => api('modem', { on: $('modem').checked }));
 $('internet').onchange = trying(() => api('internet', { on: $('internet').checked }));
 $('wifi').onchange = trying(() => api('wifi', { on: $('wifi').checked }));

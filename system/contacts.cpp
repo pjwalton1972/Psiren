@@ -3,6 +3,7 @@
 // Contacts: names on the left, which typing finds, and whoever's chosen on the right. They're kept on the card as
 // CONTACTS\CONTACTS.VCF, which phones and other address books can read, and one of theirs can be put there instead.
 #include "contacts.h"
+#include "theirs.h"
 #include "fat.h"
 #include "finder.h"
 #include "mail.h"
@@ -16,6 +17,7 @@ using namespace ui;
 using namespace vcard;
 constexpr const char* FOLDER = "CONTACTS";
 constexpr const char* NAME_OF = "CONTACTS.VCF";
+constexpr int BRING = 0x130000;
 constexpr int TOP = 24, FOOT = 220, SIDE = 220, ROW = 21, FIRST = TOP + 30, ROWS = (FOOT - FIRST) / ROW;
 constexpr uint32_t MOST = 512 * 1024;
 
@@ -35,8 +37,9 @@ public:
             if (e.kind == Event::PEN) { tap(e); if (go) return go; continue; }
             if (e.kind != Event::KEY) continue;
             if (e.key == DO_MENU) {
-                static const Item I[] = {{"New contact", 'n', true}, {"Change this one", ENTER}, {"Delete this one", 'd', true}, {"Write them an email", 'e', true}, {"Copy the details", 'c', true}, {"Home", GO_HOME}};
-                e = menu(I, 6);
+                static const Item I[] = {{"New contact", 'n', true}, {"Change this one", ENTER}, {"Delete this one", 'd', true}, {"Write them an email", 'e', true}, {"Copy the details", 'c', true}, {"Bring in the Psion's own\u2026", BRING}, {"Home", GO_HOME}};
+                e = menu(I, 7);
+                if (e.key == BRING) { if (locked) sorry(); else if (bringContacts(card, book)) save(); look(); draw(); continue; }
             } else if (e.key == DO_CLIP) { static const Item I[] = {{"Copy the details", 'c', true}}; e = menu(I, 1); }
             if (!e.key) continue;
             if (isGo(e.key) && e.key != GO_CONTACTS) return e.key;

@@ -109,6 +109,14 @@ func (p *Page) handler() http.Handler {
 			p.Hub.save()
 			return true, nil
 		},
+		"backauto": func(a ask) (any, error) {
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			p.set.BackUp = a.On
+			p.changed()
+			p.Hub.save()
+			return true, nil
+		},
 		"modem": func(a ask) (any, error) {
 			p.mu.Lock()
 			defer p.mu.Unlock()
@@ -436,7 +444,7 @@ func (p *Page) state(w http.ResponseWriter, r *http.Request) {
 	}
 	give(w, map[string]any{"seen": p.version, "connected": p.psion != nil, "way": p.way, "info": p.info, "job": p.job,
 		"port": p.set.Serial, "ports": p.ports(), "cable": p.cable, "wifi": p.set.WiFi, "air": p.air, "address": p.address(), "code": code,
-		"psions": psions, "here": here, "backedUp": last, "copying": p.copying, "turned": p.turned, "newer": p.newer(), "accounts": accounts, "dates": p.dates.State(), "tidying": p.tidying, "speaks": p.speaks, "web": p.set.Web, "internet": p.set.Internet, "modem": !p.set.NoModem, "online": p.online, "browser": program != "", "phone": p.phone != nil, "usb": usb, "stay": p.set.Stay, "saves": strings.TrimPrefix(p.saves, "/storage/emulated/0/"), "version": version, "studio": studioHere()}, nil)
+		"psions": psions, "here": here, "backedUp": last, "backAuto": p.set.BackUp, "copying": p.copying, "turned": p.turned, "newer": p.newer(), "accounts": accounts, "dates": p.dates.State(), "tidying": p.tidying, "speaks": p.speaks, "web": p.set.Web, "internet": p.set.Internet, "modem": !p.set.NoModem, "online": p.online, "browser": program != "", "phone": p.phone != nil, "usb": usb, "stay": p.set.Stay, "saves": strings.TrimPrefix(p.saves, "/storage/emulated/0/"), "version": version, "studio": studioHere()}, nil)
 }
 
 func (p *Page) put(w http.ResponseWriter, r *http.Request) {

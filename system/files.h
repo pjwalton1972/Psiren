@@ -15,5 +15,7 @@ enum class Chosen { OPEN, FRESH, LEAVE };
 Chosen chooseFile(Fat& card, const FileUse& use, FilePlace& place, int& go, std::string& note);     // note: something to say about the last one
 // A name that nothing in the folder has, from some words.
 std::string freshName(Fat& card, const std::string& folder, std::string words, const std::string& end);
+// One of the Psion's own files, wherever it is on the card: which is one of psionfile.h's. False if there isn't one, which it says, or for Esc.
+bool choosePsion(Fat& card, uint32_t which, const char* called, FilePlace& place);
 // Asks for a name and a kind. False for Esc.
 bool askName(Fat& card, const FileUse& use, FilePlace& place);

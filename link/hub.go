@@ -55,6 +55,7 @@ type settings struct {
 	Internet bool         `json:"internet"`
 	Web      web.Settings `json:"web"`
 	NoModem  bool         `json:"noModem"` // don't be one, for whatever's on the cable
+	BackUp   bool         `json:"backUp"`  // whenever a Psion joins, if it's a while since the last
 }
 
 // Hub is everything that goes on, whether or not anyone's looking.
@@ -67,6 +68,7 @@ type Hub struct {
 	wrong    map[string][]time.Time
 	turned   *turned // the last to be turned away
 
+	joined  func(p *psion.Psion) // something else to do for one that has just joined, once its diary's done
 	psion   *psion.Psion
 	way     string // how it's connected
 	info    psion.Info
@@ -653,9 +655,17 @@ func (h *Hub) found(s *wire.Stream, way string) {
 	if info.Psiren != "" {
 		go h.lookForNewest()
 	}
-	if auto, _ := h.dates.Wanted(s.Who); auto {
-		go h.organise(context.Background(), p, false)
-	}
+	go func() {
+		if auto, _ := h.dates.Wanted(s.Who); auto {
+			h.organise(context.Background(), p, false)
+		}
+		h.mu.Lock()
+		then := h.joined
+		h.mu.Unlock()
+		if then != nil {
+			then(p)
+		}
+	}()
 	<-s.Gone()
 	h.mu.Lock()
 	if h.psion == p {

@@ -15,6 +15,13 @@ inline uint32_t kindOf(const std::string& s) {       // one of those, from its f
     const uint32_t c = at(8);
     return c == WORD || c == SHEET || c == TEXT ? c : 0;
 }
+// And the ones that psionstore.h reads.
+constexpr uint32_t AGENDA = 0x10000084, DATA = 0x10000086, CONTACTS = 0x10000EBE;
+inline uint32_t storeOf(const std::string& s) {
+    auto at = [&](size_t i) { uint32_t v = 0; for (size_t k = 4; k--;) v = v << 8 | uint8_t(s[i + k]); return v; };
+    if (s.size() < 16 || at(0) != 0x10000050) return 0;
+    return at(4) == CONTACTS ? CONTACTS : at(4) == 0x1000006D && (at(8) == AGENDA || at(8) == DATA) ? at(8) : 0;
+}
 #ifdef PSION_CHECK
 extern int differ;                                  // for the tests: how many sums don't come to what's in the file
 #endif
