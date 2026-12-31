@@ -61,7 +61,6 @@ void start() {
     reg(0xC28) = 0xC8;
     last = reg(0xC24) & 0xFFFF;
     reg(0x418) = 1;
-    for (int i = 0; i < 16; i++) (void)uint32_t(reg(0xB0C));                                // whatever EPOC had asked the converter
     reg(INTENS) = TINT;
 }
 
@@ -91,6 +90,8 @@ bool penDown() { return reg(INTRSR) & PENINT; }
 // at 20,000 bits a second, which is 2.4 thousandths of a second, and reading them any sooner gets half of an old answer.
 static int panel(uint32_t ask, uint32_t then) {
     reg(0xB00) = 0x5B87;
+    // Anything that's still there is from before (EPOC may have been asking when Psiren started), and would put every answer after it out of step.
+    for (int i = 0; i < 16 && reg(0xB14) & 4; i++) (void)uint32_t(reg(0xB0C));
     const uint32_t say[6] = {ask, 0, 0, then, 0, 0};
     for (uint32_t w : say) reg(0xB0C) = w;
     pause(3);
