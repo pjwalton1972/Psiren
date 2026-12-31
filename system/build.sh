@@ -23,7 +23,7 @@ echo "extern const char BUILT[]; const char BUILT[] = \"KBBUILT $(date -u '+%Y-%
 for f in $SMALL; do one "-mthumb -mthumb-interwork -Os" $f "$1.o/$(echo ${f#../} | tr / _).o" & [ $(($(jobs -p | wc -l) % 2)) = 1 ] || wait; done; wait
 arm-none-eabi-g++ $F -marm -nostartfiles -T link.ld -Wl,--gc-sections -Wl,--no-warn-rwx-segments -o "$1.elf" start.S bbc.S pascal/entry.S pascal/tick.S "$1.core.S" "$1.basic.S" "$1.6502.S" -Ibeeb -Wa,-Ibeeb beeb/roms.S "$1.z80.S" -Izx -Wa,-Izx zx/roms.S "$1.o"/*.o
 arm-none-eabi-objcopy -O binary "$1.elf" "$1"
-python3 -c "import sys, zlib; d = bytearray(open(sys.argv[1], 'rb').read()); assert d[4:12] == b'KBPOCKET'; d[12:16] = zlib.crc32(d[16:]).to_bytes(4, 'little'); open(sys.argv[1], 'wb').write(d)" "$1"
+python3 -c "import sys, zlib; d = bytearray(open(sys.argv[1], 'rb').read()); assert d[4:12] == b'KBPOCKET' and len(d) % 4 == 0; import array, itertools; a = list(itertools.accumulate(array.array('I', bytes(d[24:])), initial=1)); d[16:20] = (a[-1] & 0xFFFFFFFF).to_bytes(4, 'little'); d[20:24] = (sum(a[1:]) & 0xFFFFFFFF).to_bytes(4, 'little'); d[12:16] = zlib.crc32(d[16:]).to_bytes(4, 'little'); open(sys.argv[1], 'wb').write(d)" "$1"
 arm-none-eabi-size "$1.elf"
 # What goes on the card: PSIREN.EXE and .LDD, and a card with FreeDOS and those on it.
 python3 makeepoc.py "$1" "$1.files"

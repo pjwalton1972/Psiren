@@ -117,7 +117,7 @@ Terminal    SSH, telnet and serial: Tab or a tap chooses
             Shift with up and down looks back. Ctrl with 1 to 0: F1 to F10
             Menu: paste, hang up, and logging in without a password
 DOS         Its C: is your files. FORMAT and FDISK are stopped from wiping them
-            Menu and a number: F1 to F10. Menu and Esc: home
+            Menu and a number: F1 to F10. Menu and Esc, or System: home
             Menu and Enter: floppies, and using a DOS of your own. Put images of
             its floppies (.img) in the card's DISKS folder, make a new hard disk
             and start from the first floppy. Then C: is that disk, which can be

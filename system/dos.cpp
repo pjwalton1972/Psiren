@@ -271,7 +271,7 @@ private:
         if (!(ticksOn & 63) && alarms::due()) { alarms::attend(); caughtUp(); }
         if (asked) notAsked = 0;
         if (!dozing) { askedFor = ++notAsked < 6 ? askedFor + 1 : 0; asked = false; }
-        if (!(ticksOn & 1)) { keyboard(); if (choosing) { choosing = false; choose(); } }
+        if (!(ticksOn & 1)) { keyboard(); if (const int b = ui::printed()) { if (b == ui::GO_HOME) home = true; else if (b == ui::DO_MENU) choosing = true; } if (choosing) { choosing = false; choose(); } }
         if (!(ticksOn & 3)) if (show()) askedFor = 0;
         if (++quiet > OFF_AFTER && !hw::charging() && (cpu.halted || askedFor)) sleep();
     }

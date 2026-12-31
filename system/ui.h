@@ -50,6 +50,7 @@ bool wanted();                                       // whether one of those, or
 extern bool attentive;                               // on the mains, it stays on: there are things to do by itself
 void active();                                       // something's going on, so it isn't being left alone
 void looked();                                       // as poll does, for whoever's already seen the tick
+int printed();                                   // for what sees to the keys itself: a printed button that the pen has just touched, as what it does, or 0
 void idle(bool alone);                               // for something that never waits, every tick: switches off if it's been asked to, or left alone
 extern bool caps;                                    // Caps Lock: Fn and Tab
 int typed(int code, bool shift, bool fn, bool ctrl); // what one of the Psion's keys means, by where it is

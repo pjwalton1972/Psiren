@@ -500,7 +500,7 @@ when EPOC sets it up. (It's packed, as EPOC won't load one of much over 3 MB.) I
 | Find | Some words and Enter. Enter opens one, and Esc comes back |
 | PDFs | Enter changes between the page and just its words. Space for more, left and right turn the page, `+` and `-` change the size, F finds, G goes to a page |
 | Programs | Shortcuts to DOS programs, BBC discs and tapes, Spectrum tapes, adventures, and programs that you've written in BASIC, Pascal or OPL. Menu adds one, and a tap or Enter runs it |
-| DOS | Menu and a number: F1 to F10. Menu and Enter: disks, floppies and other kinds of DOS. Menu and Esc: home |
+| DOS | Menu and a number: F1 to F10. Menu and Enter: disks, floppies and other kinds of DOS. Menu and Esc, or the System icon: home |
 
 `system/build.sh OUT` makes it all (with `arm-none-eabi-g++`), in `OUT.files`, and with `app` after that, it goes in `assets` to be released. `build/psion - image CARD.img run 100
 start OUT 0x20000 run 60 ppm OUT.ppm` runs it with no window. `build/core86` compares its processor with the one the 200LX uses, a random instruction at a time.

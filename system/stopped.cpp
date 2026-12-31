@@ -9,15 +9,14 @@
 extern const char BUILT[];                           // made by build.sh
 extern "C" {
 extern const uint8_t _start[], __data_end[], __bss_end[];
-uint32_t damaged = 0;                                // what it adds up to, if that's not what it should
+uint32_t damaged = 0;                                // some of it isn't as build.sh made it
 
-// Before anything else has run. A table of 256 is made first, as four megabytes is a lot to do a bit at a time.
+// Before anything else has run. Adding it up, and adding up the sums, is quick, and notices anything that's changed or moved.
 void whole() {
-    uint32_t t[256];
-    for (uint32_t i = 0; i < 256; i++) { uint32_t c = i; for (int k = 0; k < 8; k++) c = c >> 1 ^ (c & 1 ? 0xEDB88320u : 0); t[i] = c; }
-    uint32_t c = ~0u;
-    for (const uint8_t* p = _start + 16; p < __data_end; p++) c = c >> 8 ^ t[(c ^ *p) & 0xFF];
-    if (const uint32_t want = *reinterpret_cast<const uint32_t*>(_start + 12); ~c != want) damaged = ~c ? ~c : 1;
+    uint32_t a = 1, b = 0;
+    const uint32_t* const want = reinterpret_cast<const uint32_t*>(_start + 16);
+    for (const uint32_t* p = want + 2; p < reinterpret_cast<const uint32_t*>(__data_end);) { a += *p++; b += a; }
+    if (want[0] != a || want[1] != b) damaged = 1;
 }
 
 // r: supervisor mode's sp and lr, then r0 to r12, then where it was

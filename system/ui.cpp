@@ -219,6 +219,12 @@ void pressed(int code) {
 
 void act(int what) { if (what == DO_OFF) quiet = OFF_AFTER * 2; else push({Event::KEY, what}); }
 
+// Which printed button that is, on the panel, as what it does: or 0
+int button(int px, int py) {
+    if (py <= H + 4 && px >= -4) return 0;
+    const uint8_t what = settings.icon[py > H + 4 ? 5 + std::clamp((px + 46) / 77, 0, 8) : py < 48 ? 0 : py < 97 ? 1 : py < 147 ? 2 : py < 194 ? 3 : 4];
+    return what == 255 ? 0 : GO_HOME + what;
+}
 void look() {
     uint8_t k[8];
     hw::keys(k);
@@ -243,16 +249,7 @@ void look() {
         quiet = 0;
         if (felt) felt(uint32_t(x) << 16 | uint32_t(y), hw::ticks());
         const int px = int(int64_t(x - pen.x0) * pen.xs >> 16), py = int(int64_t(y - pen.y0) * pen.ys >> 16);
-        if (!penWas && py > H + 4) {
-            const uint8_t what = settings.icon[5 + std::clamp((px + 46) / 77, 0, 8)];
-            if (what != 255) act(GO_HOME + what);
-            onIcon = true;
-        }
-        else if (!penWas && px < -4) {
-            const uint8_t what = settings.icon[py < 48 ? 0 : py < 97 ? 1 : py < 147 ? 2 : py < 194 ? 3 : 4];
-            if (what != 255) act(GO_HOME + what);
-            onIcon = true;
-        }
+        if (!penWas && (py > H + 4 || px < -4)) { if (const int what = button(px, py)) act(what); onIcon = true; }
         if (onIcon) { penWas = true; return; }
         if (!penWas || px != penX || py != penY) push({penWas ? Event::MOVE : Event::PEN, 0, false, false, penX = px, penY = py});
         penWas = true;
@@ -266,6 +263,14 @@ bool wanted() { for (int i = 0; i < queued; i++) if (waiting[i].kind == Event::K
 void active() { if (quiet < OFF_AFTER) quiet = 0; }
 
 void looked() { look(); }
+int printed() {
+    static bool was = false;
+    if (!hw::penDown()) { was = false; return 0; }
+    int x, y;
+    if (was || !hw::pen(x, y)) return 0;
+    was = true;
+    return button(int(int64_t(x - pen.x0) * pen.xs >> 16), int(int64_t(y - pen.y0) * pen.ys >> 16));
+}
 void idle(bool alone) {
     if (alone) quiet++;
     if (quiet <= OFF_AFTER * 2 && (quiet <= OFF_AFTER || hw::charging())) return;

@@ -7,6 +7,7 @@
 _start: b       begin
         .ascii  "KBPOCKET"
         .word   0                               @ build.sh puts the rest's checksum here, to tell one from another
+        .word   0, 0                            @ and here what stopped.cpp adds it up to
 begin:  msr     cpsr_c, #0xD3                   @ supervisor, with interrupts masked: we look for them ourselves
         ldr     sp, =__stack
         ldr     r0, =__bss_start
