@@ -14,6 +14,7 @@ type Options struct {
 	Speed   func(baud int)             // changes the port's
 	There   func() (there, known bool) // whether the other end says that it's ready
 	Changed func(where string)         // what the modem's connected to now, or ""
+	Heard   func(clear bool)           // something's come: did it make sense?
 }
 
 // Speeds that an old program may have been set to. Ours comes first.
@@ -235,6 +236,9 @@ func (s *shared) run() {
 		// Gibberish: it's at some other speed. The next time it tries, that may be the right one.
 		if s.o.Speed != nil && !s.m.carrier() {
 			if t-came > 150 && all > 0 {
+				if s.o.Heard != nil {
+					s.o.Heard(known >= came-1000)
+				}
 				if odd*2 > all && all >= 3 && t-known > 20000 {
 					speed = (speed + 1) % len(speeds)
 					s.o.Speed(speeds[speed])

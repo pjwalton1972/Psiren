@@ -51,7 +51,8 @@ function howLong(s) { return s < 60 ? Math.max(1, Math.round(s)) + ' s' : s < 36
 // ---- how things are
 
 const phone = () => state.phone ? 'phone' : 'computer';
-const cableIs = s => s.phone ? !s.usb ? 'No adapter is plugged in.' : s.cable === 'ready' ? `Ready, with the ${s.usb}. Waiting for the Psion.` : s.cable || `Opening the ${s.usb}\u2026` : !s.port ? '' : s.cable === 'ready' ? 'Ready. Waiting for the Psion.' : s.cable || 'Opening it\u2026';
+const HEARD = { '': 'Nothing\u2019s come from the Psion yet.', garbled: 'Something\u2019s coming from the Psion, but it can\u2019t be read.', clear: 'The Psion\u2019s there.' };
+const cableIs = s => s.phone ? !s.usb ? 'No adapter is plugged in.' : s.cable === 'ready' ? `Ready, with the ${s.usb}. ${HEARD[s.heard]}` : s.cable || `Opening the ${s.usb}\u2026` : !s.port ? '' : s.cable === 'ready' ? `Ready. ${HEARD[s.heard]}` : s.cable || 'Opening it\u2026';
 const cableReady = s => s.cable === 'ready' && (s.phone ? !!s.usb : !!s.port);
 function fillPorts(e, s) {
   if (document.activeElement === e) return;

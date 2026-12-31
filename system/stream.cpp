@@ -62,7 +62,7 @@ void Stream::begin() {
     for (uint8_t& b : fresh) *const_cast<volatile uint8_t*>(&b) = 0;
     state = KNOCKING;
     piece.clear(); hidden = gone = owed = false;
-    first = next = 0; going = 0; tries = 0;
+    first = next = 0; going = 0; tries = 0; noise = 0;
     at = hw::ticks() - SECOND * 2;
 }
 
@@ -71,6 +71,8 @@ void Stream::send(const std::string& s) {
     size_t n = 0;
     do { const size_t k = s.size() - n > PIECE ? PIECE : s.size() - n; out.push_back((n + k == s.size() ? "M" : "m") + s.substr(n, k)); n += k; } while (n < s.size());
 }
+
+int Stream::answers() const { return noise > 3 ? 2 : hw::serialLines() & 3 ? 1 : 0; }
 
 bool Stream::take(std::string& s) {
     if (in.empty()) return false;
@@ -118,6 +120,7 @@ void Stream::whole() {
 }
 
 void Stream::hear(uint8_t b) {
+    if (state == KNOCKING) noise++;
     if (b == 0x7E) { if (!piece.empty()) whole(); piece.clear(); hidden = false; if (!wired) call.gone(0); return; }
     if (!wired && call.gone(b)) gone = true;
     if (b == 0x7D) { hidden = true; return; }

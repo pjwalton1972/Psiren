@@ -202,7 +202,7 @@ void serialOn(uint32_t baud) {
     reg8(0xE08) = (reg8(0xE08) & ~3) | 8;
     reg(0x70C) = 0;
     reg(0x708) = 7372800 / 16 / baud - 1;
-    reg(0x704) = 0x70;                           // eight bits, and its queue of sixteen
+    reg(0x704) = 0x78;                           // as EPOC has it: eight bits, two to stop, and its queue of sixteen
     reg(0x714) = 0;
     reg(0x70C) = 1;
     serialIn = serialOut = 0;

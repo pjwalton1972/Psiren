@@ -91,6 +91,7 @@ private:
     int leave = 0;
     bool only = false;                               // it was a web server
     std::string state = "", about;
+    int seems = -1;                                  // stream.answers(), as it was last said
     bool wifi = false, changed = true, met = false;
     // What's being sent or put, and how much of it has been.
     enum { NOTHING, SENDING, PUTTING, IGNORING } busy = NOTHING;
@@ -143,7 +144,7 @@ private:
         met = false;
         if (wifi && !(!at.address.empty() && !at.pass.id.empty())) { say("Not connected", "Enter adds a computer, by its address and a pairing code."); return; }
         if (wifi) { stream.wifi(at.address, at.pass); say("Calling " + at.called()); }
-        else { stream.cable(); say("Waiting for the computer", "Start Psiren Link there, and choose the cable that this is on."); }
+        else { stream.cable(); seems = -1; }
     }
     // The list of them, or a new one. Gives somewhere to go, or 0.
     int settings(bool add) {
@@ -392,6 +393,13 @@ private:
                 if (wifi && at.fresh && stream.text.find("needs pairing") != std::string::npos) { say("That code didn't work", "They're for once, and for 15 minutes. Get another one there: then Connections, Menu, Change this one."); break; }
                 say(met ? "It's finished" : "Not connected", stream.text + (!met && wifi && !at.link ? ". A web server without Link only does Web and Email." : ". Enter tries again.")); met = false; break;
             default: break;
+        }
+        if (!wifi && stream.on() && !stream.through() && stream.answers() != seems) {
+            static const char* const LOOKS[] = {"Nothing's on the cable yet. Start Psiren Link there, and choose the cable that this is on.",
+                                                "Something's on the cable, but it hasn't answered. Is Psiren Link open there, and is it ready?",
+                                                "It's answering, but it can't be read. The adapter may be too slow, or something else may be using it."};
+            seems = stream.answers();
+            say("Waiting for the computer", LOOKS[seems]);
         }
         std::string m;
         while (stream.take(m)) if (!m.empty()) act(m);
