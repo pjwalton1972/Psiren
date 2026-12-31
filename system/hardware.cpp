@@ -136,10 +136,14 @@ bool off(uint32_t until) {
     uint8_t k[8];
     auto any = [&] { keys(k); for (uint8_t c : k) if (c) return true; return false; };
     while (any()) rest(), tick();
+    // The screen first, as EPOC does it: the voltage that drives it, then the picture, then its power.
     const uint8_t power = reg8(0xE0C);
-    reg8(0xE0C) = power & ~4;                    // the screen first
+    const uint32_t contrast = reg(0x900) & 0xFFF;
+    reg(0x900) = 0;
+    pause(20);
     reg(0x200) = reg(0x200) & ~1u;
     pause(20);                                   // for it to finish with the memory
+    reg8(0xE0C) = power & ~0x64;
     reg(INTENC) = 0xFFFF;
     reg(0xD10) = 0;
     if (until) {
@@ -154,9 +158,20 @@ bool off(uint32_t until) {
     reg(0xD10) = 0;
     reg(0x41C) = 0;
     reg(INTENS) = TINT;
-    reg(0x200) = reg(0x200) | 1;
-    reg8(0xE0C) = power;
+    reg(0xC20) = 0xFFFF; reg(0xC28) = 0xC8;
     last = reg(0xC24) & 0xFFFF;
+    // It's forgotten all about the screen by now, so that's set up again from the beginning. These are EPOC's numbers for it.
+    reg8(0xE0C) = power & ~0x44;
+    pause(25);
+    reg(0x200) = 2;
+    reg(0x210) = reinterpret_cast<uint32_t>(shown);
+    reg(0x220) = 0x1010A70; reg(0x224) = 0x10108EF; reg(0x228) = 0xB0B;
+    reg(0x200) = 3;
+    reg8(0xE0C) = power;
+    pause(20);
+    reg(0x900) = 0x444;                          // and its voltage in two steps
+    pause(20);
+    reg(0x900) = contrast ? contrast : 0xBBB;
     while (any()) rest(), tick();                // the key that woke it isn't for DOS
     if (sectors) cardStart();
     beats(beaten);
