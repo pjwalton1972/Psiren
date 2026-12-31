@@ -23,6 +23,8 @@ volatile uint16_t& data() { return *reinterpret_cast<volatile uint16_t*>(0x4C000
 volatile uint8_t& attribute(uint32_t a) { return *reinterpret_cast<volatile uint8_t*>(0x40000000u + a); }
 
 void pause(uint32_t ms) { const uint32_t t = ticks(); while (ticks() - t < ms * (TIMER / 1000)) {} }
+// Millionths of a second, or a little more.
+void settle(uint32_t us) { const uint32_t t = ticks(); while (ticks() - t < us * (TIMER / 1000) / 1000 + 2) {} }
 uint32_t sectors = 0;
 bool serial = false, beating = false;
 uint32_t serialOut = 0;
@@ -53,10 +55,13 @@ void start() {
     reg(0x60C) = 0; reg(0x70C) = 0;              // EPOC may have left the serial ports on
     reg8(0xE18) = reg8(0xE18) & ~11;
     reg8(0xE08) = (reg8(0xE08) & ~8) | 3;
+    reg8(0xE00) = reg8(0xE00) & ~0x7F;           // the keyboard's wires are low if they're ever held
+    reg8(0xE10) = reg8(0xE10) & ~0x7F;
     reg(0xC20) = 0xFFFF;                         // timer 2 runs freely
     reg(0xC28) = 0xC8;
     last = reg(0xC24) & 0xFFFF;
     reg(0x418) = 1;
+    for (int i = 0; i < 16; i++) (void)uint32_t(reg(0xB0C));                                // whatever EPOC had asked the converter
     reg(INTENS) = TINT;
 }
 
@@ -82,36 +87,39 @@ bool charging() { return reg(0x400) & 0x80; }
 
 bool penDown() { return reg(INTRSR) & PENINT; }
 
-// The touch panel's converter, asked as EPOC asks it: once with the panel's supply on and once leaving it off.
+// The touch panel's converter, asked as EPOC asks it: once with the panel's supply on and once leaving it off. The six bytes go
+// at 20,000 bits a second, which is 2.4 thousandths of a second, and reading them any sooner gets half of an old answer.
 static int panel(uint32_t ask, uint32_t then) {
     reg(0xB00) = 0x5B87;
     const uint32_t say[6] = {ask, 0, 0, then, 0, 0};
     for (uint32_t w : say) reg(0xB0C) = w;
-    pause(1);
+    pause(3);
     uint32_t v[6];
     for (uint32_t& r : v) r = reg(0xB0C);
     return int((v[4] & 0x7F) << 5 | (v[5] >> 3 & 0x1F));
 }
 
 bool pen(int& x, int& y) {
-    // The first of each is still settling. Of the next three, the middle one.
-    auto middle = [](uint32_t ask, uint32_t then) {
-        panel(ask, then);
-        const int a = panel(ask, then), b = panel(ask, then), c = panel(ask, then);
-        return a > b ? (b > c ? b : a > c ? c : a) : (a > c ? a : b > c ? c : b);
-    };
-    x = middle(0xD300, 0xD000);
-    y = middle(0x9300, 0x9000);
+    // The first of each has been thrown away in there already. When it has only just come down, it's still landing, too.
+    static uint32_t before = 0;
+    const bool fresh = ticks() - before > TIMER / 20;
+    for (int i = fresh ? 0 : 1; i < 2; i++) { x = panel(0xD300, 0xD000); y = panel(0x9300, 0x9000); }
+    before = ticks();
     return penDown();
 }
 
 void keys(uint8_t columns[8]) {
     // All of them at once first: usually nothing's down.
-    reg8(0xE28) = 0;
+    if (reg8(0xE28) & 15) { reg8(0xE28) = 0; settle(16); }
     if (!(reg8(0xE00) & 0x7F)) { memset(columns, 0, 8); return; }
     for (int c = 0; c < 8; c++) {
+        // The wires keep what the last ones gave them for a while, so it's let out first, by holding them low from both ends.
+        reg8(0xE28) = 1;
+        reg8(0xE10) = reg8(0xE10) | 0x7F;
+        settle(5);
+        reg8(0xE10) = reg8(0xE10) & ~0x7F;
         reg8(0xE28) = uint8_t(8 | c);
-        for (int i = 0; i < 4; i++) { const uint8_t wait = reg8(0xE28); (void)wait; }           // for the wires to settle
+        settle(16);
         columns[c] = reg8(0xE00) & 0x7F;
     }
     reg8(0xE28) = 0;

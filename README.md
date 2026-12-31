@@ -5,7 +5,7 @@
 A new system for the **Psion Series 5mx**, the pocket computer from 1999. It runs on the bare machine, with no EPOC under it: notes, a diary, contacts,
 a word processor, a spreadsheet, ebooks, a PDF reader, a card index, email, the web, SSH, BBC BASIC, Pascal, OPL, a BBC Micro, a ZX Spectrum, text adventures and DOS.
 
-**It hasn't been tried on a real 5mx yet.** You can use it without one, [in your browser](https://psiren-os.com/try.html), or in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
+**It's only just been started on a real 5mx**, so it's still a test version. The screen, card and clock worked first time. The keyboard and pen didn't, and this version is the first with a repair for them, which hasn't been tried there yet. You can use it without one, [in your browser](https://psiren-os.com/try.html), or in [Kilobyte Pocket](https://github.com/pjwalton1972/KilobytePocket) for Android: choose *Psiren* in its computers. It needs no ROM.
 
 | Download | |
 |---|---|
