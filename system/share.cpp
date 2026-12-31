@@ -397,7 +397,7 @@ private:
         if (!wifi && stream.on() && !stream.through() && stream.answers() != seems) {
             static const char* const LOOKS[] = {"Nothing's on the cable yet. Start Psiren Link there, and choose the cable that this is on.",
                                                 "Something's on the cable, but it hasn't answered. Is Psiren Link open there, and is it ready?",
-                                                "It's answering, but it can't be read. The adapter may be too slow, or something else may be using it."};
+                                                "It's answering, but it can't be read. The adapter may not be fast enough."};
             seems = stream.answers();
             say("Waiting for the computer", LOOKS[seems]);
         }
