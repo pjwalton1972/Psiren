@@ -132,10 +132,6 @@ private:
         for (uint32_t i = 0; i < 4096; i++) p[i] = (p[i] & ~0xC00u) | (i >> 8 == 0xC ? 0x800 : 0x400);
         for (uint32_t i = 0; i < 4; i++) { keptPages[i] = p[i] | 0xC00; p[i] = uint32_t(tables[i]) | 0x11; }
         basicFlush();
-        uint32_t* v = vectors();
-        memcpy(keptVectors, v, sizeof keptVectors);
-        v[1] = uint32_t(basicStrange); v[2] = uint32_t(basicCall); v[3] = uint32_t(basicWild); v[4] = uint32_t(basicAbort); v[6] = uint32_t(basicTick);
-        basicFlush();
         self = this;
         vdu.bell = [] { self->ring(); };
         vdu.waitForShift = [] { return self->shiftWait(); };
@@ -155,6 +151,11 @@ private:
         else if (!guest.empty()) type("CHAIN \"" + guest + "\"\r");
         else if (card.ready() && card.read(FOLDER, LAST, s) && s.size() > 2) { type("LOAD \"" + std::string(LAST) + "\"\r"); starting = true; mute(true); }
         settle();
+        // Last, so that anything that goes wrong before this is shown by stopped.cpp.
+        uint32_t* v = vectors();
+        memcpy(keptVectors, v, sizeof keptVectors);
+        v[1] = uint32_t(basicStrange); v[2] = uint32_t(basicCall); v[3] = uint32_t(basicWild); v[4] = uint32_t(basicAbort); v[6] = uint32_t(basicTick);
+        basicFlush();
         return true;
     }
     // Those that aren't there already.

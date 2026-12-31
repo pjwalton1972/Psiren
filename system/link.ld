@@ -7,7 +7,7 @@ SECTIONS {
     .ARM.exidx : { __exidx_start = .; *(.ARM.exidx*) *(.ARM.extab*) __exidx_end = .; } > ram
     .init_array : { __preinit_array_start = .; KEEP(*(.preinit_array*)) __preinit_array_end = .;
                     __init_array_start = .; KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array)) __init_array_end = .; } > ram
-    .data : { *(.data*) . = ALIGN(4); } > ram
+    .data : { *(.data*) . = ALIGN(4); __data_end = .; } > ram
     .bss (NOLOAD) : { __bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); __bss_end = .; end = .; } > ram
     .heap (NOLOAD) : { . += 0x390000; __heap_end = .; . += 0x8000; . = ALIGN(8); __stack = .; } > ram
 }

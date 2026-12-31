@@ -6,7 +6,7 @@
 extern "C" {
 void standby();                                      // in start.S, as is what fills these
 volatile uint8_t serialRing[0x10000];
-volatile uint32_t serialIn = 0, serialTick = 0;
+volatile uint32_t serialIn = 0, serialTick = 0, watching = 0;
 }
 
 namespace hw {
@@ -27,7 +27,7 @@ void pause(uint32_t ms) { const uint32_t t = ticks(); while (ticks() - t < ms * 
 void settle(uint32_t us) { const uint32_t t = ticks(); while (ticks() - t < us * (TIMER / 1000) / 1000 + 2) {} }
 uint32_t sectors = 0;
 bool serial = false, beating = false;
-uint32_t serialOut = 0;
+uint32_t serialOut = 0, patience = 0;
 enum { SERIALINT = 1 << 13 };
 
 bool ready(uint8_t want, uint32_t ms) {
@@ -71,9 +71,10 @@ uint32_t ticks() {
     return total;
 }
 
-void rest() { reg(0x408) = 0; asm volatile("nop\nnop\nnop"); }
+void rest() { if (reg(0x500)) return; reg(0x408) = 0;           // (not if it's waiting already)
+    asm volatile("nop\nnop\nnop"); }
 bool tick() {
-    if (serial || beating) { if (!serialTick) return false; serialTick = 0; return true; }
+    if (serial || beating) { if (!serialTick) return false; serialTick = 0; if (watching) watching = patience; return true; }
     if (!(reg(INTRSR) & TINT)) return false;
     reg(0x418) = 0;
     return true;
@@ -197,6 +198,7 @@ void serialOn(uint32_t baud) {
     letIn(true);
 }
 
+void watch(int seconds) { watching = 0; beats(seconds); watching = patience = uint32_t(seconds) * 64; }
 void beats(bool on) { if (on == beating) return; beating = on; serialTick = 0; letIn(on || serial); }
 
 void serialOff() {

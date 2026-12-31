@@ -41,6 +41,7 @@
 
 extern "C" {
 extern char end, __heap_end;
+extern uint32_t damaged;                             // see stopped.cpp
 void* __dso_handle = nullptr;
 void _init() {}
 void _fini() {}
@@ -546,6 +547,7 @@ int main() {
     settle();
     draw();
     // Some versions of EPOC count from somewhere else, and a flat backup battery means starting again.
+    if (damaged) ask("This copy of Psiren is damaged", "Some of it isn't as it was made, so it may stop at any time. Put it on the card again, and reset the Psion.", "OK");
     if (const int y = now().year; y < FIRST_YEAR || y > LAST_YEAR) { open(CLOCK_PAGE); chosen = 0; draw(); }
     useSpace(false);
     settle(); draw();

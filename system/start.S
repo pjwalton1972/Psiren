@@ -50,6 +50,7 @@ begin:  msr     cpsr_c, #0xD3                   @ supervisor, with interrupts ma
         mcr     p15, 0, r1, c1, c0, 0
         mov     r0, r0
         mov     r0, r0
+        bl      whole                           @ is all of it here?
         bl      __libc_init_array
         bl      main
 3:      b       3b
@@ -92,7 +93,32 @@ vectors:
         .rept   8
         ldr     pc, [pc, #24]
         .endr
-        .word   3b, 3b, 3b, 3b, 3b, 3b, serial, 3b
+        .word   wrong0, wrong1, wrong2, wrong3, wrong4, 3b, serial, 3b
+
+@ Something's gone wrong: see stopped.cpp. The registers go somewhere of their own, as whatever sp was may be why.
+        .macro  wrong n, back
+wrong\n: ldr     sp, =wrongstack
+        sub     lr, lr, #\back
+        stmfd   sp!, {r0-r12, lr}
+        mov     r0, #\n
+        b       wrong
+        .endm
+        wrong   0, 0
+        wrong   1, 4
+        wrong   2, 4
+        wrong   3, 4
+        wrong   4, 8
+        wrong   6, 0
+wrong:  mrs     r2, spsr
+        mrs     r3, cpsr
+        msr     cpsr_c, #0xD3
+        mov     r4, sp
+        mov     r5, lr
+        orr     r3, r3, #0xC0
+        msr     cpsr_c, r3
+        stmfd   sp!, {r4, r5}
+        mov     r1, sp
+        bl      stopped
 
 @ What the serial port has received goes into a ring of 64 KB, before the port's own 16 bytes fill up.
 serial: sub     lr, lr, #4
@@ -105,6 +131,16 @@ serial: sub     lr, lr, #4
         ldrne   r3, =serialTick
         movne   r2, #1
         strne   r2, [r3]
+        beq     3f
+        ldr     r3, =watching                   @ hw::watch(): has it been too long?
+        ldr     r2, [r3]
+        cmp     r2, #0
+        beq     3f
+        subs    r2, r2, #1
+        str     r2, [r3]
+        ldmeqfd sp!, {r0-r3, ip, lr}
+        beq     wrong6
+3:
         ldr     r3, =serialIn
         ldr     r2, [r3]
         ldr     r1, =serialRing
@@ -130,6 +166,9 @@ serialDone:
         .global serialHook
 serialHook: .space 4
         .balign 16384
+        .global pages
 pages:  .space  16384
         .space  256
 irqstack:
+        .space  4096
+wrongstack:

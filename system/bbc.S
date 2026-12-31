@@ -107,7 +107,7 @@ over:   ldr     r0, =base
 @ uint32_t basicPages(): where the MMU's table is. void basicFlush(): it's been changed.
         .global basicPages, basicFlush
 basicPages:
-        mrc     p15, 0, r0, c2, c0, 0
+        ldr     r0, =pages                      @ (asking the processor gives the rest of the bits as anything at all, on a real one)
         bx      lr
 basicFlush:
         mov     r0, #0x80000000                 @ anything that's still to be written goes before this can be read
