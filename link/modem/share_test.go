@@ -196,3 +196,60 @@ func TestSpeeds(t *testing.T) {
 		t.Error(n)
 	}
 }
+
+// TestSlower has a Psion on an adapter that spoils whatever goes faster than 38400, so it tries slower.
+func TestSlower(t *testing.T) {
+	r, w := io.Pipe()
+	c := &cable{r: r, w: w}
+	var mu sync.Mutex
+	set := 115200
+	heard := ""
+	s := Share(c, Options{On: func() bool { return true }, Speed: func(n int) { mu.Lock(); set = n; mu.Unlock() },
+		Heard: func(clear bool, baud int, b []byte) { mu.Lock(); heard = fmt.Sprint(clear, baud); mu.Unlock() }})
+	defer s.Close()
+	got := make(chan bool, 1)
+	knock := framed(append([]byte("N\x00\x00\x00"), bytes.Repeat([]byte{0x9C, 0x33}, 28)...))
+	go func() {
+		all := ""
+		b := make([]byte, 1000)
+		for {
+			n, err := s.Read(b)
+			if all += string(b[:n]); strings.Contains(all, knock) {
+				got <- true
+				return
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	for i := 0; i < 24; i++ {
+		baud := 115200
+		if i > 4 {
+			baud = 38400
+		}
+		mu.Lock()
+		same := set == baud && baud <= 38400
+		slow := set < 9600
+		mu.Unlock()
+		if same {
+			c.type_(knock)
+		} else if slow {
+			c.type_("\xF0")
+		} else {
+			c.type_(strings.Repeat("\xF8\x00\xE0\x81", 8))
+		}
+		select {
+		case <-got:
+			time.Sleep(300 * time.Millisecond)
+			mu.Lock()
+			defer mu.Unlock()
+			if heard != "true38400" && heard != "true 38400" {
+				t.Fatal(heard)
+			}
+			return
+		case <-time.After(300 * time.Millisecond):
+		}
+	}
+	t.Fatal("it never got there")
+}

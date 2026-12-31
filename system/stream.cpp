@@ -6,6 +6,10 @@
 
 namespace {
 constexpr uint32_t SECOND = hw::TIMER;
+// Some USB adapters can't keep up with a real serial port. Link listens at another speed whenever what it hears makes no sense, so
+// each is tried for long enough for it to get there.
+constexpr uint32_t SPEEDS[] = {115200, 38400, 19200, 9600};
+constexpr int FIRST_KNOCKS = 5, KNOCKS = 9;
 uint16_t check(uint16_t c, uint8_t b) {
     c ^= b;
     for (int i = 0; i < 8; i++) c = uint16_t(c & 1 ? c >> 1 ^ 0x8408 : c >> 1);
@@ -45,7 +49,8 @@ void Stream::cable() {
     // Whoever has hold of the other end of the cable needs no code.
     pass = {std::string("cable\0\0\0", 8), sha256("Kilobyte Pocket cable")};
     wired = true;
-    hw::serialOn(115200);
+    baud = cableBaud;
+    hw::serialOn(baud);
     begin();
 }
 void Stream::wifi(const std::string& number, const Pass& p) {
@@ -89,6 +94,7 @@ void Stream::whole() {
     if (state == KNOCKING) {
         if (p[0] != 'n' || !tunnel.finish(p.substr(4))) return;
         state = ONLINE; tries = 0;
+        if (wired) cableBaud = baud; else baud = 115200;
         heard = at = hw::ticks();
         return;
     }
@@ -147,13 +153,22 @@ Stream::Step Stream::poll() {
         if (t - at < SECOND * 3 / 2) return NOTHING;
         if (!wired && ++tries > 6) return lost("That isn't Psiren Link, or it doesn't know this Psion");
         at = t;
+        if (wired && ++tries > (baud == SPEEDS[0] ? FIRST_KNOCKS : KNOCKS)) {
+            tries = 1;
+            size_t i = 0;
+            while (i < 3 && SPEEDS[i] != baud) i++;
+            baud = SPEEDS[(i + 1) % 4];
+            noise = 0;
+            hw::serialOn(baud);
+        }
         raw(std::string("N\0\0\0", 4) + knock);
         return NOTHING;
     }
     if (!was) return THROUGH;
     if (t - heard > SECOND * 25) return lost("The computer has stopped answering");
-    if (going && t - at > SECOND * 2) { at = t; if (++tries > 10) return lost("The computer has stopped answering"); going = 0; }
-    while (going < WINDOW && going < out.size()) {
+    const bool slow = baud < 57600;
+    if (going && t - at > SECOND * (slow ? 5 : 2)) { at = t; if (++tries > 10) return lost("The computer has stopped answering"); going = 0; }
+    while (going < (slow ? WINDOW / 2 : WINDOW) && going < out.size()) {
         if (!going) at = t;
         const std::string& p = out[going];
         seal(p[0], uint16_t(first + going), p.substr(1));

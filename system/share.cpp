@@ -394,12 +394,12 @@ private:
                 say(met ? "It's finished" : "Not connected", stream.text + (!met && wifi && !at.link ? ". A web server without Link only does Web and Email." : ". Enter tries again.")); met = false; break;
             default: break;
         }
-        if (!wifi && stream.on() && !stream.through() && stream.answers() != seems) {
+        if (!wifi && stream.on() && !stream.through() && stream.answers() * 1000000 + int(stream.speed()) != seems) {
             static const char* const LOOKS[] = {"Nothing's on the cable yet. Start Psiren Link there, and choose the cable that this is on.",
                                                 "Something's on the cable, but it hasn't answered. Is Psiren Link open there, and is it ready?",
-                                                "It's answering, but it can't be read. The adapter may not be fast enough."};
-            seems = stream.answers();
-            say("Waiting for the computer", LOOKS[seems]);
+                                                "It's answering, but it can't be read. It may be the adapter: this is trying other speeds."};
+            seems = stream.answers() * 1000000 + int(stream.speed());
+            say("Waiting for the computer, at " + std::to_string(stream.speed()), LOOKS[stream.answers()]);
         }
         std::string m;
         while (stream.take(m)) if (!m.empty()) act(m);

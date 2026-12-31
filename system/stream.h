@@ -20,6 +20,7 @@ public:
     Step poll();                                     // often
     bool on() const { return state != OFF; }
     bool through() const { return state == ONLINE; }
+    uint32_t speed() const { return baud; }          // the cable's
     int answers() const;                             // while it's waiting on the cable, what it looks like: 0 is nothing at all there, 1 something, but it says nothing, and 2 something that can't be understood
     bool room() const { return out.size() < WINDOW * 2; }                  // for more, without it piling up here
     void send(const std::string& message);
@@ -39,6 +40,7 @@ private:
     size_t going = 0;                                // how many of out are on their way
     uint16_t first = 0, next = 0;                    // out's first, and the one that's wanted
     int tries = 0;
+    uint32_t baud = 115200;
     uint32_t noise = 0;                              // how much has come that made no sense
     uint32_t at = 0, heard = 0, said = 0, again = 0; // in ticks
     std::vector<uint8_t> piece;

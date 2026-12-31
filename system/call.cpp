@@ -4,6 +4,8 @@
 #include "hardware.h"
 #include <cstring>
 
+uint32_t cableBaud = 115200;
+
 namespace {
 constexpr uint32_t SECOND = hw::TIMER;
 constexpr int SPEEDS_N = 7;
@@ -25,7 +27,7 @@ void Call::to(const std::string& number, const std::string& name) {
     hangUp();
     called = number; who = name;
     wired = number.compare(0, 5, "cable") == 0;
-    if (wired) { text.clear(); hw::serialOn(115200); enter(DIALLING); return; }
+    if (wired) { text.clear(); hw::serialOn(cableBaud); enter(DIALLING); return; }
     start();
 }
 void Call::start() {

@@ -82,6 +82,7 @@ type Hub struct {
 	phone   *phone.Phone // or what it's inside, if it's a phone
 	cable   string       // what's up with it
 	heard   string       // what's come from it: nothing, or if it was "clear" or "garbled"
+	like    string       // what that looked like, if it was garbled
 	net     net.Listener
 	air     string // and with this
 	port    int
@@ -373,7 +374,7 @@ func (h *Hub) watchSerial() {
 			h.mu.Unlock()
 			continue
 		}
-		h.open, h.cable, h.heard = p, "ready", ""
+		h.open, h.cable, h.heard, h.like = p, "ready", "", ""
 		h.changed()
 		h.mu.Unlock()
 		wire.Serve(h.shared(p), wire.Handlers{Key: func(id string) []byte {
@@ -401,14 +402,14 @@ func (h *Hub) shared(p io.ReadWriteCloser) io.ReadWriteCloser {
 		h.online = where
 		h.changed()
 		h.mu.Unlock()
-	}, Heard: func(clear bool) {
-		is := "garbled"
-		if clear {
-			is = "clear"
+	}, Heard: func(clear bool, baud int, b []byte) {
+		is, like := "clear", ""
+		if !clear {
+			is, like = "garbled", fmt.Sprintf("%d: % X", baud, b)
 		}
 		h.mu.Lock()
-		if h.heard != is {
-			h.heard = is
+		if h.heard != is || h.like != like {
+			h.heard, h.like = is, like
 			h.changed()
 		}
 		h.mu.Unlock()

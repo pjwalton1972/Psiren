@@ -10,11 +10,11 @@ import (
 
 // Options are what a cable can do, and what's wanted of it. All but On can be nil.
 type Options struct {
-	On      func() bool                // whether it's to be a modem at all
-	Speed   func(baud int)             // changes the port's
-	There   func() (there, known bool) // whether the other end says that it's ready
-	Changed func(where string)         // what the modem's connected to now, or ""
-	Heard   func(clear bool)           // something's come: did it make sense?
+	On      func() bool                          // whether it's to be a modem at all
+	Speed   func(baud int)                       // changes the port's
+	There   func() (there, known bool)           // whether the other end says that it's ready
+	Changed func(where string)                   // what the modem's connected to now, or ""
+	Heard   func(clear bool, baud int, b []byte) // something's come: did it make sense? What it was, if it didn't
 }
 
 // Speeds that an old program may have been set to. Ours comes first.
@@ -125,6 +125,8 @@ func (s *shared) run() {
 	var stray []byte                // something that may be a modem's command, though it's busy being the internet
 	var flag, came, known, at int64 // when there was a frame's mark, or anything, or something that made sense, or the modem's lines were looked at
 	speed, odd, all := 0, 0, 0      // of what's come lately, how much looks like the wrong speed
+	home := 0                       // the speed that a Psion was last heard at
+	var lately []byte               // the beginning of what's just come
 	was, there := "", false
 	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
@@ -141,7 +143,7 @@ func (s *shared) run() {
 				quiet := t - came
 				raw, good, knock := k.see(x)
 				if good {
-					known = t
+					known, home = t, speed
 				}
 				if s.m.online {
 					if knock {
@@ -182,6 +184,9 @@ func (s *shared) run() {
 					flag = t
 				}
 				all++
+				if len(lately) < 48 {
+					lately = append(lately, x)
+				}
 				if x > 126 || x < 32 && x != '\r' && x != '\n' {
 					odd++
 				}
@@ -237,17 +242,17 @@ func (s *shared) run() {
 		if s.o.Speed != nil && !s.m.carrier() {
 			if t-came > 150 && all > 0 {
 				if s.o.Heard != nil {
-					s.o.Heard(known >= came-1000)
+					s.o.Heard(known >= came-1000, speeds[speed], lately)
 				}
-				if odd*2 > all && all >= 3 && t-known > 20000 {
+				if (odd*2 > all && all >= 3 || speeds[speed] < 9600) && t-known > 20000 {
 					speed = (speed + 1) % len(speeds)
 					s.o.Speed(speeds[speed])
 				}
-				all, odd = 0, 0
+				all, odd, lately = 0, 0, nil
 			}
-			if speed != 0 && t-came > 8000 {
-				speed = 0
-				s.o.Speed(speeds[0])
+			if speed != home && t-came > 8000 {
+				speed = home
+				s.o.Speed(speeds[home])
 			}
 		}
 	}

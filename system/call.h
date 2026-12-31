@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <string>
 
+extern uint32_t cableBaud;                           // as fast as whatever's on the cable can go: Stream finds out
+
 class Call {
 public:
     enum Step { NOTHING, SAID, THROUGH, FAILED, DONE };      // SAID: how it's going is in text. FAILED: so is why, and the port's off
