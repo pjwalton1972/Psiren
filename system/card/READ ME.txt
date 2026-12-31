@@ -1,7 +1,7 @@
 Psiren - notes, a diary, contacts, a calculator, a word
 processor, a spreadsheet, email, the web, a terminal, BBC BASIC, Pascal, OPL,
 books, cards, a BBC Micro (RetroBeeb Mini), adventures and DOS, for a Psion Series 5mx
-A test version: it's only just been started on a real one.
+A test version: it works on a real one, but has only been tried on one so far.
 
 1. Copy anything you want to keep from the Psion's C: to a different card.
    Starting this wipes everything in the Psion's own memory.
